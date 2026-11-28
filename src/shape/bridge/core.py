@@ -67,8 +67,7 @@ class Bridge:
         return mask_token(response, token)
 
     def close(self, timeout: float = 300.0) -> None:
-        """Stop what this bridge started: streams and scale runs are cancelled, the other jobs
-        are waited for (``timeout`` seconds at most)."""
+        """Request cancellation of cooperative jobs and wait up to ``timeout`` seconds."""
         drain(self.jobs, timeout)
 
     def _run(self, command: Command, request: Request, context: Context) -> Any:
@@ -85,13 +84,14 @@ class Bridge:
             return command.handler(args, context)
         if command.prepare is not None:
             command.prepare(args, context)  # a bad request leaves no failed job behind
+        cancellable = command.can_cancel(request.api_version)
         record = self.jobs.start(
             command.name,
             args,
             options,
             lambda job_context: command.handler(args, job_context),
-            _job_context(self.jobs, options, request.minor),
-            cancellable=command.cancellable,
+            _job_context(self.jobs, options, request.minor, cancellable),
+            cancellable=cancellable,
         )
         return command.started(record) if command.started else describe(record)
 
@@ -108,11 +108,17 @@ def _unknown_command(request: Request) -> BridgeError:
 
 
 def _job_context(
-    jobs: Jobs, options: dict[str, Any], minor: int
+    jobs: Jobs, options: dict[str, Any], minor: int, cancellable: bool
 ) -> Callable[[Any, Callable[[dict[str, Any]], None]], Context]:
     def make(cancel: Any, progress: Callable[[dict[str, Any]], None]) -> Context:
         return Context(
-            jobs, options=options, cancel=cancel, progress=progress, in_job=True, minor=minor
+            jobs,
+            options=options,
+            cancel=cancel,
+            progress=progress,
+            in_job=True,
+            minor=minor,
+            cancellable=cancellable,
         )
 
     return make

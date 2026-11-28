@@ -13,6 +13,7 @@ import argparse
 import os
 import re
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -37,8 +38,10 @@ from shape.bridge.handlers.common import (
     obj,
     or_spilled,
 )
+from shape.bridge.jobs import JobCancelled
 from shape.bridge.protocol import BridgeError
 from shape.bridge.spec import Arg, Command
+from shape.profile.cancellation import ProfileCancelled, checkpoint, profile_cancellation
 
 _RAW_SUMMARY_FIELDS = ("min", "max")
 _RAW_ENTRY_FIELDS = ("baseline", "current", "observed", "message", "detail", "value", "examples")
@@ -175,12 +178,17 @@ def prepare_profile(args: dict[str, Any], _ctx: Context) -> None:
 
 
 def cmd_profile(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
+    if ctx.cancellable and ctx.cancel.is_set():
+        raise JobCancelled()
     prepare_profile(args, ctx)
     if source_token(args) or sql_server_references(args):
         from shape.bridge.profile_worker import run_protected_profile
 
         return run_protected_profile(args, ctx)
-    return profile_source(args, ctx)
+    try:
+        return profile_source(args, ctx, requested=ctx.cancel.is_set if ctx.cancellable else None)
+    except ProfileCancelled as exc:
+        raise JobCancelled() from exc
 
 
 def _remote_profile_source(source: Any) -> bool:
@@ -195,7 +203,11 @@ def _remote_profile_source(source: Any) -> bool:
 
 
 def profile_source(
-    args: dict[str, Any], ctx: Context, *, secrets: tuple[str, ...] = ()
+    args: dict[str, Any],
+    ctx: Context,
+    *,
+    secrets: tuple[str, ...] = (),
+    requested: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
     import shape
     from shape.cli.main import _profile_source
@@ -204,7 +216,8 @@ def profile_source(
     source = _profile_source(  # type: ignore[no-untyped-call]
         argparse.Namespace(src=args["source"], dataset=bool(args.get("dataset")))
     )
-    with source_options(**args.get("source_options", {})):
+    with profile_cancellation(requested), source_options(**args.get("source_options", {})):
+        checkpoint()
         prof = shape.profile(
             source,
             name=args.get("name"),
@@ -213,6 +226,7 @@ def profile_source(
             sample_rows=args.get("sample_rows"),
             tables=args.get("tables"),
         )
+        checkpoint()
     if secrets:
         # A source must not put its credential in data or metadata that could be saved and
         # returned by a later profile_show request, where the credential is no longer in memory.
@@ -238,21 +252,27 @@ def profile_source(
     output = args.get("output")
     remote = _remote_profile_source(source)
     capture = "safe" if remote else args.get("capture", _CAPTURE.default_for(ctx.minor))
-    with writing():
-        if output:
+    with writing(), profile_cancellation(requested):
+        checkpoint()
+        if output and requested is None:
             target = Path(output)
             target.parent.mkdir(parents=True, exist_ok=True)
             content_id = shape.save(prof, str(target), capture=capture)
         else:
-            folder = ctx.jobs_dir / "bridge" / "profiles"
-            folder.mkdir(parents=True, exist_ok=True, mode=0o700)
-            # One scratch file per call: jobs are threads of one process.
+            folder = Path(output).parent if output else ctx.jobs_dir / "bridge" / "profiles"
+            folder.mkdir(parents=True, exist_ok=True, mode=0o700 if not output else 0o777)
+            # Stage beside the destination so publishing is atomic even for explicit paths.
             fd, name = tempfile.mkstemp(dir=folder, prefix=".new-", suffix=".shape")
             os.close(fd)
             scratch = Path(name)
             try:
                 content_id = shape.save(prof, str(scratch), capture=capture)
-                target = folder / f"{str(content_id).replace(':', '-')}.shape"
+                target = (
+                    Path(output)
+                    if output
+                    else folder / f"{str(content_id).replace(':', '-')}.shape"
+                )
+                checkpoint()
                 os.replace(scratch, target)
             finally:
                 scratch.unlink(missing_ok=True)
@@ -464,6 +484,7 @@ COMMANDS = [
         cmd_profile,
         job=True,
         prepare=prepare_profile,
+        cancellable_for="1.7",
     ),
     Command(
         "diff",

@@ -20,6 +20,7 @@ import pyarrow.parquet as pq  # type: ignore[import-untyped]
 from shape.io import deltafs
 from shape.io.budget import check_parquet
 from shape.io.excel import is_workbook_spec
+from shape.profile.cancellation import cancel_requested, checkpoint
 from shape.security.jsondepth import check_json_file
 
 from . import delta_fallback
@@ -260,6 +261,7 @@ def load_columns(
     source: Any, name: str | None = None, threads: int | None = None, csv: CsvFormat | None = None
 ) -> tuple[str, list[_Col], int]:
     """-> (table name, columns, row count) for one table-shaped source."""
+    checkpoint()
     if isinstance(source, pa.Table):
         _check_unique_names(source.column_names)
         return name or "table", _arrow_cols(source), source.num_rows
@@ -357,7 +359,23 @@ def _remote_table(text: str, name: str | None) -> tuple[str, pa.Table]:
             continue
         options = _SOURCE_OPTIONS.get() or {}
         schema = source.schema(text, **options)
-        table = pa.Table.from_batches(list(source.read(text, **options)), schema=schema)
+        checkpoint()
+        batches = source.read(text, **options)
+        if cancel_requested.get() is None:
+            table = pa.Table.from_batches(list(batches), schema=schema)
+        else:
+            collected = []
+            try:
+                checkpoint()
+                for batch in batches:
+                    checkpoint()
+                    collected.append(batch)
+                checkpoint()
+            finally:
+                close = getattr(batches, "close", None)
+                if close is not None:
+                    close()
+            table = pa.Table.from_batches(collected, schema=schema)
         stem = PurePosixPath(urlparse(text).path).stem
         return name or stem or "table", table
     raise SourceError(

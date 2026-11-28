@@ -14,6 +14,7 @@ import pyarrow as pa  # type: ignore[import-untyped]
 
 from shape.kernel.dispatch import get_kernel
 from shape.kernel.reference.fit import sample_for_fitting
+from shape.profile.cancellation import checkpoint
 
 
 def detect_distribution(values: Any) -> dict[str, Any]:
@@ -23,5 +24,6 @@ def detect_distribution(values: Any) -> dict[str, Any]:
     if len(full) < 20:
         return {"distribution": None, "distribution_params": None, "fit_score": None}
     sample = sample_for_fitting(full)
+    checkpoint()
     out = get_kernel().fit_distribution(pa.array(sample), pa.array(full))
     return dict(out)

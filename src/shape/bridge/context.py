@@ -35,6 +35,8 @@ class Context:
     in_job: bool = False
     #: The minor version the request is served as (a ``1.0`` request gets 1.0's results).
     minor: int = API_MINOR
+    #: Whether this job accepts cancellation for the declared API version.
+    cancellable: bool = False
 
     @property
     def jobs_dir(self) -> Path:
