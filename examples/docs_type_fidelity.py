@@ -73,6 +73,7 @@ def delta_constraints(rows: pa.Table) -> None:
     from deltalake import DeltaTable
 
     from shape.builtins.sinks.delta import DeltaSink
+    from shape.io.deltafs import local_table
 
     positive = {"op": ">=", "left": {"column": "amount"}, "right": {"literal": 0}}
     sink = DeltaSink()
@@ -89,10 +90,11 @@ def delta_constraints(rows: pa.Table) -> None:
         rows.to_batches(),
         generated_columns={"day": "CAST(ts AS DATE)"},
     )
-    assert DeltaTable("lake/calendar").to_pyarrow_table()["day"][0].as_py() == dt.date(2026, 10, 7)
+    calendar = local_table(DeltaTable("lake/calendar"), "lake/calendar")
+    assert calendar["day"][0].as_py() == dt.date(2026, 10, 7)
     table = DeltaTable("lake/orders")
     before = table.version()
-    assert table.to_pyarrow_table()["amount"].type == pa.decimal128(10, 2)
+    assert local_table(table, "lake/orders")["amount"].type == pa.decimal128(10, 2)
     assert table.metadata().configuration["owner"] == "docs"
     print("Delta read-back: decimal128(10, 2), owner=docs, generated day=2026-10-07")
     bad = rows.set_column(1, "amount", pa.array([Decimal("-1.00")], type=pa.decimal128(10, 2)))
