@@ -63,7 +63,9 @@ def test_breaking_kinds(kind):
     assert got.class_ == "breaking" and got.reason
 
 
-@pytest.mark.parametrize("kind", ["table_added", "column_added", "new_categorical_values"])
+@pytest.mark.parametrize(
+    "kind", ["table_added", "column_added", "column_renamed", "new_categorical_values"]
+)
 def test_additive_kinds(kind):
     assert classify(change(kind)).class_ == "additive"
 
@@ -81,6 +83,7 @@ def test_additive_kinds(kind):
             "reference_match_change",
             "table_added",
             "column_added",
+            "column_renamed",
             "new_categorical_values",
             "null_rate_change",
             "uniqueness_change",

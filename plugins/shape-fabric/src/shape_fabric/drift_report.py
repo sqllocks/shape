@@ -91,6 +91,7 @@ NO_THRESHOLD = (
     "table_removed",
     "column_added",
     "column_removed",
+    "column_renamed",
     "dtype_change",
     "pattern_change",
     "distribution_change",
