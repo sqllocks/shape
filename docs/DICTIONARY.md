@@ -1,6 +1,6 @@
 # Data dictionary: `shape dictionary`
 
-Status: available.
+Status: experimental.
 
 ## Run the local examples
 
@@ -107,6 +107,11 @@ The JSON declares `format` and an integer `version` (now `1`). A change that an 
 misread raises the version; fields may be added without one. A document with a newer version than
 the installed Shape reads is refused with an error that says to upgrade
 (`shape.dictionary.render_markdown` and `render_html` accept any version-1 document).
+
+Validate the written JSON with `shape-data-dictionary-v1.schema.json` in the wheel's
+`shape/schemas/` directory. The same directory contains `shape-diff-result-v1.schema.json`
+for [drift results](DRIFT.md#json-schema).
+
 `tests/fixtures/dictionary/v1/` holds a frozen version 1 document with its Markdown and HTML, which
 every later Shape must still render byte for byte (`tests/dictionary/test_compat.py`).
 

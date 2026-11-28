@@ -63,6 +63,18 @@ fails `--fail-on-drift`. Two safe captures fold alike, so their categories are c
 a safe capture against a full one is compared on the statistics both keep (null rate, cardinality,
 mean, spread, quantiles, pattern, length). To judge the rest, re-profile with `--capture full`.
 
+## JSON schema
+
+Use `shape-diff-result-v1.schema.json` from the wheel's `shape/schemas/` directory to validate
+`shape diff --json FILE` output or the `result` field of a successful bridge `diff` response.
+A CLI profile comparison writes an object with `drifted`, `changes` and `semver`. A CLI capture
+comparison writes an array of changes. With `--json -`, the CLI adds the machine result
+envelope. Validate a profile result at the top level and a capture result in the `payload` array.
+A bridge result includes `change_count` and can return `changes` as a reference to a JSON file.
+
+The same directory contains `shape-data-dictionary-v1.schema.json` for the
+[JSON data dictionary](DICTIONARY.md).
+
 ## What is compared
 
 | Kind | Reported when (default) | Severity | Score |
