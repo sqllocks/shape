@@ -139,9 +139,14 @@ jobs:
           tests/profile/test_delta_fallback.py
       # Opt-in writer features need deltalake >=1.6.6. Test them with the newest release
       # over the minimum numpy and pyarrow versions, independently of the lockfile.
-      - run: uv run --no-project --python .venv/bin/python --with 'deltalake>=1.6.6' python -m pytest -q -p pytest_annotate -m "not emulator and not live and not heavy" --ignore=tests/demo/fabric --ignore=tests/demo/content --ignore=tests/docs
+      - name: Upgrade deltalake in the minimum-version environment
+        shell: bash
+        run: >-
+          uv pip install --python .venv/bin/python --upgrade-package deltalake
+          -c <(sed '/^deltalake==/d' ci/constraints-min.txt) 'deltalake>=1.6.6'
+      - run: uv run --no-project --python .venv/bin/python python -m pytest -q -p pytest_annotate -m "not emulator and not live and not heavy" --ignore=tests/demo/fabric --ignore=tests/demo/content --ignore=tests/docs
         env: {SHAPE_KERNEL: rust}
-      - run: uv run --no-project --python .venv/bin/python --with 'deltalake>=1.6.6' python -m pytest -q -p pytest_annotate -m "not emulator and not live and not heavy" --ignore=tests/demo/fabric --ignore=tests/demo/content --ignore=tests/docs
+      - run: uv run --no-project --python .venv/bin/python python -m pytest -q -p pytest_annotate -m "not emulator and not live and not heavy" --ignore=tests/demo/fabric --ignore=tests/demo/content --ignore=tests/docs
         env: {SHAPE_KERNEL: python}
   zero-network:
     # W6-02: every test that needs no network (all but `emulator` and `live`) runs again with
