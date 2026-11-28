@@ -1,4 +1,4 @@
-"""Run token-bearing profiles with driver diagnostics isolated from the bridge."""
+"""Run credentialed profiles with driver diagnostics isolated from the bridge."""
 
 from __future__ import annotations
 
@@ -11,10 +11,11 @@ from pathlib import Path
 from typing import Any, cast
 
 from shape.bridge.context import Context
-from shape.bridge.credentials import protected_json, source_token
+from shape.bridge.credentials import protected_json, source_token, sql_server_references
 from shape.bridge.errors import to_bridge_error
 from shape.bridge.jobs import Jobs, JobStore
 from shape.bridge.protocol import BridgeError, dumps
+from shape.security.credrefs import resolve_reference
 
 
 def run_protected_profile(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
@@ -56,7 +57,7 @@ def _run() -> None:
 
         payload = json.load(sys.stdin.buffer)
         args = payload["args"]
-        token = source_token(args)
+        secrets = [source_token(args)]
         ctx = Context(
             Jobs(JobStore(Path(payload["jobs"]))),
             minor=payload["minor"],
@@ -64,11 +65,17 @@ def _run() -> None:
         )
         response: dict[str, Any] = {}
         try:
-            response["result"] = profile_source(args, ctx)
+            options = dict(args.get("source_options", {}))
+            for key, reference in sql_server_references(args).items():
+                value = resolve_reference(reference)
+                secrets.append(value)
+                options[key] = value
+            args["source_options"] = options
+            response["result"] = profile_source(args, ctx, secrets=tuple(filter(None, secrets)))
         except Exception as exc:
-            response["error"] = to_bridge_error(exc, token=token).to_dict()
+            response["error"] = to_bridge_error(exc, *secrets).to_dict()
         response["warnings"] = ctx.warnings
-        pipe.write(dumps(protected_json(response, token)).encode("ascii"))
+        pipe.write(dumps(protected_json(response, *secrets)).encode("ascii"))
 
 
 if __name__ == "__main__":

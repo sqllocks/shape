@@ -1593,8 +1593,10 @@ the source is opened or a job is created. The `usage.invalid_argument` error nam
 
 A short-lived access token may be passed as the top-level `source_options.token` string.
 The bridge passes it in memory to an isolated worker that opens the installed source plugin.
-The worker suppresses source diagnostics and the bridge masks the token in job records and
-replies. These rules apply to synchronous requests and background jobs.
+For SQL Server profiles, the worker also resolves references used for the password,
+client secret, connection string, or token. It suppresses source diagnostics and the bridge
+masks credentials in job records and replies. These rules apply to synchronous requests and
+background jobs.
 
 ## Vault management (API 1.4)
 

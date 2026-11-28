@@ -47,7 +47,7 @@ class Bridge:
         except BridgeError as exc:
             return mask_token(error_response(exc, request_id=exc.request_id), token)
         except Exception as exc:
-            return mask_token(error_response(to_bridge_error(exc, token=token)), token)
+            return mask_token(error_response(to_bridge_error(exc, token)), token)
         command: Command | None = None
         context = Context(self.jobs, minor=request.minor)
         try:
@@ -57,7 +57,7 @@ class Bridge:
             result = jsonable(self._run(command, request, context))
         except Exception as exc:
             response = error_response(
-                to_bridge_error(exc, token=token),
+                to_bridge_error(exc, token),
                 request_id=request.id,
                 command=request.command,
                 warnings=[*request.warnings, *context.warnings],

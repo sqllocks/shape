@@ -21,6 +21,7 @@ from shape.bridge.credentials import (
     check_source_options,
     protected_json,
     source_token,
+    sql_server_references,
 )
 from shape.bridge.errors import writing
 from shape.bridge.handlers.common import (
@@ -175,7 +176,7 @@ def prepare_profile(args: dict[str, Any], _ctx: Context) -> None:
 
 def cmd_profile(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
     prepare_profile(args, ctx)
-    if source_token(args):
+    if source_token(args) or sql_server_references(args):
         from shape.bridge.profile_worker import run_protected_profile
 
         return run_protected_profile(args, ctx)
@@ -193,12 +194,13 @@ def _remote_profile_source(source: Any) -> bool:
     return not (os.path.splitdrive(source)[0] and os.path.exists(source))
 
 
-def profile_source(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
+def profile_source(
+    args: dict[str, Any], ctx: Context, *, secrets: tuple[str, ...] = ()
+) -> dict[str, Any]:
     import shape
     from shape.cli.main import _profile_source
     from shape.profile.reference.sources import source_options
 
-    token = source_token(args)
     source = _profile_source(  # type: ignore[no-untyped-call]
         argparse.Namespace(src=args["source"], dataset=bool(args.get("dataset")))
     )
@@ -211,7 +213,7 @@ def profile_source(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
             sample_rows=args.get("sample_rows"),
             tables=args.get("tables"),
         )
-    if token:
+    if secrets:
         # A source must not put its credential in data or metadata that could be saved and
         # returned by a later profile_show request, where the credential is no longer in memory.
         content = [
@@ -222,8 +224,8 @@ def profile_source(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
             prof.capture,
             prof.redaction_manifest,
         ]
-        if protected_json(content, token) != jsonable(content):
-            raise BridgeError("privacy.raw_values_withheld", "source returned its access token")
+        if protected_json(content, *secrets) != jsonable(content):
+            raise BridgeError("privacy.raw_values_withheld", "source returned its credential")
     empty = [n for n, t in prof.tables.items() if not t["row_count"]]
     if empty:
         message = (
@@ -271,10 +273,10 @@ def profile_source(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
             name: {"rows": t["row_count"], "columns": len(t["columns"])}
             for name, t in prof.tables.items()
         },
-        "summary": ctx.spill("the profile summary", protected_json(summary, token)),
+        "summary": ctx.spill("the profile summary", protected_json(summary, *secrets)),
     }
     if prof.provenance is not None:
-        result["provenance"] = protected_json(prof.provenance, token)
+        result["provenance"] = protected_json(prof.provenance, *secrets)
     return result
 
 

@@ -382,7 +382,7 @@ class Jobs:
                     self.update(
                         job_id,
                         status="failed",
-                        error=protected(to_bridge_error(exc, token=token).to_dict()),
+                        error=protected(to_bridge_error(exc, token).to_dict()),
                     )
             else:
                 self.update(job_id, status="succeeded", result=protected(result))

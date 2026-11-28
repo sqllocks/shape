@@ -39,6 +39,19 @@ def _is_reference(value: Any) -> bool:
     return bool(value.partition("://")[2].strip())
 
 
+def sql_server_references(args: dict[str, Any]) -> dict[str, str]:
+    """References the SQL Server source needs resolved before it receives its options."""
+    scheme, sep, _ = args["source"].partition("://")
+    if not sep or scheme.lower() != "mssql":
+        return {}
+    options = args.get("source_options", {})
+    return {
+        key: ref
+        for key in ("password", "client_secret", "connection_string", "token")
+        if isinstance(ref := options.get(key), str) and _is_reference(ref)
+    }
+
+
 def check_source_options(options: dict[str, Any]) -> None:
     """Reject literals under secret names before the source or any job is opened."""
 
@@ -83,14 +96,25 @@ def mask_token(value: _T, token: str) -> _T:
     return value
 
 
-def protected_json(value: Any, token: str) -> Any:
-    """Normalize plugin output, withholding any token echoed in a binary value."""
-    if not token:
+def protected_json(value: Any, *secrets: str) -> Any:
+    """Normalize plugin output and withhold echoed credentials, including binary values."""
+    known = sorted({secret for secret in secrets if secret}, key=len, reverse=True)
+    if not known:
         return jsonable(value)
-    if isinstance(value, dict):
-        return {mask_token(str(k), token): protected_json(v, token) for k, v in value.items()}
-    if isinstance(value, list | tuple | set | frozenset):
-        return [protected_json(v, token) for v in value]
-    if isinstance(value, bytes | bytearray) and token.encode("utf-8", "surrogatepass") in value:
-        return MASK
-    return mask_token(jsonable(value), token)
+    binary = [secret.encode("utf-8", "surrogatepass") for secret in known]
+
+    def redact(item: Any) -> Any:
+        for secret in known:
+            item = mask_token(item, secret)
+        return item
+
+    def convert(item: Any) -> Any:
+        if isinstance(item, dict):
+            return {redact(str(k)): convert(v) for k, v in item.items()}
+        if isinstance(item, list | tuple | set | frozenset):
+            return [convert(v) for v in item]
+        if isinstance(item, bytes | bytearray) and any(secret in item for secret in binary):
+            return MASK
+        return redact(jsonable(item))
+
+    return convert(value)

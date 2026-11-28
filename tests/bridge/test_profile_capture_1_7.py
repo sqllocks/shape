@@ -212,7 +212,9 @@ def installed_token_source(
     dist.mkdir()
     (dist / "METADATA").write_text("Name: bridge-test-source\nVersion: 1.0\n", encoding="utf-8")
     (dist / "entry_points.txt").write_text(
-        "[shape.sources]\nbridge-test = bridge_test_source:Source\n", encoding="utf-8"
+        "[shape.sources]\nbridge-test = bridge_test_source:Source\n"
+        "bridge-test-mssql = bridge_test_source:MssqlSource\n",
+        encoding="utf-8",
     )
     (tmp_path / "bridge_test_source.py").write_text(
         r"""
@@ -288,6 +290,24 @@ class Source:
         data = pa.table({"id": pa.array([], type=pa.int64())}) if mode == "empty" else fixture
         profile = DriverProfile(shape.profile(data).to_dict(), provenance=provenance)
         profile.token_from_driver = token
+        return profile
+
+
+class MssqlSource(Source):
+    name = "bridge-test-mssql"
+    schemes = ("mssql",)
+
+    def can_open(self, url):
+        return url.startswith("mssql://bridge-test/")
+
+    def profile_database(self, url, *, password, client_secret, fixture, **options):
+        assert password == "fixture-sql-password-z9a"
+        assert client_secret == "fixture-sql  client-secret-q3c"
+        os.write(2, f"driver auth: {password} {client_secret}\n".encode())
+        if "/error" in url:
+            raise RuntimeError(f"connection rejected {password} and {client_secret}")
+        profile = DriverProfile(shape.profile(fixture).to_dict())
+        profile.token_from_driver = password
         return profile
 """,
         encoding="utf-8",
@@ -381,3 +401,38 @@ def test_token_echoed_in_profile_is_refused_before_save(
     assert response["error"]["code"] == "privacy.raw_values_withheld", response
     assert TOKEN not in json.dumps(response)
     assert not target.exists()
+
+
+@pytest.mark.parametrize("mode", ["success", "error"])
+def test_sql_server_credential_references(
+    bridge: Bridge,
+    installed_token_source: dict[str, str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+    mode: str,
+) -> None:
+    password = "fixture-sql-password-z9a"
+    secret = "fixture-sql  client-secret-q3c"
+    monkeypatch.setenv("SHAPE_BRIDGE_SQL_TEST_PASSWORD", password)
+    secret_file = tmp_path / "client.key"
+    secret_file.write_text(secret, encoding="utf-8")
+    secret_file.chmod(0o600)
+    response = call(
+        bridge,
+        version="1.6",
+        source=f"mssql://bridge-test/{mode}?table=fixture",
+        source_options={
+            "password": "env://SHAPE_BRIDGE_SQL_TEST_PASSWORD",
+            "client_secret": f"file://{secret_file}",
+            "fixture": installed_token_source["fixture"],
+        },
+    )
+    if mode == "success":
+        assert response["ok"], response
+        assert response["result"]["summary"]["echo"] == ["tuple", "***", "***"]
+    else:
+        assert response["error"]["code"] == "internal.error", response
+        assert response["error"]["message"].endswith("connection rejected *** and ***")
+    output = json.dumps(response) + "".join(capfd.readouterr())
+    assert password not in output and secret not in output
