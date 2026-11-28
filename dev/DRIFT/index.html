@@ -1668,6 +1668,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#json-schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JSON schema
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-is-compared" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6641,6 +6652,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#json-schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JSON schema
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-is-compared" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6851,6 +6873,15 @@ safe (<code>captured_safe</code>: <code>baseline</code>, <code>current</code>) a
 fails <code>--fail-on-drift</code>. Two safe captures fold alike, so their categories are compared as they are;
 a safe capture against a full one is compared on the statistics both keep (null rate, cardinality,
 mean, spread, quantiles, pattern, length). To judge the rest, re-profile with <code>--capture full</code>.</p>
+<h2 id="json-schema">JSON schema<a class="headerlink" href="#json-schema" title="Permanent link">&para;</a></h2>
+<p>Use <code>shape-diff-result-v1.schema.json</code> from the wheel's <code>shape/schemas/</code> directory to validate
+<code>shape diff --json FILE</code> output or the <code>result</code> field of a successful bridge <code>diff</code> response.
+A CLI profile comparison writes an object with <code>drifted</code>, <code>changes</code> and <code>semver</code>. A CLI capture
+comparison writes an array of changes. With <code>--json -</code>, the CLI adds the machine result
+envelope. Validate a profile result at the top level and a capture result in the <code>payload</code> array.
+A bridge result includes <code>change_count</code> and can return <code>changes</code> as a reference to a JSON file.</p>
+<p>The same directory contains <code>shape-data-dictionary-v1.schema.json</code> for the
+<a href="../DICTIONARY/">JSON data dictionary</a>.</p>
 <h2 id="what-is-compared">What is compared<a class="headerlink" href="#what-is-compared" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

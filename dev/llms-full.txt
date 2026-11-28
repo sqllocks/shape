@@ -6928,6 +6928,15 @@ Early access 0.9.4.
 Profiling, contracts and drift are available and supported. Generation from a profile is available and is being hardened. Other surfaces are experimental unless labelled available. The 1.x promises describe future policy.
 Unreleased
 ¶
+Ship
+shape-data-dictionary-v1.schema.json
+and
+shape-diff-result-v1.schema.json
+for the existing
+  dictionary, CLI diff and bridge diff JSON payloads. Label
+shape dictionary
+experimental in
+  the documentation.
 Accept caller-supplied Microsoft Entra access tokens in the
 mssql://
 source and the
@@ -24374,7 +24383,7 @@ https://docs.shapedata.ai/dev/DICTIONARY/
 Data dictionary:
 shape dictionary
 ¶
-Status: available.
+Status: experimental.
 Run the local examples
 ¶
 The examples below use disposable local files from this checkout. The
@@ -24614,6 +24623,15 @@ shape.dictionary.render_markdown
 and
 render_html
 accept any version-1 document).
+Validate the written JSON with
+shape-data-dictionary-v1.schema.json
+in the wheel's
+shape/schemas/
+directory. The same directory contains
+shape-diff-result-v1.schema.json
+for
+drift results
+.
 tests/fixtures/dictionary/v1/
 holds a frozen version 1 document with its Markdown and HTML, which
 every later Shape must still render byte for byte (
@@ -24810,6 +24828,42 @@ fails
 a safe capture against a full one is compared on the statistics both keep (null rate, cardinality,
 mean, spread, quantiles, pattern, length). To judge the rest, re-profile with
 --capture full
+.
+JSON schema
+¶
+Use
+shape-diff-result-v1.schema.json
+from the wheel's
+shape/schemas/
+directory to validate
+shape diff --json FILE
+output or the
+result
+field of a successful bridge
+diff
+response.
+A CLI profile comparison writes an object with
+drifted
+,
+changes
+and
+semver
+. A CLI capture
+comparison writes an array of changes. With
+--json -
+, the CLI adds the machine result
+envelope. Validate a profile result at the top level and a capture result in the
+payload
+array.
+A bridge result includes
+change_count
+and can return
+changes
+as a reference to a JSON file.
+The same directory contains
+shape-data-dictionary-v1.schema.json
+for the
+JSON data dictionary
 .
 What is compared
 ¶
