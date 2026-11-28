@@ -328,7 +328,8 @@ def test_alias_type_columns_are_read_and_profiled_as_their_base_type():
 
 
 @pytest.mark.parametrize("reference", [False, True], ids=["literal", "environment"])
-def test_fabric_sql_analytics_endpoint_connection(monkeypatch, reference, caplog):
+@pytest.mark.parametrize("explicit_auth", [False, True], ids=["implicit-auth", "explicit-auth"])
+def test_fabric_sql_analytics_endpoint_connection(monkeypatch, reference, explicit_auth, caplog):
     import sys
     from types import SimpleNamespace
 
@@ -344,7 +345,8 @@ def test_fabric_sql_analytics_endpoint_connection(monkeypatch, reference, caplog
     monkeypatch.setitem(sys.modules, "pyodbc", SimpleNamespace(connect=connect, Error=RuntimeError))
     uri = "mssql://endpoint.datawarehouse.fabric.microsoft.com/lakehouse?schema=dbo&table=orders"
     value = "env://SHAPE_TEST_SQL_TOKEN" if reference else fake
-    assert SqlServerSource().schema(uri, auth="token", token=value).names
+    options = {"auth": "token"} if explicit_auth else {}
+    assert SqlServerSource().schema(uri, token=value, **options).names
     ((text, kwargs),) = calls
     assert "Driver={ODBC Driver 18 for SQL Server}" in text
     assert "Server=endpoint.datawarehouse.fabric.microsoft.com" in text
@@ -361,3 +363,13 @@ def test_source_refuses_a_token_in_uri_without_echoing_it():
     with pytest.raises(SqlServerError, match="token.*options") as err:
         SqlServerSource().schema(f"mssql://host/db?token={fake}")
     assert fake not in str(err.value)
+
+
+@pytest.mark.parametrize(
+    "conflict",
+    [{"auth": "cli"}, {"connection": object()}],
+    ids=["other-auth", "open-connection"],
+)
+def test_source_refuses_conflicting_token_options(conflict):
+    with pytest.raises(SqlServerError, match="token"):
+        SqlServerSource().schema(URI, token="fake", **conflict)

@@ -64,3 +64,18 @@ def test_sink_masks_invalid_token_in_errors_and_logs(target, batches, monkeypatc
     assert FAKE_TOKEN not in str(err.value)
     assert FAKE_TOKEN not in "".join(traceback.format_exception(err.value))
     assert FAKE_TOKEN not in caplog.text
+
+
+def test_sink_refuses_login_settings_before_ado_normalization(target, batches, monkeypatch):
+    sink, uri, options = target
+
+    def connect(text, **kwargs):
+        pytest.fail("the driver should not be called with conflicting credentials")
+
+    monkeypatch.setitem(sys.modules, "pyodbc", SimpleNamespace(connect=connect, Error=RuntimeError))
+    connection_string = f"Data Source=s;Initial Catalog=db;AccessToken={FAKE_TOKEN}"
+    with pytest.raises(ShapeError, match="connection string.*login") as err:
+        sink.write(
+            uri, "customer", batches, connection_string=connection_string, token="fake", **options
+        )
+    assert FAKE_TOKEN not in str(err.value)

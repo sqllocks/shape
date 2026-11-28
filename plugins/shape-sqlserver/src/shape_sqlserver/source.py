@@ -92,6 +92,12 @@ class SqlServerSource:
 
     def _credentials(self, options: dict[str, Any]) -> Credentials:
         given = options.get("credentials")
+        if "token" in options:
+            if isinstance(given, Credentials) or options.get("auth") not in (None, "token"):
+                raise SqlServerError(
+                    "use the token option without credentials or another auth method"
+                )
+            return Credentials(method="token", token=options["token"])
         if isinstance(given, Credentials):
             return given
         auth = options.get("auth") or ("sql" if options.get("user") else "cli")
@@ -100,16 +106,20 @@ class SqlServerSource:
             tenant_id=options.get("tenant_id"),
             client_id=options.get("client_id"),
             client_secret=options.get("client_secret"),
-            token=options.get("token"),
         )
 
     def _open(self, uri: str, options: dict[str, Any]) -> tuple[Any, bool]:
         """``(connection, owned)``."""
+        creds = self._credentials(options)
         if options.get("connection") is not None:
+            if creds.method == "token":
+                raise SqlServerError("use either a token or an open connection")
             register_converters(options["connection"])
             return options["connection"], False
         text = options.get("connection_string")
         if not text and self._factory is not None:
+            if creds.method == "token":
+                raise SqlServerError("use either a token or a connection factory")
             return self._factory(), True
         if not text:
             server, port, database, _, _ = parse_uri(uri)
@@ -125,7 +135,7 @@ class SqlServerSource:
                 password=options.get("password"),
                 trust_server_certificate=bool(options.get("trust_server_certificate", False)),
             )
-        return connect(text, self._credentials(options)), True
+        return connect(text, creds), True
 
     def schema(self, uri: str, **options: Any) -> pa.Schema:
         _, _, _, schema_name, table = parse_uri(uri)

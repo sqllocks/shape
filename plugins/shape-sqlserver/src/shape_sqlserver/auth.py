@@ -48,10 +48,11 @@ class Credentials:
     token: str | None = None
 
     def __repr__(self) -> str:  # never show the secret
+        masked_token = ", token=***" if self.token is not None else ""
         return (
             f"Credentials(method={self.method!r}, tenant_id={self.tenant_id!r}, "
-            f"client_id={self.client_id!r}, client_secret={'***' if self.client_secret else None}, "
-            f"token={'***' if self.token is not None else None})"
+            f"client_id={self.client_id!r}, client_secret={'***' if self.client_secret else None}"
+            f"{masked_token})"
         )
 
     def validate(self) -> None:
@@ -125,6 +126,12 @@ def token_struct(token: bytes) -> bytes:
     return struct.pack(f"<I{len(token)}s", len(token), token)
 
 
+def validate_token_connection_string(connection_string: str) -> None:
+    """Check the original connection string for settings that conflict with token auth."""
+    if _LOGIN_KEYS.search(connection_string):
+        raise SqlServerError("a connection string used with auth 'token' must omit login settings")
+
+
 def connect_with_access_token(
     driver: Any,
     connection_string: str,
@@ -134,8 +141,6 @@ def connect_with_access_token(
     autocommit: bool,
 ) -> Any:
     """Connect with a supplied token and keep driver diagnostics out of the exception chain."""
-    if _LOGIN_KEYS.search(connection_string):
-        raise SqlServerError("a connection string used with auth 'token' must omit login settings")
     packed = token_struct(access_token(creds))
     try:
         return driver.connect(
@@ -165,6 +170,8 @@ def connect(connection_string: str, creds: Credentials | None = None, *, timeout
     """
     creds = creds or Credentials()
     creds.validate()
+    if creds.method == "token":
+        validate_token_connection_string(connection_string)
     # The Fabric portal gives the ADO.NET form (Data Source=...;Initial Catalog=...): ODBC needs a
     # driver. Any other string (an ODBC one, with or without Driver=, or a DSN) passes through.
     if re.search(r"(^|;)\s*(data source|initial catalog)\s*=", connection_string, re.IGNORECASE):

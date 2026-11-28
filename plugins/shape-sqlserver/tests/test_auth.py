@@ -241,11 +241,18 @@ def test_supplied_access_token_validation(value, monkeypatch):
         auth.access_token(Credentials("token", token=value))
 
 
-def test_supplied_access_token_cannot_be_combined_with_an_odbc_login(monkeypatch):
-    calls = []
+@pytest.mark.parametrize(
+    "connection_string",
+    [
+        "Server=s;Trusted_Connection=yes",
+        "Data Source=s;Initial Catalog=db;Integrated Security=SSPI",
+    ],
+)
+def test_supplied_access_token_cannot_be_combined_with_a_login(monkeypatch, connection_string):
+    calls: list[object] = []
     monkeypatch.setitem(sys.modules, "pyodbc", _fake_pyodbc(calls))
     with pytest.raises(SqlServerError, match="connection string.*login"):
-        auth.connect("Server=s;Trusted_Connection=yes", Credentials("token", token="fake"))
+        auth.connect(connection_string, Credentials("token", token="fake"))
     assert not calls
 
 
