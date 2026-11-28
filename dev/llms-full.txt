@@ -6928,6 +6928,7 @@ Early access 0.9.4.
 Profiling, contracts and drift are available and supported. Generation from a profile is available and is being hardened. Other surfaces are experimental unless labelled available. The 1.x promises describe future policy.
 Unreleased
 ¶
+Contract, design, and SQL sink DDL share one internal engine. Output bytes are unchanged.
 Fixed: compatibility with deltalake 1.7.0.
 Ship
 shape-data-dictionary-v1.schema.json
@@ -22809,6 +22810,13 @@ Required hosted status check
 Required status check: the
 shape
 job; demonstrated in sqllocks/shape-action-demo ruleset 24896836; 2026-10-11
+Public DDL writing
+¶
+Owner decision D4 (2026-11-18). SHAPE keeps public DDL writing for contract emission,
+schema design, and generated SQL scripts through one internal engine. The writers
+remain experimental. Existing bytes are preserved, including the historical Bridge
+1.1 and 1.2 design presentation. External modeling tools own their dialect packs.
+There is no dialect-provider API.
 Related
 ¶
 Licensing
