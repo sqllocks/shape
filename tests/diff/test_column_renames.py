@@ -58,7 +58,7 @@ def default_output(case: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     bridge = Bridge(tmp_path / "jobs")
 
     def normalize(value: str) -> str:
-        return value.replace(str(tmp_path), "${DIR}")
+        return value.replace(first, "${DIR}/before.shape").replace(second, "${DIR}/after.shape")
 
     args = {"before": first, "after": second}
     return {
