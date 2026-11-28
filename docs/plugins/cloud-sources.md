@@ -152,7 +152,9 @@ The data type of a column (`Data Type` of `list_columns`) maps to Arrow:
 | `Currency` | `decimal128(19, 4)` |
 | `String` | `string` |
 | `Boolean` | `bool` |
+| `Date` | `date32[day]` |
 | `DateTime` | `timestamp[us]` |
+| `Time` | `time64[us]` |
 | `Binary` | `binary` |
 
 `Decimal` is Power BI's fixed decimal number (four decimal places). Any other type is read as a

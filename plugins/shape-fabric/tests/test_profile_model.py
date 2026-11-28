@@ -6,6 +6,7 @@ import io
 import json
 import re
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import date, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -122,6 +123,23 @@ def test_hidden_columns_are_included_and_marked(fabric):
     cols = profile_model("Sales", "Retail").to_dict()["tables"]["Customer"]["columns"]
     assert cols["CustomerKey"]["hidden"] is True
     assert "hidden" not in cols["Name"]
+
+
+def test_publicholidays_profiles_mixed_object_dates(monkeypatch: pytest.MonkeyPatch) -> None:
+    dates = pd.Series(
+        [date(2026, 1, 1), datetime(2026, 2, 1), pd.Timestamp("2026-03-01"), "2026-04-01", None],
+        dtype=object,
+    )
+    table = FakeTable([("Date", "Date", False)], pd.DataFrame({"Date": dates}))
+    install(monkeypatch, FakeFabric({"W": {"M": FakeModel(tables={"publicholidays": table})}}))
+
+    result = profile_model("W", "M").to_dict()["tables"]["publicholidays"]
+
+    expected = pa.table({"Date": pa.array([date(2026, m, 1) for m in range(1, 5)] + [None])})
+    assert result["row_count"] == 5
+    assert stats(result) == stats(
+        shape.profile({"publicholidays": expected}).to_dict()["tables"]["publicholidays"]
+    )
 
 
 def test_an_unknown_type_is_read_as_string_and_reported_once(fabric, capsys):
