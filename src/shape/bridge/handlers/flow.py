@@ -183,10 +183,21 @@ def cmd_profile(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
     return profile_source(args, ctx)
 
 
+def _remote_profile_source(source: Any) -> bool:
+    if not isinstance(source, str):
+        return False
+    scheme, separator, _ = source.partition("://")
+    if not separator or not scheme or scheme.lower() == "file":
+        return False
+    # A Windows drive path may use doubled forward slashes. Single-letter plugin
+    # schemes can also be handled by sources that provide their own profiler.
+    return not (os.path.splitdrive(source)[0] and os.path.exists(source))
+
+
 def profile_source(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
     import shape
     from shape.cli.main import _profile_source
-    from shape.profile.reference.sources import _is_url, source_options
+    from shape.profile.reference.sources import source_options
 
     token = source_token(args)
     source = _profile_source(  # type: ignore[no-untyped-call]
@@ -224,7 +235,7 @@ def profile_source(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
             raise BridgeError("input.invalid_value", message)
         ctx.warn("empty_table", message)
     output = args.get("output")
-    remote = isinstance(source, str) and _is_url(source)
+    remote = _remote_profile_source(source)
     capture = "safe" if remote else args.get("capture", _CAPTURE.default_for(ctx.minor))
     with writing():
         if output:

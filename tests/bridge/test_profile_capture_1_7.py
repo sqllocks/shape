@@ -71,7 +71,9 @@ def test_file_can_still_request_full(bridge: Bridge, profile_source: Path, as_ur
     assert [w["code"] for w in response["warnings"]] == ["profile_file_holds_values"]
 
 
-@pytest.mark.parametrize("scheme", ["mssql", "abfss", "onelake", "semantic-model", "custom+source"])
+@pytest.mark.parametrize(
+    "scheme", ["mssql", "abfss", "onelake", "semantic-model", "custom+source", "x"]
+)
 @pytest.mark.parametrize("version", ["1.0", "1.4", "1.7"])
 def test_plugin_url_capture(
     bridge: Bridge, version: str, scheme: str, monkeypatch: pytest.MonkeyPatch
@@ -91,6 +93,11 @@ def test_plugin_url_capture(
         def read(self, url, **options):
             return data.to_batches()
 
+    class SpecializedSource(Source):
+        def profile_database(self, url, **options):
+            return shape.profile(data)
+
+    plugin = SpecializedSource() if scheme == "x" else Source()
     host = default_host()
     original = host.try_get
     record = host.records("shape.sources")[0]
@@ -98,7 +105,7 @@ def test_plugin_url_capture(
         host,
         "try_get",
         lambda group, name: (
-            Source() if (group, name) == (record.group, record.name) else original(group, name)
+            plugin if (group, name) == (record.group, record.name) else original(group, name)
         ),
     )
     args = {"capture": "full"} if version != "1.0" else {}
@@ -231,7 +238,11 @@ class DriverProfile(Profile):
 
         echo = Echo()
         echo.value = self.token_from_driver
-        return {**super().summary(), "echo": ("tuple", echo, self.token_from_driver.encode())}
+        return {
+            **super().summary(),
+            "echo": ("tuple", echo, self.token_from_driver.encode()),
+            "padding": "x" * 1500,
+        }
 
 
 class Source:
@@ -303,6 +314,9 @@ def test_token_is_memory_only(
     mode: str,
 ) -> None:
     errors = {"error": "internal.error", "bridge-error": "auth.rejected"}
+    options: dict[str, Any] = {"async": as_job}
+    if mode == "success":
+        options["max_inline_bytes"] = 1024
     responses = []
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -312,7 +326,7 @@ def test_token_is_memory_only(
                 version="1.7",
                 source=f"bridge-test://{TOKEN}/{mode}",
                 source_options=installed_token_source,
-                options={"async": as_job},
+                options=options,
             )
         )
         bridge.close()
@@ -337,7 +351,13 @@ def test_token_is_memory_only(
         assert outcome["error"]["code"] == errors[mode], outcome
         assert "***" in outcome["error"]["message"]
     else:
-        assert outcome["result"]["summary"]["echo"] == ["tuple", "***", "***"]
+        summary = outcome["result"]["summary"]
+        if mode == "success":
+            assert summary["spilled"] is True
+            spill = Path(summary["path"]).read_text(encoding="utf-8")
+            assert TOKEN not in spill
+            summary = json.loads(spill)
+        assert summary["echo"] == ["tuple", "***", "***"]
     assert TOKEN not in json.dumps(responses)
     assert all(TOKEN not in str(w.message) for w in caught)
     assert TOKEN not in caplog.text
