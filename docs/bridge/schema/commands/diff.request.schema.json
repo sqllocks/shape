@@ -53,6 +53,17 @@
           "x-path": "read",
           "x-since": "1.1"
         },
+        "renames": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "description": "table name to {baseline column: current column}",
+          "type": "object",
+          "x-since": "1.7"
+        },
         "source": {
           "description": "the name of a source of `project`: its path, contract, baseline, thresholds, ignore lists and owners apply (needs project)",
           "type": "string",

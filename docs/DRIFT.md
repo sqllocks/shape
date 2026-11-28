@@ -81,6 +81,7 @@ The same directory contains `shape-data-dictionary-v1.schema.json` for the
 |---|---|---|---|
 | `table_added`, `table_removed` | any | high | 1 |
 | `column_added`, `column_removed` | any | high | 1 |
+| `column_renamed` | a pair supplied in the rename map | low | 0 |
 | `dtype_change` | any | high | 1 |
 | `row_count_change` | the table's row count over baseline's > `row_count_ratio_max` = 2.0 or < `row_count_ratio_min` = 0.5 (not for a stream window) | medium | 1 - min(r, 1/r); 1 from an empty table |
 | `null_rate_change` | null rate moved by more than `null_rate` = 0.05 (absolute) | medium | the change |
@@ -203,6 +204,22 @@ section 12.3 and keep their values.
   move that counts). Without quantiles to compare, only samples of `min_rows` or more name a
   family. The size of a real distribution change is `distribution_shift`.
 
+## Comparing renamed columns
+
+When an upstream tool renames a column, pass `--rename orders.status=order_status` to
+`shape diff BASE.shape CURRENT.shape` to compare the baseline `status` with the current
+`order_status`. Repeat the flag for more pairs, including swaps such as
+`--rename orders.a=b --rename orders.b=a`. Use the baseline table name for single-table inputs.
+Each current column can be the target of one pair. An unknown table or column is a usage
+error (exit 2).
+
+In Python, pass `renames={"orders": {"status": "order_status"}}` to `shape.diff` or
+`shape.drift.compare`. The bridge `diff` command accepts the same object from API 1.7.
+Mapped column changes use the current column name and carry `renamed_from` with the baseline name.
+The rename itself is one low-severity, additive `column_renamed` change. Changes to the column's
+type or statistics keep their usual severity and class. Column filters, thresholds, and planned
+changes use the current column name. With no map, removed and added columns are reported separately.
+
 ## Change classes
 
 `severity` says how large a change is. The **class** says what it does to the people who read the
@@ -215,7 +232,7 @@ result summarises them as a version bump (`d.semver`, and `d.to_dict(semver=True
 | Class | Kinds |
 |---|---|
 | breaking | `table_removed`, `column_removed`, `dtype_change`, `pattern_change`, `dependency_broken`, `reference_match_change`; `null_rate_change` when the baseline null rate is 0 and the current one is above 0; `uniqueness_change` when the baseline column was a primary key or had as many distinct values as non-null rows and the current one does not |
-| additive | `table_added`, `column_added`, `new_categorical_values` |
+| additive | `table_added`, `column_added`, `column_renamed`, `new_categorical_values` |
 | cosmetic | every other kind: `row_count_change`, `cardinality_change`, `mean_shift`, `spread_change`, `distribution_shift`, `distribution_change`, `category_shift`, `true_rate_change`, `range_change`, `length_change`, `outlier_rate_change`, `hour_of_day_change`, `day_of_week_change`, `placeholder_surge`, `implausible_rate_change`, `association_shift`, `zero_inflation_change`, `heaping_change`, `benford_change`, `tail_change`, `multivariate_outlier_rate_change`, `structure_change`, `cohort_shift`, `mixture_change`, `seasonality_change`; `null_rate_change` and `uniqueness_change` otherwise |
 
 The table lives in `shape.drift.semver` (`DEFAULT_CLASSES`) and a test fails when a kind of the
@@ -477,10 +494,10 @@ plan.expected_changes(0, 10)
 #   "rename": {"from": "status", "to": "order_status", "added_kinds": ["column_added"]}}]
 ```
 
-`shape.diff` itself cannot tell a rename from a dropped and an added column: it reports both
-(`column_removed` on the old name, `column_added` on the new one), and the key says they are one
-change. The starter scenarios (`docs/SCENARIO_LIBRARY.md`) plant add, rename, drop and retype on a
-schedule and check the diff against a written answer key.
+The answer key describes the default comparison, which reports `column_removed` on the old name and
+`column_added` on the new one. Supply a [rename map](#comparing-renamed-columns) to compare the pair
+and report `column_renamed`. The starter scenarios (`docs/SCENARIO_LIBRARY.md`) plant add, rename,
+drop and retype on a schedule and check the default diff against a written answer key.
 
 
 ## Complete local run

@@ -165,6 +165,8 @@ the policy.
   writes the complete result to FILE instead and prints nothing on standard output; `--json -`
   prints the complete `shape-result` document. Notes on how the two profiles
   were read (`notes`, a sampled profile against a full one) are also printed on stderr.
+  Repeat `--rename TABLE.OLD=NEW` to compare explicitly renamed columns under their current names.
+  An unknown table or column exits 2. See [Comparing renamed columns](DRIFT.md#comparing-renamed-columns).
   `shape diff` also compares two captures (`shape capture ... -o X.json`): it prints the changes,
   or writes them with `--json OUT` instead, and exits 1 under `--fail-on-drift` when there is any. The
   thresholds, `--ignore`, `--only` and `--policy` are the profile engine's and are refused there.

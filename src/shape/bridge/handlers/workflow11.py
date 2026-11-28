@@ -85,6 +85,7 @@ def diff_11(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
             "ignore_columns": args.get("ignore_columns") or None,
             "only_columns": args.get("only_columns") or None,
             "policy": args.get("policy"),
+            "renames": args.get("renames"),
         },
         args.get("ignore_columns") is not None,
     )
