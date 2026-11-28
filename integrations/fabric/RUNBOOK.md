@@ -961,3 +961,5 @@ Workspace and model are names or GUIDs. See [cloud-sources.md](../../docs/plugin
 and [fabric-commands.md](../../docs/plugins/fabric-commands.md#profile-model). **[VERIFY]** the
 first run in a real tenant (section 11): the column and relationship tables `sempy` returns are
 read by the names the fake in the tests uses.
+
+Shape reads mixed `sempy` Date, DateTime, and Time values, preserves nulls, and normalizes timezone-aware DateTime values to UTC.
