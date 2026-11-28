@@ -919,7 +919,8 @@ def test_add_empty_list_and_json_files(work):
     assert load_changes(j).entries[0].id == "a"
 
 
-def test_ack_turns_reported_changes_into_expect_entries(work, capsys):
+def test_ack_turns_reported_changes_into_expect_entries(work, capsys, monkeypatch):
+    monkeypatch.setattr("shape.project.changes.today", lambda: date.fromisoformat(IN_WINDOW))
     root, base, cur = work
     result = root / "result.json"
     run_diff(capsys, str(base), str(cur), "--json", str(result), "--no-project")

@@ -25,6 +25,7 @@ import logging
 import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import UTC, date, datetime, time
 from typing import Any
 from urllib.parse import quote, unquote
 
@@ -53,7 +54,9 @@ TYPE_MAP: dict[str, pa.DataType] = {
     "Currency": pa.decimal128(19, 4),
     "String": pa.string(),
     "Boolean": pa.bool_(),
+    "Date": pa.date32(),
     "DateTime": pa.timestamp("us"),
+    "Time": pa.time64("us"),
     "Binary": pa.binary(),
 }
 _BY_LOWER = {k.lower(): v for k, v in TYPE_MAP.items()}
@@ -313,6 +316,36 @@ def _result_column(frame: Any, table: str, name: str, alias: str | None) -> Any:
     raise ShapeError(f"sempy returned no column {table}[{name}]")
 
 
+def _temporal_value(value: Any, typ: pa.DataType) -> date | datetime | time:
+    if pa.types.is_date32(typ):
+        if isinstance(value, str):
+            try:
+                return date.fromisoformat(value)
+            except ValueError:
+                value = datetime.fromisoformat(value)
+        if isinstance(value, datetime):
+            return value.date()
+        if isinstance(value, date):
+            return value
+    elif pa.types.is_timestamp(typ):
+        if isinstance(value, str):
+            value = datetime.fromisoformat(value)
+        if isinstance(value, datetime):
+            if value.utcoffset() is not None:
+                return value.astimezone(UTC).replace(tzinfo=None)
+            return value
+        if isinstance(value, date):
+            return datetime.combine(value, time.min)
+    else:
+        if isinstance(value, str):
+            value = time.fromisoformat(value)
+        if isinstance(value, datetime) and value.utcoffset() is None:
+            value = value.time()
+        if isinstance(value, time) and value.utcoffset() is None:
+            return value
+    raise ValueError
+
+
 def _to_array(series: Any, field: pa.Field, table: str) -> pa.Array:
     import pandas as pd  # type: ignore[import-untyped]
 
@@ -322,8 +355,18 @@ def _to_array(series: Any, field: pa.Field, table: str) -> pa.Array:
             return pa.array(
                 [None if pd.isna(v) else str(v) for v in series.tolist()], type=pa.string()
             )
-        if pa.types.is_timestamp(typ) and getattr(series.dt, "tz", None) is not None:
-            series = series.dt.tz_convert("UTC").dt.tz_localize(None)
+        # Arrow already handles native pandas datetimes, including conversion from zoned
+        # timestamps to UTC. Object columns need normalization before Arrow sees them.
+        if pa.types.is_temporal(typ) and not (
+            pa.types.is_timestamp(typ) and series.dtype.kind == "M"
+        ):
+            return pa.array(
+                [
+                    None if pd.api.types.is_scalar(v) and pd.isna(v) else _temporal_value(v, typ)
+                    for v in series.tolist()
+                ],
+                type=typ,
+            )
         array = pa.Array.from_pandas(series)
         if array.type == typ:
             return array
@@ -333,13 +376,14 @@ def _to_array(series: Any, field: pa.Field, table: str) -> pa.Array:
         pa.ArrowInvalid,
         pa.ArrowTypeError,
         pa.ArrowNotImplementedError,
+        OverflowError,
         TypeError,
         ValueError,
-    ) as exc:
+    ):
         raise ShapeError(
-            f"semantic-model column {table}[{field.name}] has a value that is not "
-            f"{typ} ({_one_line(exc)})"
-        ) from exc
+            f"semantic-model column {table}[{field.name}] has a value that cannot be converted "
+            f"to {typ}"
+        ) from None
 
 
 def _to_table(frame: Any, schema: pa.Schema, table: str, *, dax: bool = False) -> pa.Table:
