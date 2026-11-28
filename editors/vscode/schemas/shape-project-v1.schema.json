@@ -448,6 +448,13 @@
             "cosmetic"
           ]
         },
+        "column_renamed": {
+          "enum": [
+            "breaking",
+            "additive",
+            "cosmetic"
+          ]
+        },
         "day_of_week_change": {
           "enum": [
             "breaking",
