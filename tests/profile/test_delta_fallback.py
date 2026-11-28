@@ -5,10 +5,9 @@ The tables are committed fixtures written by Apache Spark 4.2.0 with Delta Lake 
 ``tests/fixtures/delta_fallback/README.md``): ``dv`` (deletion vectors; 0 create, 1 insert 100
 rows, 2 delete the rows whose id is a multiple of 10), ``cm`` (column mapping) and ``plain``.
 
-The ``deltalake`` pinned in the dev environment (1.6.x) reads column mapping itself and fails
-only on deletion vectors. Releases before it fail on column mapping too (0.25.5 raises the
-message used in ``OLD_COLUMN_MAPPING_ERROR``), so that case is tested with the real fallback
-reader plus ``deltalake`` made to raise what the older release raised.
+The PyArrow reader in deltalake 1.6.6 can return nulls for mapped columns. In 0.25.5 and 1.7.0
+it raises instead. Shape routes mapped tables to DuckDB and tests the 0.25.5 refusal separately
+using ``OLD_COLUMN_MAPPING_ERROR``.
 """
 
 from __future__ import annotations
@@ -241,9 +240,7 @@ def test_the_cli_honours_version(tmp_path, capsys):
 
 # --- column mapping ---------------------------------------------------------------------
 #
-# deltalake 1.6.x does not refuse a column-mapped table: it returns the right number of rows
-# with every column null. Older releases raise (OLD_COLUMN_MAPPING_ERROR). Both are covered:
-# the table's configuration sends it to the fallback before delta-rs is asked.
+# The table's configuration sends it directly to the fallback across deltalake versions.
 
 
 @pytest.mark.usefixtures("_delta_extension")

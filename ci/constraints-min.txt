@@ -4,3 +4,5 @@
 # (plan section 2.3, INT-18), so the declared floors are not changed here. tzdata is not pinned.
 numpy==2.3.0
 pyarrow==19.0.1
+# Baseline Delta I/O and profiling. Opt-in writer features require deltalake >=1.6.6.
+deltalake==0.17.0

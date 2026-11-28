@@ -662,8 +662,10 @@ def write_features(
                 timestamp_ntz=features.ntz,
             )
         except Exception:
+            # Newer delta-rs versions can commit column mapping during creation.
+            context = "column_mapping: " if features.mapping else ""
             raise ValueError(
-                "Delta table creation failed; check the schema, path and sign-in"
+                f"{context}Delta table creation failed; check the schema, path and sign-in"
             ) from None
     if create_table:
         _explicit_mapping(dl, prior)

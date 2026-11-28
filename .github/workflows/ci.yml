@@ -131,10 +131,17 @@ jobs:
       # the first-party plugins the test job installs (tests/demo_cmd needs shape-fabric, the dry-run
       # tests a kafka:// sink)
       - run: uv pip install --python .venv/bin/python -e '.[dev,streaming,advanced,docs,iceberg]' -e plugins/shape-domains -e plugins/shape-sqlserver -e plugins/shape-eventhubs -e plugins/shape-fabric -e plugins/shape-kafka -c ci/constraints-min.txt
-      - run: uv run --no-project --python .venv/bin/python python -c "import numpy, pyarrow; print(numpy.__version__, pyarrow.__version__)"
-      - run: uv run --no-project --python .venv/bin/python python -m pytest -q -p pytest_annotate -m "not emulator and not live and not heavy" --ignore=tests/demo/fabric --ignore=tests/demo/content --ignore=tests/docs
+      - run: uv run --no-project --python .venv/bin/python python -c "import deltalake, numpy, pyarrow; print(deltalake.__version__, numpy.__version__, pyarrow.__version__)"
+      - name: Check baseline Delta I/O at the published floor
+        run: >-
+          uv run --no-project --python .venv/bin/python python -m pytest -q -p pytest_annotate
+          tests/generation/test_delta_protocol.py tests/profile/test_delta_version.py
+          tests/profile/test_delta_fallback.py
+      # Opt-in writer features need deltalake >=1.6.6. Test them with the newest release
+      # over the minimum numpy and pyarrow versions, independently of the lockfile.
+      - run: uv run --no-project --python .venv/bin/python --with 'deltalake>=1.6.6' python -m pytest -q -p pytest_annotate -m "not emulator and not live and not heavy" --ignore=tests/demo/fabric --ignore=tests/demo/content --ignore=tests/docs
         env: {SHAPE_KERNEL: rust}
-      - run: uv run --no-project --python .venv/bin/python python -m pytest -q -p pytest_annotate -m "not emulator and not live and not heavy" --ignore=tests/demo/fabric --ignore=tests/demo/content --ignore=tests/docs
+      - run: uv run --no-project --python .venv/bin/python --with 'deltalake>=1.6.6' python -m pytest -q -p pytest_annotate -m "not emulator and not live and not heavy" --ignore=tests/demo/fabric --ignore=tests/demo/content --ignore=tests/docs
         env: {SHAPE_KERNEL: python}
   zero-network:
     # W6-02: every test that needs no network (all but `emulator` and `live`) runs again with
