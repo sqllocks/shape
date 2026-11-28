@@ -919,7 +919,9 @@ def test_add_empty_list_and_json_files(work):
     assert load_changes(j).entries[0].id == "a"
 
 
-def test_ack_turns_reported_changes_into_expect_entries(work, capsys):
+def test_ack_turns_reported_changes_into_expect_entries(work, capsys, monkeypatch):
+    today = date.fromisoformat(IN_WINDOW)
+    monkeypatch.setattr("shape.project.changes.today", lambda: today)
     root, base, cur = work
     result = root / "result.json"
     run_diff(capsys, str(base), str(cur), "--json", str(result), "--no-project")
@@ -948,6 +950,7 @@ def test_ack_turns_reported_changes_into_expect_entries(work, capsys):
     assert len(pc.entries) == len(changes)
     for e in pc.entries:
         assert e.action == "expect" and e.acknowledged_by == "sam" and e.acknowledged_at is not None
+        assert e.from_ == today
         assert e.reason == "reviewed in standup"
     # and the acknowledged result no longer fails on the day
     rc, out, _ = run_diff(
