@@ -20,7 +20,7 @@ import pyarrow.parquet as pq  # type: ignore[import-untyped]
 from shape.io import deltafs
 from shape.io.budget import check_parquet
 from shape.io.excel import is_workbook_spec
-from shape.profile.cancellation import cancel_requested, checkpoint
+from shape.profile.cancellation import checkpoint, collect_batches
 from shape.security.jsondepth import check_json_file
 
 from . import delta_fallback
@@ -38,9 +38,7 @@ from .readers import (
 _SUFFIXES = (".csv", ".parquet", ".jsonl", ".ndjson", ".ipc", ".arrow", ".feather")
 _INFERRED_KINDS = frozenset({"csv", "jsonl", "json", "ndjson"})  # Parquet, Delta and Excel declare
 
-_SOURCE_OPTIONS: ContextVar[dict[str, Any] | None] = ContextVar(
-    "shape_source_options", default=None
-)
+_SOURCE_OPTIONS = ContextVar[dict[str, Any] | None]("shape_source_options", default=None)
 
 
 @contextmanager
@@ -359,23 +357,7 @@ def _remote_table(text: str, name: str | None) -> tuple[str, pa.Table]:
             continue
         options = _SOURCE_OPTIONS.get() or {}
         schema = source.schema(text, **options)
-        checkpoint()
-        batches = source.read(text, **options)
-        if cancel_requested.get() is None:
-            table = pa.Table.from_batches(list(batches), schema=schema)
-        else:
-            collected = []
-            try:
-                checkpoint()
-                for batch in batches:
-                    checkpoint()
-                    collected.append(batch)
-                checkpoint()
-            finally:
-                close = getattr(batches, "close", None)
-                if close is not None:
-                    close()
-            table = pa.Table.from_batches(collected, schema=schema)
+        table = pa.Table.from_batches(collect_batches(source.read(text, **options)), schema=schema)
         stem = PurePosixPath(urlparse(text).path).stem
         return name or stem or "table", table
     raise SourceError(

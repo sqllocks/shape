@@ -11,7 +11,7 @@ cancel_requested: ContextVar[Callable[[], bool] | None] = ContextVar(
     "profile_cancel_requested", default=None
 )
 _P = ParamSpec("_P")
-_R = TypeVar("_R")
+_T = TypeVar("_T")
 
 
 class ProfileCancelled(Exception):
@@ -33,13 +33,31 @@ def checkpoint() -> None:
         raise ProfileCancelled("profile cancelled")
 
 
-def inherit_cancellation(task: Callable[_P, _R]) -> Callable[_P, _R]:
+def collect_batches(batches: Iterator[_T]) -> list[_T]:
+    """Read all URL batches for exact profiling, checking for cancellation between reads."""
+    if cancel_requested.get() is None:
+        return list(batches)
+    collected = []
+    try:
+        checkpoint()
+        for batch in batches:
+            checkpoint()
+            collected.append(batch)
+        checkpoint()
+    finally:
+        close = getattr(batches, "close", None)
+        if close is not None:
+            close()
+    return collected
+
+
+def inherit_cancellation(task: Callable[_P, _T]) -> Callable[_P, _T]:
     """Carry the profile's cancel signal into a thread-pool task."""
     requested = cancel_requested.get()
     if requested is None:
         return task
 
-    def run(*args: _P.args, **kwargs: _P.kwargs) -> _R:
+    def run(*args: _P.args, **kwargs: _P.kwargs) -> _T:
         with profile_cancellation(requested):
             return task(*args, **kwargs)
 
