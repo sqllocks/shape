@@ -8,6 +8,10 @@ Status: available.
 
 - Bridge API 1.7 defaults file profiles to safe capture. Earlier minor requests keep their file default, and all non-file source plugin URLs always save safely. Profile source options require references for secret-named fields, with an in-memory access token supported for source authentication.
 
+- Ship `shape-data-dictionary-v1.schema.json` and `shape-diff-result-v1.schema.json` for the existing
+  dictionary, CLI diff and bridge diff JSON payloads. Label `shape dictionary` experimental in
+  the documentation.
+
 - Accept caller-supplied Microsoft Entra access tokens in the `mssql://` source and the
   `mssql://` and `warehouse://` sinks, with masked connection errors and `env://` references.
   Document read-only access to Fabric Lakehouse SQL analytics endpoints.
