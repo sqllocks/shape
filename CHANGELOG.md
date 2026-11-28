@@ -8,6 +8,8 @@ Status: available.
 
 - Contract, design, and SQL sink DDL share one internal engine. Output bytes are unchanged.
 
+- Fix Fabric semantic-model Date, DateTime, and Time conversion for mixed `sempy` values. Invalid values report the table and column without exposing the data.
+
 - Fabric-native gate defaults: pin core and Fabric plugin versions in the Environment YAML,
   document the Environment-backed Spark path and inline-install fallback, and read validated
   gate mode, drift thresholds and baseline paths from a Variable Library's active value set.

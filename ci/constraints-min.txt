@@ -4,3 +4,5 @@
 # (plan section 2.3, INT-18), so the declared floors are not changed here. tzdata is not pinned.
 numpy==2.3.0
 pyarrow==19.0.1
+# Temporary until the separate Delta 1.7.0 compatibility fix lands.
+deltalake==1.6.6

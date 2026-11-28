@@ -6,6 +6,8 @@ import builtins
 import importlib.metadata as md
 import subprocess
 import sys
+from datetime import date, datetime, time, timedelta, timezone
+from typing import Any
 
 import pandas as pd
 import pyarrow as pa
@@ -30,7 +32,7 @@ def fabric(monkeypatch):
     return install(monkeypatch, FakeFabric(retail()))
 
 
-def table_of(source, uri, **options):
+def table_of(source: SemanticModelSource, uri: str, **options: Any) -> pa.Table:
     schema = source.schema(uri, **options)
     return pa.Table.from_batches(list(source.read(uri, **options)), schema=schema)
 
@@ -224,7 +226,9 @@ def test_mode_is_refused_when_this_sempy_cannot_take_it(monkeypatch):
         ("Currency", pa.decimal128(19, 4)),
         ("String", pa.string()),
         ("Boolean", pa.bool_()),
+        ("Date", pa.date32()),
         ("DateTime", pa.timestamp("us")),
+        ("Time", pa.time64("us")),
         ("Binary", pa.binary()),
     ],
 )
@@ -255,6 +259,132 @@ def test_every_type_reads_into_its_arrow_type(fabric):
     assert t.column("Amount").to_pylist()[0] == pytest.approx(10.5)
     assert t.column("Paid").to_pylist() == [True, False, True, True, None]
     assert t.column("Blob").to_pylist()[-1] is None
+
+
+def _install_temporal_table(monkeypatch: pytest.MonkeyPatch, columns: dict[str, pd.Series]) -> str:
+    table = FakeTable([(name, name, False) for name in columns], pd.DataFrame(columns))
+    install(monkeypatch, FakeFabric({"W": {"M": FakeModel(tables={"Calendar": table})}}))
+    return "semantic-model://W/M/Calendar"
+
+
+@pytest.mark.parametrize("max_rows", [None, 10])
+def test_mixed_temporal_values_with_nulls(
+    monkeypatch: pytest.MonkeyPatch, max_rows: int | None
+) -> None:
+    offset = timezone(timedelta(hours=2))
+    missing = [None, pd.NA, pd.NaT, float("nan")]
+    uri = _install_temporal_table(
+        monkeypatch,
+        {
+            "Date": pd.Series(
+                [
+                    date(2026, 1, 2),
+                    datetime(2026, 1, 3, 1, tzinfo=offset),
+                    pd.Timestamp("2026-01-04 12:00"),
+                    "0001-01-05",
+                    "2026-01-06T01:00:00+02:00",
+                    *missing,
+                ],
+                dtype=object,
+            ),
+            "DateTime": pd.Series(
+                [
+                    date(2026, 1, 2),
+                    datetime(2026, 1, 3, 1, tzinfo=offset),
+                    pd.Timestamp("2026-01-04T12:00:00Z"),
+                    "0001-01-05T02:03:04.123456",
+                    "2026-01-06T01:00:00-03:00",
+                    *missing,
+                ],
+                dtype=object,
+            ),
+            "Time": pd.Series(
+                [
+                    time(1, 2, 3, 456789),
+                    datetime(1899, 12, 30, 2),
+                    pd.Timestamp("1899-12-30 03:04:05"),
+                    "04:05:06.789012",
+                    "23:59:59",
+                    *missing,
+                ],
+                dtype=object,
+            ),
+        },
+    )
+
+    result = table_of(SemanticModelSource(), uri, max_rows=max_rows)
+    nulls = [None] * len(missing)
+    assert result["Date"].type == pa.date32()
+    assert result["Date"].to_pylist() == [
+        date(2026, 1, 2),
+        date(2026, 1, 3),
+        date(2026, 1, 4),
+        date(1, 1, 5),
+        date(2026, 1, 6),
+        *nulls,
+    ]
+    assert result["DateTime"].type == pa.timestamp("us")
+    assert result["DateTime"].to_pylist() == [
+        datetime(2026, 1, 2),
+        datetime(2026, 1, 2, 23),
+        datetime(2026, 1, 4, 12),
+        datetime(1, 1, 5, 2, 3, 4, 123456),
+        datetime(2026, 1, 6, 4),
+        *nulls,
+    ]
+    assert result["Time"].type == pa.time64("us")
+    assert result["Time"].to_pylist() == [
+        time(1, 2, 3, 456789),
+        time(2),
+        time(3, 4, 5),
+        time(4, 5, 6, 789012),
+        time(23, 59, 59),
+        *nulls,
+    ]
+
+
+def test_native_zoned_datetime_series_is_converted_to_utc(monkeypatch: pytest.MonkeyPatch) -> None:
+    uri = _install_temporal_table(
+        monkeypatch,
+        {
+            "DateTime": pd.Series(
+                pd.to_datetime(["2026-01-03 01:00", None]).tz_localize("Asia/Tokyo")
+            )
+        },
+    )
+    result = table_of(SemanticModelSource(), uri)
+    assert result["DateTime"].type == pa.timestamp("us")
+    assert result["DateTime"].to_pylist() == [datetime(2026, 1, 2, 16), None]
+
+
+def test_empty_temporal_table_keeps_its_schema(monkeypatch: pytest.MonkeyPatch) -> None:
+    uri = _install_temporal_table(
+        monkeypatch, {name: pd.Series([], dtype=object) for name in ("Date", "DateTime", "Time")}
+    )
+    result = table_of(SemanticModelSource(), uri)
+    assert result.num_rows == 0
+    assert result.schema.types == [pa.date32(), pa.timestamp("us"), pa.time64("us")]
+
+
+@pytest.mark.parametrize(
+    "name,bad",
+    [
+        ("Date", "sensitive-invalid-date"),
+        ("DateTime", "sensitive-invalid-datetime"),
+        ("DateTime", "NaT"),
+        ("DateTime", 7654321),
+        ("Time", "25:01:54"),
+        ("Time", "01:02:03+05:45"),
+    ],
+)
+def test_invalid_temporal_values_report_column_without_data(
+    monkeypatch: pytest.MonkeyPatch, name: str, bad: str | int
+) -> None:
+    uri = _install_temporal_table(monkeypatch, {name: pd.Series([None, bad], dtype=object)})
+    with pytest.raises(ShapeError, match=rf"Calendar\[{name}\].*cannot be converted") as err:
+        table_of(SemanticModelSource(), uri)
+    assert str(bad) not in str(err.value)
+    assert err.value.__suppress_context__
 
 
 def test_an_unknown_type_is_read_as_string_and_reported_once(fabric, capsys):
