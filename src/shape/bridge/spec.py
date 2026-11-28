@@ -22,7 +22,7 @@ Handler = Callable[[dict[str, Any], "Context"], dict[str, Any]]
 _TYPES = ("string", "integer", "number", "boolean", "object", "array")
 
 #: The versions a command or argument can have been added in, with their minor number.
-SINCE = {"1.0": 0, "1.1": 1, "1.2": 2, "1.3": 3, "1.4": 4, "1.5": 5, "1.6": 6}
+SINCE = {"1.0": 0, "1.1": 1, "1.2": 2, "1.3": 3, "1.4": 4, "1.5": 5, "1.6": 6, "1.7": 7}
 #: What a command can do to the system outside the bridge's own job files (published as
 #: ``effects`` in ``index.json``).
 EFFECTS = ("reads_files", "writes_files", "cancels", "network")
@@ -59,6 +59,8 @@ class Arg:
     path: str | None = None
     #: A domain: an installed name first, a file path otherwise.
     name_or_path: bool = False
+    #: Defaults that change with the served API version (including the initial default).
+    defaults_since: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.type not in _TYPES:
@@ -67,6 +69,14 @@ class Arg:
             raise AssertionError(f"unknown version {self.since!r}")
         if self.path is not None and self.path not in PATH_MODES:
             raise AssertionError(f"unknown path mode {self.path!r}")
+
+    def default_for(self, minor: int) -> Any:
+        latest = max(
+            (version for version in self.defaults_since if minor_of(version) <= minor),
+            key=minor_of,
+            default=None,
+        )
+        return self.default if latest is None else self.defaults_since[latest]
 
     def schema(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -92,6 +102,8 @@ class Arg:
                 out["items"]["enum"] = list(self.items_enum)
             if self.enum_since:
                 out["items"]["x-enum-since"] = dict(sorted(self.enum_since.items()))
+        if self.defaults_since:
+            out["x-defaults-since"] = self.defaults_since
         if self.default is not None:
             out["default"] = self.default
         return out

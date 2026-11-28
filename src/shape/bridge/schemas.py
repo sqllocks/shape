@@ -150,6 +150,9 @@ def all_schemas() -> dict[str, dict[str, Any]]:
             "effects": list(command.effects),
             "args": {k: a.since for k, a in command.args.items()},
         }
+        defaults_since = {k: a.defaults_since for k, a in command.args.items() if a.defaults_since}
+        if defaults_since:
+            listing[name]["defaults_since"] = defaults_since
     files["index.json"] = {
         "format": "shape-bridge-schema-index",
         "version": 1,

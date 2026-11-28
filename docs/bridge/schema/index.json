@@ -1,5 +1,5 @@
 {
-  "api_version": "1.6",
+  "api_version": "1.7",
   "commands": {
     "bisect": {
       "args": {
@@ -416,6 +416,12 @@
         "version": "1.0"
       },
       "cancellable": false,
+      "defaults_since": {
+        "capture": {
+          "1.0": "full",
+          "1.7": "safe"
+        }
+      },
       "effects": [
         "reads_files",
         "writes_files"

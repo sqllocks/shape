@@ -32,6 +32,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from shape.bridge.credentials import protected_json, secret_key, source_token
 from shape.bridge.errors import to_bridge_error
 from shape.bridge.protocol import BridgeError
 
@@ -44,9 +45,6 @@ JOBS_DIR_ENV = "SHAPE_JOBS_DIR"
 ACTIVE = ("running", "submitted")
 FINAL = ("succeeded", "failed", "cancelled", "interrupted")
 _ID = re.compile(r"job-[0-9a-f]{12}")
-_SECRET_KEY = re.compile(
-    r"token|secret|passw|credential|connection_?string|api_?key|access_?key|sas", re.IGNORECASE
-)
 MASK = "***"
 
 
@@ -63,7 +61,11 @@ def mask_secrets(value: Any) -> Any:
     (a password inside a URI or a connection string): a job file never holds a credential."""
     if isinstance(value, dict):
         return {
-            k: (MASK if _SECRET_KEY.search(str(k)) and v not in (None, "") else mask_secrets(v))
+            k: (
+                MASK
+                if (secret_key(str(k)) or "sas" in str(k).lower()) and v not in (None, "")
+                else mask_secrets(v)
+            )
             for k, v in value.items()
         }
     if isinstance(value, list):
@@ -313,6 +315,7 @@ class Jobs:
         status: str,
         external: dict[str, Any] | None,
     ) -> dict[str, Any]:
+        token = source_token(args) if command == "profile" else ""
         record: dict[str, Any] = {
             "format": JOB_FORMAT,
             "version": JOB_VERSION,
@@ -321,7 +324,10 @@ class Jobs:
             "status": status,
             "created_at": now_iso(),
             "updated_at": now_iso(),
-            "request": {"args": mask_secrets(args), "options": dict(options)},
+            "request": {
+                "args": mask_secrets(protected_json(args, token) if token else args),
+                "options": dict(options),
+            },
             "progress": {},
             "result": None,
             "error": None,
@@ -343,6 +349,11 @@ class Jobs:
         cancellable: bool = False,
     ) -> dict[str, Any]:
         """Run ``run(context)`` on a thread as a new job; returns the job at once."""
+        token = source_token(args) if command == "profile" else ""
+
+        def protected(value: Any) -> Any:
+            return protected_json(value, token) if token else value
+
         record = self._new(command, args, options, "running", None)
         record["cancellable"] = cancellable
         self.store.write(record)
@@ -355,7 +366,7 @@ class Jobs:
             if now - last[0] < 0.25:  # one file write per chunk would slow a fast run
                 return
             last[0] = now
-            self.update(job_id, progress=info)
+            self.update(job_id, progress=protected(info))
 
         context = make_context(cancel, progress)
 
@@ -363,14 +374,18 @@ class Jobs:
             try:
                 result = run(context)
             except JobCancelled as stopped:
-                self.update(job_id, status="cancelled", result=stopped.result)
+                self.update(job_id, status="cancelled", result=protected(stopped.result))
             except BaseException as exc:  # a job never takes the process down
                 if cancel.is_set() and type(exc).__name__ == "ScaleCancelled":
                     self.update(job_id, status="cancelled")
                 else:
-                    self.update(job_id, status="failed", error=to_bridge_error(exc).to_dict())
+                    self.update(
+                        job_id,
+                        status="failed",
+                        error=protected(to_bridge_error(exc, token=token).to_dict()),
+                    )
             else:
-                self.update(job_id, status="succeeded", result=result)
+                self.update(job_id, status="succeeded", result=protected(result))
 
         thread = threading.Thread(target=work, name=f"shape-bridge-{job_id}", daemon=True)
         with self._lock:

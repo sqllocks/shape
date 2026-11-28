@@ -6,6 +6,8 @@ Status: available.
 
 ## Unreleased
 
+- Bridge API 1.7 defaults file profiles to safe capture. Earlier minor requests keep their file default, and all non-file source plugin URLs always save safely. Profile source options require references for secret-named fields, with an in-memory access token supported for source authentication.
+
 - Fabric-native gate defaults: pin core and Fabric plugin versions in the Environment YAML,
   document the Environment-backed Spark path and inline-install fallback, and read validated
   gate mode, drift thresholds and baseline paths from a Variable Library's active value set.

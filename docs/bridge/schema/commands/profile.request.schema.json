@@ -15,12 +15,16 @@
           "x-since": "1.0"
         },
         "capture": {
-          "description": "artifact capture mode (default full; databases always safe)",
+          "description": "artifact capture mode (default safe in 1.7, full through 1.6 for local sources; remote URLs always use safe)",
           "enum": [
             "safe",
             "full"
           ],
           "type": "string",
+          "x-defaults-since": {
+            "1.0": "full",
+            "1.7": "safe"
+          },
           "x-since": "1.4"
         },
         "dataset": {
@@ -63,7 +67,7 @@
           "x-since": "1.0"
         },
         "source_options": {
-          "description": "source options; Iceberg catalog and snapshot_id, credential references only",
+          "description": "non-secret source options, credential references, and an in-memory access token under token",
           "type": "object",
           "x-since": "1.2"
         },
@@ -130,6 +134,6 @@
   ],
   "title": "profile request",
   "type": "object",
-  "x-api-version": "1.6",
+  "x-api-version": "1.7",
   "x-since": "1.0"
 }
