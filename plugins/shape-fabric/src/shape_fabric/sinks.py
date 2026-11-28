@@ -50,6 +50,7 @@ import pyarrow as pa  # type: ignore[import-untyped]
 from shape.errors import ShapeError
 
 from . import _tsql
+from ._storage import Storage
 from ._tsql import build_connection_string
 from .errors import WriteError
 from .eventhouse_writer import EventhouseWriter
@@ -69,6 +70,18 @@ def _take(options: dict[str, Any], names: Iterable[str]) -> dict[str, Any]:
 def _unknown(sink: str, options: dict[str, Any]) -> None:
     if options:
         raise ShapeError(f"unknown {sink} sink options: {sorted(options)}")
+
+
+def _supplied_token(opts: dict[str, Any]) -> Any:
+    """Consume the supplied token options and leave other auth methods to the caller."""
+    method = opts.get("auth")
+    use_token = isinstance(method, str) and method.lower() == "token"
+    if not use_token and "token" not in opts:
+        return None
+    if not use_token and method is not None:
+        raise ShapeError("the token option requires auth='token'")
+    opts.pop("auth", None)
+    return _tsql.token_credential(opts.pop("token", None))
 
 
 def connection_string_for(uri: str, options: dict[str, Any], scheme: str) -> str | None:
@@ -236,13 +249,22 @@ class WarehouseSink:
     def _constraint_writer(
         self, uri: str, opts: dict[str, Any]
     ) -> Iterator[tuple[WarehouseWriter, dict[str, Any]]]:
+        if any(key.lower() == "token" for key, _ in parse_qsl(urlsplit(uri).query)):
+            raise ShapeError("pass the token in sink options")
         conn = connection_string_for(uri, opts, "warehouse")
+        token = _supplied_token(opts)
+        credential = opts.pop("credential", None)
+        connection = opts.pop("connection", None)
+        filesystem = opts.pop("filesystem", None)
+        if token is not None and connection is not None:
+            raise ShapeError("use either a token or an open connection")
         with WarehouseWriter(
             conn,
             opts.pop("staging_path", None),
-            credential=opts.pop("credential", None),
-            connection=opts.pop("connection", None),
-            filesystem=opts.pop("filesystem", None),
+            credential=token if token is not None else credential,
+            connection=connection,
+            filesystem=filesystem,
+            storage=Storage(credential=credential, filesystem=filesystem) if token else None,
             schema_name=opts.pop("schema_name", "dbo"),
         ) as writer:
             keys = _take(
@@ -532,6 +554,8 @@ class SqlServerSink:
 
     * ``credential``: signs in with Microsoft Entra (``get_token(scope)`` or a function
       ``scope -> token``); without it the login is ``user`` and ``password`` (a SQL login).
+    * ``auth="token", token=...``: sign in with a supplied Entra bearer or an ``env://NAME``
+      reference.
     * ``connection_string`` (ODBC or ADO.NET form) or an open ``connection`` replace the URI's
       host and database.
     * ``commit_rows``: commit every N rows while the batches are consumed, so a reader sees them
@@ -625,6 +649,8 @@ class SqlServerSink:
         schema_name = opts.pop("schema_name", None)
         given = opts.pop("connection_string", None)
         conn_opts = {k: opts.pop(k) for k in _CONN_KEYS if k in opts}
+        if "token" in opts:
+            conn_opts["token"] = opts.pop("token")
         write_opts = {k: opts.pop(k) for k in _WRITE_KEYS if k in opts}
         _unknown(self.name, opts)
         conn = str(given) if given else None
@@ -636,6 +662,14 @@ class SqlServerSink:
         for key in ("write_mode", "batch_size", "commit_rows", "identity", "constraints"):
             if key in query:
                 write_opts.setdefault(key, query[key])
+        if "auth" in query and ("token" in conn_opts or query["auth"].lower() == "token"):
+            conn_opts.setdefault("auth", query["auth"])
+        token = _supplied_token(conn_opts)
+        if token is not None:
+            if credential is not None or connection is not None or trusted:
+                raise ShapeError("use a token without credential, an open connection or Kerberos")
+            credential = token
+            query.pop("auth", None)
         if not given:
             for key in _CONN_KEYS:
                 if key in query:
@@ -677,6 +711,8 @@ class SqlServerSink:
         parts = urlsplit(uri)
         query: dict[str, str] = {}
         for key, value in parse_qsl(parts.query, keep_blank_values=True):
+            if key.lower() == "token":
+                raise ShapeError("pass the token in sink options")
             if key not in _URI_KEYS:
                 secret = any(w in key.lower() for w in ("pw", "pass", "secret", "token"))
                 hint = "; a password is never accepted in the query" if secret else ""

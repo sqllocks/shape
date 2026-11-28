@@ -227,11 +227,37 @@ for batch in src.read(uri, auth="cli", batch_size=65536):
 ```
 
 The URI never carries a secret. Options: `connection` (an open connection, left open),
-`connection_string`, `auth` or `credentials`, `user` and `password` (a SQL login),
+`connection_string`, `auth` or `credentials`, `token`, `user` and `password` (a SQL login),
 `trust_server_certificate`, `batch_size`. A table with a primary key is read in key order, so
 reading twice gives the same data. `datetimeoffset` arrives as UTC timestamps, `money` and
 `decimal` as `decimal128`, `uniqueidentifier` as text. A column of a user-defined alias type
 (`CREATE TYPE Amount FROM decimal(10, 2)`) is read and profiled as its base system type.
+
+### Fabric Lakehouse SQL analytics endpoint
+
+Copy the endpoint hostname from Fabric and use the Lakehouse name as the database in
+`mssql://<endpoint>.datawarehouse.fabric.microsoft.com/<lakehouse>?schema=dbo&table=T`.
+This source reads the table and its catalog metadata. The Lakehouse SQL analytics endpoint
+is read-only for table data.
+
+```python
+from shape_sqlserver import SqlServerSource
+
+uri = "mssql://<endpoint>.datawarehouse.fabric.microsoft.com/<lakehouse>?schema=dbo&table=T"
+source_options = {"auth": "token", "token": "env://SHAPE_SQL_ACCESS_TOKEN"}
+schema = SqlServerSource().schema(uri, **source_options)
+```
+
+Use a Microsoft Entra token issued for Azure SQL (`https://database.windows.net/`). A modeler
+can also set `source_options["token"]` to a bearer it already holds in memory. Keep the value
+in source options. The ODBC driver receives it as a connection attribute. If the token is
+invalid or expired, supply a fresh one. Alternatively, use `auth="cli"` after `az login`,
+or `auth="spn"` with the `tenant_id`, `client_id`, and `client_secret` source options.
+
+**Needs a Fabric account. Not run in CI.** To run the live catalog read, set
+`SHAPE_LIVE_FABRIC_SQL_ENDPOINT_URI` to your table URI and `SHAPE_LIVE_FABRIC_SQL_TOKEN` to
+an Azure SQL access token in the environment, then run
+`uv run --locked pytest -m live plugins/shape-sqlserver/tests/test_live_fabric_endpoint.py`.
 
 ## Time limits
 
