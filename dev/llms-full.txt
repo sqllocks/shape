@@ -6928,6 +6928,7 @@ Early access 0.9.4.
 Profiling, contracts and drift are available and supported. Generation from a profile is available and is being hardened. Other surfaces are experimental unless labelled available. The 1.x promises describe future policy.
 Unreleased
 ¶
+Fixed: compatibility with deltalake 1.7.0.
 Ship
 shape-data-dictionary-v1.schema.json
 and
@@ -17566,7 +17567,7 @@ Optional
   OK      yaml          6.0.3
   OK      pandas        3.0.6
   OK      scipy         1.18.1
-  OK      deltalake     1.6.6
+  OK      deltalake     1.7.0
   OK      openpyxl      3.1.5
   OK      sklearn       1.9.1
   OK      tzdata        2026.3
@@ -49228,7 +49229,7 @@ Optional
   OK      yaml          6.0.3
   OK      pandas        3.0.6
   OK      scipy         1.18.1
-  OK      deltalake     1.6.6
+  OK      deltalake     1.7.0
   OK      openpyxl      3.1.5
   OK      sklearn       1.9.1
   OK      tzdata        2026.3
