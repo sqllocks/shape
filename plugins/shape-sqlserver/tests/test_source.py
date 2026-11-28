@@ -325,3 +325,51 @@ def test_alias_type_columns_are_read_and_profiled_as_their_base_type():
     assert columns["amt"]["dtype"] == "float"
     assert columns["amt"]["min"] == 5.25
     assert columns["flag"]["dtype"] == "boolean"
+
+
+@pytest.mark.parametrize("reference", [False, True], ids=["literal", "environment"])
+@pytest.mark.parametrize("explicit_auth", [False, True], ids=["implicit-auth", "explicit-auth"])
+def test_fabric_sql_analytics_endpoint_connection(monkeypatch, reference, explicit_auth, caplog):
+    import sys
+    from types import SimpleNamespace
+
+    calls = []
+    conn = scenario("retail")
+    fake = "fake-analytics-bearer-for-tests"
+    monkeypatch.setenv("SHAPE_TEST_SQL_TOKEN", fake)
+
+    def connect(text, **kwargs):
+        calls.append((text, kwargs))
+        return conn
+
+    monkeypatch.setitem(sys.modules, "pyodbc", SimpleNamespace(connect=connect, Error=RuntimeError))
+    uri = "mssql://endpoint.datawarehouse.fabric.microsoft.com/lakehouse?schema=dbo&table=orders"
+    value = "env://SHAPE_TEST_SQL_TOKEN" if reference else fake
+    options = {"auth": "token"} if explicit_auth else {}
+    assert SqlServerSource().schema(uri, token=value, **options).names
+    ((text, kwargs),) = calls
+    assert "Driver={ODBC Driver 18 for SQL Server}" in text
+    assert "Server=endpoint.datawarehouse.fabric.microsoft.com" in text
+    assert "Database=lakehouse" in text and "Encrypt=yes" in text
+    assert "UID=" not in text and "PWD=" not in text and fake not in text
+    encoded = fake.encode("utf-16-le")
+    assert kwargs["attrs_before"] == {1256: struct.pack("<I", len(encoded)) + encoded}
+    assert kwargs["autocommit"] is True
+    assert fake not in caplog.text
+
+
+def test_source_refuses_a_token_in_uri_without_echoing_it():
+    fake = "fake-token-in-uri"
+    with pytest.raises(SqlServerError, match="token.*options") as err:
+        SqlServerSource().schema(f"mssql://host/db?token={fake}")
+    assert fake not in str(err.value)
+
+
+@pytest.mark.parametrize(
+    "conflict",
+    [{"auth": "cli"}, {"connection": object()}],
+    ids=["other-auth", "open-connection"],
+)
+def test_source_refuses_conflicting_token_options(conflict):
+    with pytest.raises(SqlServerError, match="token"):
+        SqlServerSource().schema(URI, token="fake", **conflict)
