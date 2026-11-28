@@ -6928,6 +6928,9 @@ Early access 0.9.4.
 Profiling, contracts and drift are available and supported. Generation from a profile is available and is being hardened. Other surfaces are experimental unless labelled available. The 1.x promises describe future policy.
 Unreleased
 ¶
+Fix Fabric semantic-model Date, DateTime, and Time conversion for mixed
+sempy
+values. Invalid values report the table and column without exposing the data.
 Fabric-native gate defaults: pin core and Fabric plugin versions in the Environment YAML,
   document the Environment-backed Spark path and inline-install fallback, and read validated
   gate mode, drift thresholds and baseline paths from a Variable Library's active value set.
@@ -82977,8 +82980,12 @@ String
 string
 Boolean
 bool
+Date
+date32[day]
 DateTime
 timestamp[us]
+Time
+time64[us]
 Binary
 binary
 Decimal
