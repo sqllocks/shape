@@ -174,8 +174,7 @@ def prepare_profile(args: dict[str, Any], _ctx: Context) -> None:
 
 
 def cmd_profile(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
-    if not ctx.in_job:
-        prepare_profile(args, ctx)
+    prepare_profile(args, ctx)
     if source_token(args):
         from shape.bridge.profile_worker import run_protected_profile
 
