@@ -6,6 +6,10 @@ Status: available.
 
 ## Unreleased
 
+- Compare renamed columns with repeatable `shape diff --rename TABLE.OLD=NEW` or the
+  `renames` map in Python and bridge API 1.7. Mapped changes carry `renamed_from` and each
+  rename is reported as additive.
+
 - Bridge `profile` jobs that declare API 1.7 can be cancelled at URL batch, column, and table
   boundaries. Cancelled jobs leave no partial `.shape` artifact.
 

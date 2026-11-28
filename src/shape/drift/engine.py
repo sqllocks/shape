@@ -86,6 +86,7 @@ KIND_SEVERITY: dict[str, str] = {
     "table_removed": "high",
     "column_added": "high",
     "column_removed": "high",
+    "column_renamed": "low",
     "dtype_change": "high",
     "row_count_change": "medium",
     "null_rate_change": "medium",
@@ -1221,11 +1222,39 @@ def _qualify(table: str, name: str, dataset: bool) -> str:
     return f"{table}.{name}" if dataset and not name.startswith("$") else name
 
 
+def _validate_renames(
+    renames: Mapping[str, Mapping[str, str]],
+    pairs: list[tuple[str, TableView, TableView]],
+) -> None:
+    if not isinstance(renames, Mapping):
+        raise ValueError("renames must map table names to old and new column names")
+    tables = {name: (base.columns, cur.columns) for name, base, cur in pairs}
+    for table, columns in renames.items():
+        if not isinstance(columns, Mapping):
+            raise ValueError(f"rename table {table!r} must map old to new column names")
+        if table not in tables:
+            entries = ", ".join(f"{table}.{old}={new}" for old, new in columns.items())
+            raise ValueError(f"rename {entries or table!r}: table is not compared")
+        base_columns, cur_columns = tables[table]
+        targets: set[str] = set()
+        for old, new in columns.items():
+            entry = f"{table}.{old}={new}"
+            if not isinstance(old, str) or old not in base_columns:
+                raise ValueError(f"rename {entry!r}: unknown baseline column {old!r}")
+            if not isinstance(new, str) or new not in cur_columns:
+                raise ValueError(f"rename {entry!r}: unknown current column {new!r}")
+            if new in targets:
+                raise ValueError(f"rename {entry!r}: current column {new!r} is mapped twice")
+            targets.add(new)
+
+
 def diff_records(
     baseline: Any,
     current: Any,
     policy: Policy,
     skipped: list[dict[str, Any]] | None = None,
+    *,
+    renames: Mapping[str, Mapping[str, str]] | None = None,
 ) -> list[tuple[str | None, str | None, dict[str, Any]]]:
     """``(table, column, record)`` for every change that passes ``policy`` (the table is ``None``
     when neither side is a dataset). A comparison that a safe capture makes impossible is not a
@@ -1253,6 +1282,9 @@ def diff_records(
         ((bn, bt),) = b_tables.items()
         ((_, ct),) = c_tables.items()
         pairs = [(bn, bt, ct)]
+    if renames is not None:
+        _validate_renames(renames, pairs)
+    joint_pairs: dict[str, dict[str, str]] = {}
     for tname, bt, ct in pairs:
         # the policy sees the table's name in a single-table profile too, so ``table.column``
         # patterns match there (#620); the records name it only in a dataset
@@ -1261,8 +1293,18 @@ def diff_records(
             if dataset:
                 ch["table"] = tname  # which table changed size (#621)
             changes.append((tname, None, ch))
+        mapped = renames.get(tname, {}) if renames else {}
+        targets = set(mapped.values())
+        matched = {
+            name: mapped.get(name, name)
+            for name in bt.columns
+            if name in mapped or (name in ct.columns and name not in targets)
+        }
+        paired_current = set(matched.values())
+        if mapped:
+            joint_pairs[tname] = {name: old for old, name in matched.items()}
         for cname in bt.columns:
-            if cname not in ct.columns and cname != _WINDOW_TIME:
+            if cname not in matched and cname != _WINDOW_TIME:
                 ch = _change(
                     _qualify(tname, cname, dataset), "column_removed", "present", "absent", 1.0
                 )
@@ -1270,26 +1312,28 @@ def diff_records(
                     ch["table"] = tname
                 changes.append((tname, cname, ch))
         for cname in ct.columns:
-            if cname not in bt.columns and cname != _WINDOW_TIME:
+            if cname not in paired_current and cname != _WINDOW_TIME:
                 ch = _change(
                     _qualify(tname, cname, dataset), "column_added", "absent", "present", 1.0
                 )
                 if dataset and str(ch.get("column", "")).startswith("$"):
                     ch["table"] = tname
                 changes.append((tname, cname, ch))
-        for cname, bv in bt.columns.items():
-            if cname in ct.columns:
-                th = policy.for_column(tname, cname)
-                gaps: list[dict[str, Any]] = []
-                column_changes = _diff_column(
-                    _qualify(tname, cname, dataset), bv, ct.columns[cname], th, gaps
-                )
+        for old, cname in matched.items():
+            name = _qualify(tname, cname, dataset)
+            th = policy.for_column(tname, cname)
+            gaps: list[dict[str, Any]] = []
+            column_changes = _diff_column(name, bt.columns[old], ct.columns[cname], th, gaps)
+            if old != cname:
+                column_changes.insert(0, _change(name, "column_renamed", old, cname, 0.0))
                 for ch in column_changes:
-                    if dataset and str(ch.get("column", "")).startswith("$"):
-                        ch["table"] = tname
-                    changes.append((tname, cname, ch))
-                if skipped is not None and not policy.skips(tname, cname):
-                    skipped.extend(gaps)
+                    ch["renamed_from"] = old
+            for ch in column_changes:
+                if dataset and name.startswith("$"):
+                    ch["table"] = tname
+                changes.append((tname, cname, ch))
+            if skipped is not None and not policy.skips(tname, cname):
+                skipped.extend(gaps)
     from .model_metadata import records as metadata_records
 
     changes.extend(metadata_records(baseline, current))
@@ -1306,16 +1350,31 @@ def diff_records(
     from .joint import diff_joint
 
     for tname, bt, ct in pairs:
-        out.extend(diff_joint(tname if dataset else None, bt, ct, policy, skipped, scope=tname))
+        out.extend(
+            diff_joint(
+                tname if dataset else None,
+                bt,
+                ct,
+                policy,
+                skipped,
+                scope=tname,
+                column_pairs=joint_pairs.get(tname),
+            )
+        )
     return out
 
 
 def diff_tables(
-    baseline: Any, current: Any, policy: Policy, skipped: list[dict[str, Any]] | None = None
+    baseline: Any,
+    current: Any,
+    policy: Policy,
+    skipped: list[dict[str, Any]] | None = None,
+    *,
+    renames: Mapping[str, Mapping[str, str]] | None = None,
 ) -> list[dict[str, Any]]:
     """Compare two profiled things and return the change records that pass ``policy``; what a
     safe capture makes impossible to compare goes to ``skipped`` (see :func:`diff_records`)."""
-    return [ch for _, _, ch in diff_records(baseline, current, policy, skipped)]
+    return [ch for _, _, ch in diff_records(baseline, current, policy, skipped, renames=renames)]
 
 
 def sampling_notes(baseline: Any, current: Any) -> list[str]:

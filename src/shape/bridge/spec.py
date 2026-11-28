@@ -61,6 +61,10 @@ class Arg:
     name_or_path: bool = False
     #: Defaults that change with the served API version (including the initial default).
     defaults_since: dict[str, Any] = field(default_factory=dict)
+    #: The schema for values of an object argument, when specified.
+    additional_properties: dict[str, Any] | None = None
+    #: Keep the original unknown-argument reply when serving older versions.
+    preserve_unknown_hint: bool = False
 
     def __post_init__(self) -> None:
         if self.type not in _TYPES:
@@ -84,6 +88,8 @@ class Arg:
             "description": self.description,
             "x-since": self.since,
         }
+        if self.additional_properties is not None:
+            out["additionalProperties"] = self.additional_properties
         if self.path is not None:
             out["x-path"] = self.path
         if self.name_or_path:
@@ -213,7 +219,9 @@ def check_args(command: Command, args: dict[str, Any], minor: int = API_MINOR) -
     known = command.visible_args(minor)
     unknown = sorted(set(args) - set(known))
     if unknown:
-        newer = sorted(n for n in unknown if n in command.args)
+        newer = sorted(
+            n for n in unknown if n in command.args and not command.args[n].preserve_unknown_hint
+        )
         since = f"1.{max(minor_of(command.args[n].since) for n in newer)}" if newer else ""
         raise BridgeError(
             "usage.unknown_argument",

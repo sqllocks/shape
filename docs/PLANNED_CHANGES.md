@@ -107,6 +107,8 @@ its `until`:
 
 
 A planned change is marked `(planned: ID)` in the lines `shape diff` prints on stderr.
+With an explicit [rename map](DRIFT.md#comparing-renamed-columns), match the current column name
+and use the `column_renamed` kind to plan the rename itself.
 With a rolling-window baseline (`docs/PROJECT.md`) the lists describe the first run of the window,
 kept to the entries that still match a change after the window's intersection.
 
