@@ -79,9 +79,12 @@ def test_a_baseline_from_a_newer_shape_or_another_format_is_refused(tmp_path: Pa
         surface.load_baseline(other)
 
 
-def test_the_baseline_is_what_write_produces() -> None:
+def test_the_live_snapshot_matches_the_frozen_baseline_and_additions() -> None:
+    expected = copy.deepcopy(BASELINE)
+    # Keep the 1.0 snapshot frozen while checking the exact live parser surface.
+    expected["commands"]["diff"]["flags"]["--rename"] = {"choices": None, "takes_value": True}
     live = surface.snapshot()
-    assert json.loads(json.dumps(live)) == BASELINE
+    assert json.loads(json.dumps(live)) == expected
 
 
 def test_the_live_parser_is_compatible_with_the_baseline(

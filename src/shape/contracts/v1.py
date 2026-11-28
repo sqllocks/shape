@@ -10,6 +10,7 @@ import datetime as dt
 import difflib
 import json
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -958,6 +959,7 @@ def diff(
     on: Any = None,
     source: str | None = None,
     fail_on: str | None = None,
+    renames: Mapping[str, Mapping[str, str]] | None = None,
 ) -> DiffResult:
     """Compare two profiles with the documented defaults (``docs/DRIFT.md``).
 
@@ -971,6 +973,8 @@ def diff(
     ``ignore_columns`` drops columns (a name, ``table.column`` or a glob) and ``only_columns``
     keeps only those. ``policy`` is a dict or JSON file holding the same four settings (a
     contract's ``"drift"`` object works), so a team keeps one policy file.
+    ``renames`` maps table names to ``{old_column: new_column}`` pairs. Those columns
+    are compared under their current names.
 
     ``planned`` is a planned-change file (a path, a list of entries or a loaded
     ``shape.project.changes.PlannedChanges``; ``docs/PLANNED_CHANGES.md``): a change that matches
@@ -1004,11 +1008,15 @@ def diff(
     if plan is None:
         changes = [
             _classified(record, resolved, scope, column)
-            for scope, column, record in diff_records(baseline, current, resolved, skipped)
+            for scope, column, record in diff_records(
+                baseline, current, resolved, skipped, renames=renames
+            )
         ]
         result = DiffResult(drifted=bool(changes), changes=changes)
     else:
-        result = _diff_planned(baseline, current, resolved, plan.applier(on, source), skipped)
+        result = _diff_planned(
+            baseline, current, resolved, plan.applier(on, source), skipped, renames=renames
+        )
     result.not_evaluable = skipped
     result.notes = sampling_notes(baseline, current)
     if fail_on is not None:
@@ -1038,6 +1046,8 @@ def _diff_planned(
     resolved: Policy,
     applier: Any,
     skipped: list[dict[str, Any]] | None = None,
+    *,
+    renames: Mapping[str, Mapping[str, str]] | None = None,
 ) -> DiffResult:
     """The engine's changes with the planned ones marked, suppressed or re-rated. The engine is
     asked for every severity, so that an entry can raise a change over ``min_severity``."""
@@ -1050,7 +1060,7 @@ def _diff_planned(
     only_table = None if dataset else next(iter(tables), None)
     changes: list[dict[str, Any]] = []
     counted: list[bool] = []
-    for scope, column, record in diff_records(baseline, current, relaxed, skipped):
+    for scope, column, record in diff_records(baseline, current, relaxed, skipped, renames=renames):
         floor = SEVERITY_RANK[resolved.for_column(scope, column)["min_severity"]]
         was = SEVERITY_RANK[record["severity"]]
         hit = applier.match(scope or only_table, column, record["kind"])

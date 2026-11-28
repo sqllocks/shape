@@ -24,6 +24,7 @@ from shape.bridge.core import Bridge
 from shape.bridge.protocol import API_VERSION, ERROR_CODES, WARNING_CODES
 from shape.bridge.registry import COMMANDS
 from shape.bridge.schemas import all_schemas
+from shape.bridge.spec import minor_of
 
 DOCS = Path(__file__).resolve().parents[2] / "docs" / "bridge"
 FROZEN_SCHEMAS = DOCS / "schema" / "1.1"
@@ -175,7 +176,7 @@ def test_the_1_1_commands_are_published_as_since_1_0_or_1_1_and_the_new_ones_as_
         assert all(since >= index[name]["since"] for since in args.values())
 
 
-def test_what_1_2_adds_to_a_1_1_command_is_marked_and_nothing_else_changed():
+def test_what_1_2_adds_to_a_1_1_command_is_marked_and_nothing_else_changed() -> None:
     """The 1.2 additions to an old command are enumeration values (``rule`` and, since INT-18,
     W2-07's ``type`` in ``kinds``, ``stale`` in a status: the argument itself stays since 1.1 and
     the value says since 1.2) and, since W8-06, the optional ``identifiers`` argument of
@@ -195,23 +196,23 @@ def test_what_1_2_adds_to_a_1_1_command_is_marked_and_nothing_else_changed():
         "generate": {"identifiers", "to", "sink_options", "confirm_remote"},
         "profile": {"source_options", "sample_rows", "tables"},
     }
-    # Keep the exact 1.2 additions above while accounting for the named 1.4 extension.
-    later = {"profile": {"capture"}}
+    # Later additions stay optional and invisible to clients before their version.
+    later = {"profile": {"capture": "1.4"}, "diff": {"renames": "1.7"}}
     for name, entry in frozen_index()["commands"].items():
         now = schemas[entry["request"]]["properties"]["args"]["properties"]
         before = frozen(entry["request"])["properties"]["args"]["properties"]
         assert set(before) <= set(now), f"{name} lost an argument in 1.2"
-        assert set(now) - set(before) == added.get(name, set()) | later.get(name, set()), (
+        assert set(now) - set(before) == added.get(name, set()) | set(later.get(name, {})), (
             f"{name} gained an argument"
         )
         for arg in added.get(name, set()):
             assert now[arg]["x-since"] == "1.2", (name, arg)
             required = schemas[entry["request"]]["properties"]["args"].get("required", [])
             assert arg not in required, (name, arg)
-        for arg in later.get(name, set()):
-            assert now[arg]["x-since"] == "1.4", (name, arg)
+        for arg, version in later.get(name, {}).items():
+            assert now[arg]["x-since"] == version, (name, arg)
             assert arg not in schemas[entry["request"]]["properties"]["args"].get("required", [])
-            assert all(arg not in COMMANDS[name].visible_args(minor) for minor in range(4))
+            assert all(arg not in COMMANDS[name].visible_args(m) for m in range(minor_of(version)))
 
 
 # ---- jobs written by the 1.1 bridge are read by the 1.2 bridge ---

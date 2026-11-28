@@ -174,7 +174,7 @@ working; Shape's own commands are added.
 | `stream_status`, `stream_stop` | a stream's state; stop it | `stream_id`\* |
 | `scale_status`, `scale_cancel` | a scale job's state; cancel it | `job_id`\*, `token` |
 | `profile` | profile local files or a source plugin into a `.shape` artifact (job-capable). Safe capture is the default from 1.7 and applies to all non-file URLs at every version. | `source`\*, `output`, `name`, `dataset`, `version`, `as_of`, `fail_on_empty`, `project` (1.1), `sample_rows`, `tables`, `source_options` (1.2), `capture` (1.4) |
-| `diff` | compare two profiles | `before`\*, `after`\*, `policy`, `thresholds`, `column_thresholds`, `ignore_columns`, `only_columns`, `project` (1.1), `source` (1.1) |
+| `diff` | compare two profiles | `before`\*, `after`\*, `policy`, `thresholds`, `column_thresholds`, `ignore_columns`, `only_columns`, `project` (1.1), `source` (1.1), `renames` (1.7) |
 | `check` | check a profile against a contract | `profile`\*, `contract`\*, `project` (1.1), `source` (1.1) |
 | `verify` | run the validation gates over data files (job-capable) | `path`\*, `format`, `schema`, `config`, `statistical`, `strict`, `project` (1.1), `source` (1.1) |
 | `proposals_propose` | find proposals for a profile and merge them into a decision file (1.1, job-capable; `rule` in `kinds` is 1.2) | `profile`\*, `decisions`\*, `data`, `kinds`, `min_confidence`, `auto_accept` |

@@ -93,6 +93,9 @@ def entry_columns(entry: dict[str, Any]) -> set[str]:
     ``determinant``, ``dependent``, ``columns`` and ``column`` of its ``detail``. Over-reading a
     label only redacts more."""
     names: set[str] = set()
+    renamed_from = entry.get("renamed_from")
+    if isinstance(renamed_from, str):
+        names.add(renamed_from)
     column = entry.get("column")
     if isinstance(column, str):
         names.add(column)
@@ -301,6 +304,7 @@ def cmd_diff(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
         "ignore_columns": args.get("ignore_columns") or None,
         "only_columns": args.get("only_columns") or None,
         "policy": args.get("policy"),
+        "renames": args.get("renames"),
     }
     result = shape.diff(before, after, **kwargs)
     doc = jsonable(result.to_dict())
@@ -418,7 +422,9 @@ def cmd_verify(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
 
 
 _THRESHOLDS = Arg("object", "metric name to threshold, as for `shape diff --threshold`")
-_CHANGE = obj({"column": nullable(STR), "kind": STR}, {"redacted": BOOL, "severity": STR})
+_CHANGE = obj(
+    {"column": nullable(STR), "kind": STR}, {"redacted": BOOL, "severity": STR, "renamed_from": STR}
+)
 
 COMMANDS = [
     Command(
@@ -476,6 +482,13 @@ COMMANDS = [
             "column_thresholds": Arg("object", "column name to {metric: threshold}"),
             "ignore_columns": Arg("array", "columns to leave out", items="string"),
             "only_columns": Arg("array", "compare only these columns", items="string"),
+            "renames": Arg(
+                "object",
+                "table name to {baseline column: current column}",
+                since="1.7",
+                additional_properties=mapping(STR),
+                preserve_unknown_hint=True,
+            ),
         },
         obj(
             {

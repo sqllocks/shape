@@ -251,6 +251,7 @@
         "only_columns": "1.0",
         "policy": "1.0",
         "project": "1.1",
+        "renames": "1.7",
         "source": "1.1",
         "thresholds": "1.0"
       },

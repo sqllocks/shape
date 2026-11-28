@@ -35,6 +35,7 @@ DEFAULT_CLASSES: dict[str, str] = {
     "uniqueness_change": "cosmetic",
     "table_added": "additive",
     "column_added": "additive",
+    "column_renamed": "additive",
     "new_categorical_values": "additive",
     "row_count_change": "cosmetic",
     "cardinality_change": "cosmetic",
@@ -75,6 +76,7 @@ _REASONS = {
     "reference_match_change": "fewer rows are a real combination of the reference",
     "table_added": "a new table; no existing reader is affected",
     "column_added": "a new column; no existing reader is affected",
+    "column_renamed": "the supplied rename map identifies the same column under a new name",
     "new_categorical_values": "a category the baseline did not have; no existing reader is "
     "affected",
 }

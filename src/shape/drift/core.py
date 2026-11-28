@@ -66,6 +66,16 @@ class Drift:
         return out
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RenamedDrift(Drift):
+    """A change on a column paired by an explicit rename."""
+
+    renamed_from: str
+
+    def to_change(self) -> dict[str, Any]:
+        return {**Drift.to_change(self), "renamed_from": self.renamed_from}
+
+
 def _drift(table: str | None, column: str | None, record: dict[str, Any], policy: Policy) -> Drift:
     kind = record["kind"]
     found = classify(record, policy.classes_for(table, column))
@@ -86,9 +96,9 @@ def _drift(table: str | None, column: str | None, record: dict[str, Any], policy
         path = f"{prefix}joint.{label}" + (f".{measure}" if measure else "")
     else:
         path = f"{prefix}columns.{column}"
-        if kind not in ("column_added", "column_removed"):
+        if kind not in ("column_added", "column_removed", "column_renamed"):
             path += f".{_FIELD.get(kind, kind)}"
-    return Drift(
+    args = (
         path,
         record["score"],
         record["baseline"],
@@ -101,6 +111,9 @@ def _drift(table: str | None, column: str | None, record: dict[str, Any], policy
         found.reason,
         record.get("detail"),
     )
+    if "renamed_from" in record:
+        return RenamedDrift(*args, renamed_from=record["renamed_from"])
+    return Drift(*args)
 
 
 def compare(
@@ -112,10 +125,12 @@ def compare(
     column_thresholds: Mapping[str, Mapping[str, Any]] | None = None,
     only_columns: Iterable[str] | None = None,
     policy: Mapping[str, Any] | str | Path | None = None,
+    renames: Mapping[str, Mapping[str, str]] | None = None,
 ) -> list[Drift]:
     """Drift between two Shapes (v2 models, v1 captures that are migrated, profiles or window
     profiles), most severe first, by the same rules and thresholds as ``shape.diff``. Only changes
-    that pass their threshold are listed, so a stable column contributes nothing."""
+    that pass their threshold are listed. ``renames`` maps table names to
+    ``{old_column: new_column}`` pairs."""
     resolved = resolve_policy(
         thresholds,
         ignore_columns=ignore_columns,
@@ -123,5 +138,8 @@ def compare(
         only_columns=only_columns,
         policy=policy,
     )
-    out = [_drift(t, c, r, resolved) for t, c, r in diff_records(before, after, resolved)]
+    out = [
+        _drift(t, c, r, resolved)
+        for t, c, r in diff_records(before, after, resolved, renames=renames)
+    ]
     return sorted(out, key=lambda x: (-x.score, x.path))

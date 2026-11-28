@@ -224,10 +224,13 @@ def _placeholders(
     scope: str | None,
     policy: Policy,
     skipped: list[dict[str, Any]] | None = None,
+    *,
+    column_pairs: Mapping[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for name, cv in ct.columns.items():
-        bv = bt.columns.get(name)
+        old = name if column_pairs is None else column_pairs.get(name)
+        bv = bt.columns.get(old) if old is not None else None
         if bv is None or _skipped(policy, scope, [name]):
             continue
         blind = [
@@ -265,25 +268,26 @@ def _placeholders(
                 f"{name}: placeholder {value!r} ({str(p['kind']).replace('_', ' ')}) went from "
                 f"{before:.1%} to {now:.1%} of rows"
             )
-            out.append(
-                _with_columns(
-                    [name],
-                    _label(table, name),
-                    "placeholder_surge",
-                    round(before, 6),
-                    round(now, 6),
-                    now - before,
-                    {
-                        "value": value,
-                        "placeholder_kind": p["kind"],
-                        "baseline_share": round(before, 6),
-                        "current_share": round(now, 6),
-                        "rows": p["count"],
-                        "evidence": p["evidence"],
-                    },
-                    msg,
-                )
+            record = _with_columns(
+                [name],
+                _label(table, name),
+                "placeholder_surge",
+                round(before, 6),
+                round(now, 6),
+                now - before,
+                {
+                    "value": value,
+                    "placeholder_kind": p["kind"],
+                    "baseline_share": round(before, 6),
+                    "current_share": round(now, 6),
+                    "rows": p["count"],
+                    "evidence": p["evidence"],
+                },
+                msg,
             )
+            if old != name:
+                record["renamed_from"] = old
+            out.append(record)
     return out
 
 
@@ -402,6 +406,7 @@ def diff_joint(
     skipped: list[dict[str, Any]] | None = None,
     *,
     scope: str | None = None,
+    column_pairs: Mapping[str, str] | None = None,
 ) -> list[tuple[str | None, str | None, dict[str, Any]]]:
     """Joint changes between two tables as ``(table, column, record)`` (the engine's shape).
     ``table`` names the records (``None`` for a single table); ``scope`` is the table name the
@@ -413,7 +418,7 @@ def diff_joint(
     scope = table if scope is None else scope
     records = (
         _dependencies(table, bt, ct, scope, policy)
-        + _placeholders(table, bt, ct, scope, policy, skipped)
+        + _placeholders(table, bt, ct, scope, policy, skipped, column_pairs=column_pairs)
         + _implausible(table, bt, ct, scope, policy)
         + _associations(table, bt, ct, scope, policy)
         + _reference_pairs(table, bt, ct, scope, policy)
@@ -424,7 +429,8 @@ def diff_joint(
         columns = r.pop("_columns", None) or [None]
         floor = max(SEVERITY_RANK[_th(policy, scope, c)["min_severity"]] for c in columns)
         if SEVERITY_RANK[r["severity"]] >= floor:
-            out.append((table, None, r))
+            column = columns[0] if "renamed_from" in r else None
+            out.append((table, column, r))
     return out
 
 

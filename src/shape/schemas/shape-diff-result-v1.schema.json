@@ -69,6 +69,7 @@
       "properties": {
         "column": {"type": ["string", "null"]},
         "kind": {"type": "string"},
+        "renamed_from": {"type": "string", "description": "The baseline name of a paired column."},
         "baseline": {"description": "The baseline value. Its JSON type depends on the change kind."},
         "current": {"description": "The current value. Its JSON type depends on the change kind."},
         "severity": {"$ref": "#/$defs/severity"},
@@ -105,6 +106,7 @@
         "reason": {"type": "string"},
         "column": {"type": ["string", "null"]},
         "kind": {"type": "string"},
+        "renamed_from": {"type": "string", "description": "The baseline name of a paired column."},
         "severity": {"$ref": "#/$defs/severity"},
         "class_": {"$ref": "#/$defs/class"},
         "class_reason": {"type": "string"},

@@ -861,6 +861,20 @@ def _threshold_value(key, raw):
         raise ValueError(f"threshold {key!r} {exc}") from None
 
 
+def _diff_renames(values):
+    renames = {}
+    for value in values:
+        left, eq, new = value.partition("=")
+        table, dot, old = left.rpartition(".")
+        if not eq or not dot or not table or not old or not new:
+            raise ValueError(f"--rename wants TABLE.OLD=NEW, got {value!r}")
+        columns = renames.setdefault(table, {})
+        if old in columns:
+            raise ValueError(f"--rename {value!r}: baseline column {old!r} is mapped twice")
+        columns[old] = new
+    return renames
+
+
 def _diff_options(a):
     """``shape.diff`` keyword arguments from the command line; a bad value is an input error."""
     thresholds = {}
@@ -921,6 +935,7 @@ def _cmd_diff(a):
     if a.version_from is not None:
         next_version(a.version_from, "none")  # an input error before any work is done
 
+    renames = _diff_renames(a.rename)
     t0 = ci.started()
     current_path = a.after if a.after is not None else a.before
     from shape.profile.reference.sources import profile_or_load
@@ -929,6 +944,8 @@ def _cmd_diff(a):
     ctx = project_cli.context(a, current.name)
     source = ctx.source if ctx else None
     options = project_cli.merge_diff_options(source, _diff_options(a), a.ignore is not None)
+    if renames:
+        options["renames"] = renames
     as_of = project_cli.baseline_date(a)
     planned = project_cli.planned_for(a, ctx)
     baseline = None
@@ -1125,7 +1142,11 @@ def _cmd_diff_documents(a):
             f"{', '.join(flags)} apply to profiles (`shape profile SRC -o X.shape`); a diff of "
             "two captures takes --json and --fail-on-drift only"
         )
-    changes = [asdict(v) for v in compare(_load_document(a.before), _load_document(a.after))]
+    renames = _diff_renames(a.rename)
+    changes = [
+        asdict(v)
+        for v in compare(_load_document(a.before), _load_document(a.after), renames=renames)
+    ]
     if a.json:
         _write_json(a.json, changes)
     else:
@@ -1839,6 +1860,13 @@ def _build_parser(plugin_commands=()):
     ci.add_flags(d)
     notify.add_flag(d)
     d.add_argument("--fail-on-drift", action="store_true")
+    d.add_argument(
+        "--rename",
+        action="append",
+        default=[],
+        metavar="TABLE.OLD=NEW",
+        help="compare a baseline column with its current name (repeatable)",
+    )
     d.add_argument(
         "--fail-on",
         choices=("breaking", "additive", "cosmetic"),
@@ -2813,6 +2841,8 @@ def _route(a):
     if a.cmd == "diff":
         if a.after is None:
             raise ValueError("shape diff needs BASE.shape and CURRENT.shape")
+        if a.rename:
+            return _run(_cmd_diff_documents, a)
         return _cmd_diff_documents(a)
     if a.cmd in ("show", "inspect"):
         return _run(_cmd_inspect, a)
