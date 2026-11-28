@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shape-as-code.org/schema/1.0/shape-data-dictionary-v1.json",
+  "title": "Shape data dictionary, version 1",
+  "description": "The document written by shape dictionary --format json.",
+  "type": "object",
+  "required": ["format", "version", "profile", "source", "examples_included", "tables"],
+  "properties": {
+    "format": {"const": "shape-data-dictionary"},
+    "version": {"const": 1},
+    "profile": {"type": "string"},
+    "source": {"type": ["string", "null"]},
+    "examples_included": {"type": "boolean"},
+    "tables": {"type": "array", "items": {"$ref": "#/$defs/table"}}
+  },
+  "$defs": {
+    "table": {
+      "type": "object",
+      "required": ["name", "row_count", "primary_key", "columns"],
+      "properties": {
+        "name": {"type": "string"},
+        "row_count": {"type": "integer", "minimum": 0},
+        "primary_key": {"type": "array", "items": {"type": "string"}},
+        "columns": {"type": "array", "items": {"$ref": "#/$defs/column"}}
+      }
+    },
+    "column": {
+      "type": "object",
+      "required": [
+        "name", "type", "null_rate", "distinct_estimate", "semantic", "classification",
+        "numeric_range", "length_range", "format_pattern", "owner", "annotations"
+      ],
+      "properties": {
+        "name": {"type": "string"},
+        "type": {"type": "string"},
+        "null_rate": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "distinct_estimate": {"type": ["integer", "null"], "minimum": 0},
+        "semantic": {
+          "type": ["object", "null"],
+          "required": ["label", "confidence"],
+          "properties": {
+            "label": {"type": "string"},
+            "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+          }
+        },
+        "classification": {"enum": ["INTERNAL", "CONFIDENTIAL", "SECRET", "TOP_SECRET"]},
+        "numeric_range": {
+          "type": ["object", "null"],
+          "required": ["min", "max"],
+          "properties": {"min": {"type": "number"}, "max": {"type": "number"}}
+        },
+        "length_range": {
+          "type": ["object", "null"],
+          "required": ["min", "max"],
+          "properties": {
+            "min": {"type": "integer", "minimum": 0},
+            "max": {"type": "integer", "minimum": 0}
+          }
+        },
+        "format_pattern": {"type": ["string", "null"]},
+        "owner": {"type": ["string", "null"]},
+        "annotations": {"type": "object"},
+        "examples": {
+          "description": "Present with --examples for columns below CONFIDENTIAL.",
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "top_values": {
+          "description": "Present with --examples for columns below CONFIDENTIAL.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["value", "share"],
+            "properties": {
+              "value": {"type": "string"},
+              "share": {"type": "number", "minimum": 0, "maximum": 1}
+            }
+          }
+        }
+      }
+    }
+  }
+}

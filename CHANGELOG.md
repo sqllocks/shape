@@ -8,6 +8,10 @@ Status: available.
 
 - Fixed: compatibility with deltalake 1.7.0.
 
+- Ship `shape-data-dictionary-v1.schema.json` and `shape-diff-result-v1.schema.json` for the existing
+  dictionary, CLI diff and bridge diff JSON payloads. Label `shape dictionary` experimental in
+  the documentation.
+
 - Accept caller-supplied Microsoft Entra access tokens in the `mssql://` source and the
   `mssql://` and `warehouse://` sinks, with masked connection errors and `env://` references.
   Document read-only access to Fabric Lakehouse SQL analytics endpoints.

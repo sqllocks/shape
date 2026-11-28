@@ -1,8 +1,8 @@
 """``format_schema``: the JSON Schemas Shape's readers validate their input with (bridge 1.1).
 
-:data:`FORMATS` is the one table that says which schema file shipped in ``shape/schemas`` is
-published under which name. A test fails when a shipped file is not in the table, so a new format
-cannot ship without a name here.
+``FORMATS`` lists the schemas exposed by the bridge. ``OUTPUT_SCHEMAS`` names additional
+schemas shipped for clients to validate command results directly. The shipped-file test checks
+both tables.
 """
 
 from __future__ import annotations
@@ -148,11 +148,19 @@ FORMATS: dict[str, Format] = {
 }
 
 
+OUTPUT_SCHEMAS = {
+    "data-dictionary": "shape-data-dictionary-v1.schema.json",
+    "diff-result": "shape-diff-result-v1.schema.json",
+}
+
+
 def named_files() -> set[str]:
-    """Every schema file the table names, the older form of a renamed one included."""
-    return {f.file for f in FORMATS.values()} | {
-        f.before.file for f in FORMATS.values() if f.before is not None
-    }
+    """Every named schema file, including older forms of bridge formats."""
+    return (
+        {f.file for f in FORMATS.values()}
+        | {f.before.file for f in FORMATS.values() if f.before is not None}
+        | set(OUTPUT_SCHEMAS.values())
+    )
 
 
 def formats_at(minor: int) -> dict[str, Format]:
