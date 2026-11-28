@@ -27,6 +27,9 @@
               "redacted": {
                 "type": "boolean"
               },
+              "renamed_from": {
+                "type": "string"
+              },
               "severity": {
                 "type": "string"
               }

@@ -6897,6 +6897,8 @@ CI job). The first matching entry in file order wins.</p>
 its <code>until</code>:</p>
 <p><a href="#local-example-2">Run this example</a>.</p>
 <p>A planned change is marked <code>(planned: ID)</code> in the lines <code>shape diff</code> prints on stderr.
+With an explicit <a href="../DRIFT/#comparing-renamed-columns">rename map</a>, match the current column name
+and use the <code>column_renamed</code> kind to plan the rename itself.
 With a rolling-window baseline (<code>docs/PROJECT.md</code>) the lists describe the first run of the window,
 kept to the entries that still match a change after the window's intersection.</p>
 <p>In Python: <code>shape.diff(before, after, planned=PATH_OR_ENTRIES, on="2026-11-15", source="orders")</code>.

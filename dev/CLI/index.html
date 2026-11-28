@@ -7489,6 +7489,8 @@ the policy.</p>
   writes the complete result to FILE instead and prints nothing on standard output; <code>--json -</code>
   prints the complete <code>shape-result</code> document. Notes on how the two profiles
   were read (<code>notes</code>, a sampled profile against a full one) are also printed on stderr.
+  Repeat <code>--rename TABLE.OLD=NEW</code> to compare explicitly renamed columns under their current names.
+  An unknown table or column exits 2. See <a href="../DRIFT/#comparing-renamed-columns">Comparing renamed columns</a>.
   <code>shape diff</code> also compares two captures (<code>shape capture ... -o X.json</code>): it prints the changes,
   or writes them with <code>--json OUT</code> instead, and exits 1 under <code>--fail-on-drift</code> when there is any. The
   thresholds, <code>--ignore</code>, <code>--only</code> and <code>--policy</code> are the profile engine's and are refused there.

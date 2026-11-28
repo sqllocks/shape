@@ -7061,6 +7061,11 @@
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
+<p>Compare renamed columns with repeatable <code>shape diff --rename TABLE.OLD=NEW</code> or the
+  <code>renames</code> map in Python and bridge API 1.7. Mapped changes carry <code>renamed_from</code> and each
+  rename is reported as additive.</p>
+</li>
+<li>
 <p>Bridge API 1.7 defaults file profiles to safe capture. Earlier minor requests keep their file default, and all non-file source plugin URLs always save safely. Profile source options require references for secret-named fields, with an in-memory access token supported for source authentication.</p>
 </li>
 <li>

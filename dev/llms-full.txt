@@ -2014,7 +2014,9 @@ only_columns
 project
 (1.1),
 source
-(1.1)
+(1.1),
+renames
+(1.7)
 check
 check a profile against a contract
 profile
@@ -6973,6 +6975,14 @@ Early access 0.9.4.
 Profiling, contracts and drift are available and supported. Generation from a profile is available and is being hardened. Other surfaces are experimental unless labelled available. The 1.x promises describe future policy.
 Unreleased
 ¶
+Compare renamed columns with repeatable
+shape diff --rename TABLE.OLD=NEW
+or the
+renames
+map in Python and bridge API 1.7. Mapped changes carry
+renamed_from
+and each
+  rename is reported as additive.
 Bridge API 1.7 defaults file profiles to safe capture. Earlier minor requests keep their file default, and all non-file source plugin URLs always save safely. Profile source options require references for secret-named fields, with an in-memory access token supported for source authentication.
 Contract, design, and SQL sink DDL share one internal engine. Output bytes are unchanged.
 Fixed: compatibility with deltalake 1.7.0.
@@ -16230,6 +16240,12 @@ document. Notes on how the two profiles
   were read (
 notes
 , a sampled profile against a full one) are also printed on stderr.
+  Repeat
+--rename TABLE.OLD=NEW
+to compare explicitly renamed columns under their current names.
+  An unknown table or column exits 2. See
+Comparing renamed columns
+.
 shape diff
 also compares two captures (
 shape capture ... -o X.json
@@ -24938,6 +24954,10 @@ column_removed
 any
 high
 1
+column_renamed
+a pair supplied in the rename map
+low
+0
 dtype_change
 any
 high
@@ -25418,6 +25438,38 @@ or more name a
   family. The size of a real distribution change is
 distribution_shift
 .
+Comparing renamed columns
+¶
+When an upstream tool renames a column, pass
+--rename orders.status=order_status
+to
+shape diff BASE.shape CURRENT.shape
+to compare the baseline
+status
+with the current
+order_status
+. Repeat the flag for more pairs, including swaps such as
+--rename orders.a=b --rename orders.b=a
+. Use the baseline table name for single-table inputs.
+Each current column can be the target of one pair. An unknown table or column is a usage
+error (exit 2).
+In Python, pass
+renames={"orders": {"status": "order_status"}}
+to
+shape.diff
+or
+shape.drift.compare
+. The bridge
+diff
+command accepts the same object from API 1.7.
+Mapped column changes use the current column name and carry
+renamed_from
+with the baseline name.
+The rename itself is one low-severity, additive
+column_renamed
+change. Changes to the column's
+type or statistics keep their usual severity and class. Column filters, thresholds, and planned
+changes use the current column name. With no map, removed and added columns are reported separately.
 Change classes
 ¶
 severity
@@ -25471,6 +25523,8 @@ additive
 table_added
 ,
 column_added
+,
+column_renamed
 ,
 new_categorical_values
 cosmetic
@@ -26461,17 +26515,19 @@ expected_changes
 )
 # [{"event": "e1", "column": "status", "kinds": ["column_removed"], "size": 1.0,
 #   "rename": {"from": "status", "to": "order_status", "added_kinds": ["column_added"]}}]
-shape.diff
-itself cannot tell a rename from a dropped and an added column: it reports both
-(
+The answer key describes the default comparison, which reports
 column_removed
-on the old name,
+on the old name and
 column_added
-on the new one), and the key says they are one
-change. The starter scenarios (
+on the new one. Supply a
+rename map
+to compare the pair
+and report
+column_renamed
+. The starter scenarios (
 docs/SCENARIO_LIBRARY.md
-) plant add, rename, drop and retype on a
-schedule and check the diff against a written answer key.
+) plant add, rename,
+drop and retype on a schedule and check the default diff against a written answer key.
 Complete local run
 ¶
 Run these commands in order after preparing the fixtures above.
@@ -27192,7 +27248,7 @@ Shape v0.9.4 — Drift report
   Changes:   0
   dim_column:        23 rows
   dim_date:          6 rows
-  dim_kind:          38 rows
+  dim_kind:          39 rows
   dim_run:           2 rows
   fact_drift_change: 0 rows
   Output:    report
@@ -27207,7 +27263,7 @@ Shape v0.9.4 — Drift report
   Changes:   0
   dim_column:        23 rows
   dim_date:          1 rows
-  dim_kind:          38 rows
+  dim_kind:          39 rows
   dim_run:           2 rows
   fact_drift_change: 0 rows
   Output:    report
@@ -27222,7 +27278,7 @@ Shape v0.9.4 — Drift report
   Changes:   0
   dim_column:        23 rows
   dim_date:          6 rows
-  dim_kind:          38 rows
+  dim_kind:          39 rows
   dim_run:           2 rows
   fact_drift_change: 0 rows
   Output:    fabric-report
@@ -53834,6 +53890,12 @@ A planned change is marked
 in the lines
 shape diff
 prints on stderr.
+With an explicit
+rename map
+, match the current column name
+and use the
+column_renamed
+kind to plan the rename itself.
 With a rolling-window baseline (
 docs/PROJECT.md
 ) the lists describe the first run of the window,
@@ -92593,6 +92655,10 @@ None
 fail_on
 =
 None
+,
+renames
+=
+None
 )
 shape
 .
@@ -92641,6 +92707,10 @@ None
 fail_on
 =
 None
+,
+renames
+=
+None
 )
 ¶
 Compare two profiles with the documented defaults (
@@ -92681,6 +92751,11 @@ is a dict or JSON file holding the same four settings (a
 contract's
 "drift"
 object works), so a team keeps one policy file.
+renames
+maps table names to
+{old_column: new_column}
+pairs. Those columns
+are compared under their current names.
 planned
 is a planned-change file (a path, a list of entries or a loaded
 shape.project.changes.PlannedChanges
@@ -100944,13 +101019,21 @@ None
 policy
 =
 None
+,
+renames
+=
+None
 )
 ¶
 Drift between two Shapes (v2 models, v1 captures that are migrated, profiles or window
 profiles), most severe first, by the same rules and thresholds as
 shape.diff
 . Only changes
-that pass their threshold are listed, so a stable column contributes nothing.
+that pass their threshold are listed.
+renames
+maps table names to
+{old_column: new_column}
+pairs.
 shape.fidelity
 ¶
 Public names:
@@ -115559,8 +115642,9 @@ stable
 usage: shape diff [-h] [--baseline-date YYYY-MM-DD] [--project FILE] [--no-project]
                   [--source NAME] [--changes FILE] [--no-changes] [--on YYYY-MM-DD]
                   [--json RESULT.json] [--junit FILE] [--sarif FILE] [--notify REF]
-                  [--fail-on-drift] [--fail-on {breaking,additive,cosmetic}]
-                  [--version-from X.Y.Z] [--verify PUBKEY] [--null-rate NULL_RATE]
+                  [--fail-on-drift] [--rename TABLE.OLD=NEW]
+                  [--fail-on {breaking,additive,cosmetic}] [--version-from X.Y.Z]
+                  [--verify PUBKEY] [--null-rate NULL_RATE]
                   [--cardinality-ratio-max CARDINALITY_RATIO_MAX]
                   [--cardinality-ratio-min CARDINALITY_RATIO_MIN]
                   [--mean-shift-std MEAN_SHIFT_STD] [--min-severity MIN_SEVERITY]
@@ -115582,6 +115666,8 @@ options:
   --notify REF          also send the result to this webhook (an env:// or file:// reference to
                         its address; repeatable), on top of the notifications of shape.yml
   --fail-on-drift
+  --rename TABLE.OLD=NEW
+                        compare a baseline column with its current name (repeatable)
   --fail-on {breaking,additive,cosmetic}
                         exit 1 when an unplanned change of this class or a stricter one (breaking,
                         then additive, then cosmetic) is reported; may be combined with --fail-on-

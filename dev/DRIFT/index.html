@@ -1707,6 +1707,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#comparing-renamed-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparing renamed columns
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#change-classes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6691,6 +6702,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#comparing-renamed-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparing renamed columns
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#change-classes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6904,6 +6926,12 @@ A bridge result includes <code>change_count</code> and can return <code>changes<
 <td>any</td>
 <td>high</td>
 <td>1</td>
+</tr>
+<tr>
+<td><code>column_renamed</code></td>
+<td>a pair supplied in the rename map</td>
+<td>low</td>
+<td>0</td>
 </tr>
 <tr>
 <td><code>dtype_change</code></td>
@@ -7182,6 +7210,19 @@ section 12.3 and keep their values.</p>
   move that counts). Without quantiles to compare, only samples of <code>min_rows</code> or more name a
   family. The size of a real distribution change is <code>distribution_shift</code>.</li>
 </ul>
+<h2 id="comparing-renamed-columns">Comparing renamed columns<a class="headerlink" href="#comparing-renamed-columns" title="Permanent link">&para;</a></h2>
+<p>When an upstream tool renames a column, pass <code>--rename orders.status=order_status</code> to
+<code>shape diff BASE.shape CURRENT.shape</code> to compare the baseline <code>status</code> with the current
+<code>order_status</code>. Repeat the flag for more pairs, including swaps such as
+<code>--rename orders.a=b --rename orders.b=a</code>. Use the baseline table name for single-table inputs.
+Each current column can be the target of one pair. An unknown table or column is a usage
+error (exit 2).</p>
+<p>In Python, pass <code>renames={"orders": {"status": "order_status"}}</code> to <code>shape.diff</code> or
+<code>shape.drift.compare</code>. The bridge <code>diff</code> command accepts the same object from API 1.7.
+Mapped column changes use the current column name and carry <code>renamed_from</code> with the baseline name.
+The rename itself is one low-severity, additive <code>column_renamed</code> change. Changes to the column's
+type or statistics keep their usual severity and class. Column filters, thresholds, and planned
+changes use the current column name. With no map, removed and added columns are reported separately.</p>
 <h2 id="change-classes">Change classes<a class="headerlink" href="#change-classes" title="Permanent link">&para;</a></h2>
 <p><code>severity</code> says how large a change is. The <strong>class</strong> says what it does to the people who read the
 data: <strong>breaking</strong> (readers that worked yesterday can fail today), <strong>additive</strong> (something new,
@@ -7203,7 +7244,7 @@ result summarises them as a version bump (<code>d.semver</code>, and <code>d.to_
 </tr>
 <tr>
 <td>additive</td>
-<td><code>table_added</code>, <code>column_added</code>, <code>new_categorical_values</code></td>
+<td><code>table_added</code>, <code>column_added</code>, <code>column_renamed</code>, <code>new_categorical_values</code></td>
 </tr>
 <tr>
 <td>cosmetic</td>
@@ -7456,10 +7497,10 @@ the old name, and <code>rename</code> holds the new name and the kind that finds
 <span class="c1"># [{"event": "e1", "column": "status", "kinds": ["column_removed"], "size": 1.0,</span>
 <span class="c1">#   "rename": {"from": "status", "to": "order_status", "added_kinds": ["column_added"]}}]</span>
 </code></pre></div>
-<p><code>shape.diff</code> itself cannot tell a rename from a dropped and an added column: it reports both
-(<code>column_removed</code> on the old name, <code>column_added</code> on the new one), and the key says they are one
-change. The starter scenarios (<code>docs/SCENARIO_LIBRARY.md</code>) plant add, rename, drop and retype on a
-schedule and check the diff against a written answer key.</p>
+<p>The answer key describes the default comparison, which reports <code>column_removed</code> on the old name and
+<code>column_added</code> on the new one. Supply a <a href="#comparing-renamed-columns">rename map</a> to compare the pair
+and report <code>column_renamed</code>. The starter scenarios (<code>docs/SCENARIO_LIBRARY.md</code>) plant add, rename,
+drop and retype on a schedule and check the default diff against a written answer key.</p>
 <h2 id="complete-local-run">Complete local run<a class="headerlink" href="#complete-local-run" title="Permanent link">&para;</a></h2>
 <p>Run these commands in order after preparing the fixtures above.</p>
 <p><a id="local-example-1"></a></p>

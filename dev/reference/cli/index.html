@@ -10963,8 +10963,9 @@ Exit codes:
 <div class="highlight"><pre><span></span><code>usage: shape diff [-h] [--baseline-date YYYY-MM-DD] [--project FILE] [--no-project]
                   [--source NAME] [--changes FILE] [--no-changes] [--on YYYY-MM-DD]
                   [--json RESULT.json] [--junit FILE] [--sarif FILE] [--notify REF]
-                  [--fail-on-drift] [--fail-on {breaking,additive,cosmetic}]
-                  [--version-from X.Y.Z] [--verify PUBKEY] [--null-rate NULL_RATE]
+                  [--fail-on-drift] [--rename TABLE.OLD=NEW]
+                  [--fail-on {breaking,additive,cosmetic}] [--version-from X.Y.Z]
+                  [--verify PUBKEY] [--null-rate NULL_RATE]
                   [--cardinality-ratio-max CARDINALITY_RATIO_MAX]
                   [--cardinality-ratio-min CARDINALITY_RATIO_MIN]
                   [--mean-shift-std MEAN_SHIFT_STD] [--min-severity MIN_SEVERITY]
@@ -10986,6 +10987,8 @@ options:
   --notify REF          also send the result to this webhook (an env:// or file:// reference to
                         its address; repeatable), on top of the notifications of shape.yml
   --fail-on-drift
+  --rename TABLE.OLD=NEW
+                        compare a baseline column with its current name (repeatable)
   --fail-on {breaking,additive,cosmetic}
                         exit 1 when an unplanned change of this class or a stricter one (breaking,
                         then additive, then cosmetic) is reported; may be combined with --fail-on-
