@@ -178,15 +178,16 @@ def prepare_profile(args: dict[str, Any], _ctx: Context) -> None:
 
 
 def cmd_profile(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
-    if ctx.cancellable and ctx.cancel.is_set():
+    requested = ctx.cancel.is_set if getattr(ctx, "cancellable", False) else None
+    if requested is not None and requested():
         raise JobCancelled()
     prepare_profile(args, ctx)
     if source_token(args) or sql_server_references(args):
         from shape.bridge.profile_worker import run_protected_profile
 
-        return run_protected_profile(args, ctx)
+        return run_protected_profile(args, ctx, requested=requested)
     try:
-        return profile_source(args, ctx, requested=ctx.cancel.is_set if ctx.cancellable else None)
+        return profile_source(args, ctx, requested=requested)
     except ProfileCancelled as exc:
         raise JobCancelled() from exc
 

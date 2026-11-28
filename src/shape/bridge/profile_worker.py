@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
 
@@ -20,7 +21,9 @@ from shape.profile.cancellation import ProfileCancelled
 from shape.security.credrefs import resolve_reference
 
 
-def run_protected_profile(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
+def run_protected_profile(
+    args: dict[str, Any], ctx: Context, *, requested: Callable[[], bool] | None = None
+) -> dict[str, Any]:
     # Keep credentials off the command line, out of the environment, and out of files.
     # A driver can write native diagnostics or log from threads outside the caller's context.
     payload: dict[str, Any] = {
@@ -30,7 +33,7 @@ def run_protected_profile(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
         "jobs": str(ctx.jobs_dir),
     }
     command = [sys.executable, "-m", "shape.bridge.profile_worker"]
-    if ctx.cancellable:
+    if requested is not None:
         with tempfile.TemporaryDirectory(prefix="shape-profile-") as directory:
             marker = Path(directory) / "cancel"
             payload["cancel_marker"] = str(marker)
@@ -39,7 +42,7 @@ def run_protected_profile(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
             ) as worker:
                 data: bytes | None = dumps(payload).encode("ascii")
                 while True:
-                    if ctx.cancel.is_set():
+                    if requested():
                         marker.touch()
                         stdout, _ = worker.communicate(data)
                         break
