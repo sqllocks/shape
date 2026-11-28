@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shape-as-code.org/schema/1.0/shape-diff-result-v1.json",
+  "title": "Shape diff result, version 1",
+  "description": "The payload from shape diff --json, or the result of a bridge diff request.",
+  "oneOf": [
+    {"$ref": "#/$defs/profile_result"},
+    {"type": "array", "items": {"$ref": "#/$defs/document_change"}}
+  ],
+  "$defs": {
+    "profile_result": {
+      "type": "object",
+      "required": ["drifted", "changes"],
+      "anyOf": [
+        {
+          "description": "CLI profile comparison.",
+          "required": ["semver"],
+          "properties": {
+            "changes": {
+              "type": "array",
+              "items": {"required": ["class", "class_reason"]}
+            }
+          }
+        },
+        {"description": "Bridge diff result.", "required": ["change_count"]}
+      ],
+      "properties": {
+        "drifted": {"type": "boolean"},
+        "changes": {
+          "oneOf": [
+            {"type": "array", "items": {"$ref": "#/$defs/change"}},
+            {"$ref": "#/$defs/spill"}
+          ]
+        },
+        "change_count": {"$ref": "#/$defs/count"},
+        "semver": {"$ref": "#/$defs/semver"},
+        "not_evaluable": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["column", "kind", "captured_safe", "reason"],
+            "properties": {
+              "column": {"type": "string"},
+              "kind": {"type": "string"},
+              "captured_safe": {"type": "array", "items": {"enum": ["baseline", "current"]}},
+              "reason": {"type": "string"}
+            }
+          }
+        },
+        "notes": {"type": "array", "items": {"type": "string"}},
+        "fail_on": {"$ref": "#/$defs/class"},
+        "failed": {"type": "boolean"},
+        "planned": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/plan_entry", "required": ["matches"]}
+        },
+        "planned_not_observed": {"type": "array", "items": {"$ref": "#/$defs/plan_entry"}},
+        "expired": {"type": "array", "items": {"$ref": "#/$defs/plan_entry"}},
+        "project": {"$ref": "#/$defs/project"}
+      }
+    },
+    "class": {"enum": ["breaking", "additive", "cosmetic"]},
+    "severity": {"enum": ["low", "medium", "high"]},
+    "score": {"type": "number", "minimum": 0, "maximum": 1},
+    "count": {"type": "integer", "minimum": 0},
+    "change": {
+      "type": "object",
+      "required": ["column", "kind", "baseline", "current", "severity", "score"],
+      "properties": {
+        "column": {"type": ["string", "null"]},
+        "kind": {"type": "string"},
+        "baseline": {"description": "The baseline value. Its JSON type depends on the change kind."},
+        "current": {"description": "The current value. Its JSON type depends on the change kind."},
+        "severity": {"$ref": "#/$defs/severity"},
+        "score": {"$ref": "#/$defs/score"},
+        "class": {"$ref": "#/$defs/class"},
+        "class_reason": {"type": "string"},
+        "table": {"type": "string"},
+        "detail": {"type": ["object", "null"]},
+        "owner": {"type": "string"},
+        "annotations": {"type": "object"},
+        "planned": {
+          "type": "object",
+          "required": ["id", "action"],
+          "properties": {
+            "id": {"type": "string"},
+            "action": {"enum": ["expect", "severity"]}
+          }
+        },
+        "severity_was": {"$ref": "#/$defs/severity"},
+        "redacted": {"type": "boolean"}
+      }
+    },
+    "document_change": {
+      "type": "object",
+      "required": [
+        "path", "score", "before", "after", "reason", "column", "kind",
+        "severity", "class_", "class_reason", "detail"
+      ],
+      "properties": {
+        "path": {"type": "string"},
+        "score": {"$ref": "#/$defs/score"},
+        "before": {"description": "The baseline value. Its JSON type depends on the change kind."},
+        "after": {"description": "The current value. Its JSON type depends on the change kind."},
+        "reason": {"type": "string"},
+        "column": {"type": ["string", "null"]},
+        "kind": {"type": "string"},
+        "severity": {"$ref": "#/$defs/severity"},
+        "class_": {"$ref": "#/$defs/class"},
+        "class_reason": {"type": "string"},
+        "detail": {"type": ["object", "null"]}
+      }
+    },
+    "spill": {
+      "description": "Bridge reference to a JSON file containing the changes array.",
+      "type": "object",
+      "required": ["spilled", "content_id", "path", "bytes"],
+      "properties": {
+        "spilled": {"const": true},
+        "content_id": {"type": "string"},
+        "path": {"type": "string"},
+        "bytes": {"$ref": "#/$defs/count"}
+      }
+    },
+    "class_counts": {
+      "type": "object",
+      "required": ["breaking", "additive", "cosmetic"],
+      "properties": {
+        "breaking": {"$ref": "#/$defs/count"},
+        "additive": {"$ref": "#/$defs/count"},
+        "cosmetic": {"$ref": "#/$defs/count"}
+      }
+    },
+    "semver": {
+      "$ref": "#/$defs/class_counts",
+      "required": ["bump"],
+      "properties": {
+        "bump": {"enum": ["none", "patch", "minor", "major"]},
+        "next_version": {"type": "string"},
+        "planned": {"$ref": "#/$defs/class_counts"}
+      }
+    },
+    "plan_entry": {
+      "type": "object",
+      "required": ["id", "column", "kinds", "until", "action", "reason"],
+      "properties": {
+        "id": {"type": "string"},
+        "source": {"type": "string"},
+        "column": {"type": "string"},
+        "kinds": {"type": "array", "items": {"type": "string"}},
+        "from": {"type": "string", "format": "date"},
+        "until": {"type": "string", "format": "date"},
+        "action": {"enum": ["expect", "suppress", "severity"]},
+        "severity": {"$ref": "#/$defs/severity"},
+        "class": {"$ref": "#/$defs/class"},
+        "reason": {"type": "string"},
+        "owner": {"type": "string"},
+        "ticket": {"type": "string"},
+        "acknowledged_by": {"type": "string"},
+        "acknowledged_at": {"type": "string"},
+        "matches": {"$ref": "#/$defs/count"}
+      }
+    },
+    "project": {
+      "type": "object",
+      "required": ["file", "format", "version"],
+      "properties": {
+        "file": {"type": "string"},
+        "format": {"const": "shape-project"},
+        "version": {"type": "integer"},
+        "source": {"type": "string"},
+        "changes": {"type": "string"},
+        "baseline": {
+          "type": "object",
+          "required": ["kind", "entries"],
+          "properties": {
+            "kind": {"type": "string"},
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "date": {"type": "string", "format": "date"},
+                  "content_id": {"type": "string"},
+                  "artifact": {"type": "string"}
+                }
+              }
+            },
+            "window": {"$ref": "#/$defs/count"}
+          }
+        }
+      }
+    }
+  }
+}
