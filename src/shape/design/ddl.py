@@ -1,5 +1,4 @@
-"""DDL for a designed schema, through the SQL sink's table emitter (so a column type is
-spelled the same way in a design and in a generated INSERT script), for the sink's dialects.
+"""DDL for a designed schema, using the same renderer and dialects as the SQL sink.
 
 ``CREATE TABLE`` statements first, then one ``ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY``
 per foreign key, so table order never matters. On Fabric Warehouse, which does not enforce
@@ -9,25 +8,23 @@ options only: no timestamp, no version, so the same design gives the same bytes.
 
 from __future__ import annotations
 
-from typing import Any
-
 import pyarrow as pa  # type: ignore[import-untyped]
 
 from shape.design.model import DesignError
 from shape.design.result import SchemaDesign, Table
-from shape.plugins.host import default_host
-from shape.security.sqltext import check_identifier
-
-DIALECTS = ("tsql", "tsql-fabric-warehouse", "postgres", "mysql")
-
-
-def _quote(name: str, dialect: str) -> str:
-    check_identifier(name)  # a line break in a name could start a statement (#285)
-    if dialect == "postgres":
-        return '"' + name.replace('"', '""') + '"'
-    if dialect == "mysql":
-        return "`" + name.replace("`", "``") + "`"
-    return "[" + name.replace("]", "]]") + "]"
+from shape.generation._ddl import (
+    DIALECTS as DIALECTS,
+)
+from shape.generation._ddl import (
+    FABRIC_WAREHOUSE,
+    alter_table_add,
+    base_dialect,
+    foreign_key_constraint,
+    qualified_name,
+    render_table,
+    script_comment,
+)
+from shape.generation._ddl import quote_identifier as _quote
 
 
 def emit_ddl(
@@ -54,49 +51,44 @@ def _emit_ddl(
 ) -> str:
     if dialect not in DIALECTS:
         raise DesignError(f"unknown SQL dialect {dialect!r}; choose one of {', '.join(DIALECTS)}")
-    sink = default_host().get("shape.sinks", "sql")
-    fabric = dialect == "tsql-fabric-warehouse"
-    base = "tsql" if fabric else dialect
-    use_go = go and base == "tsql"
+    fabric = dialect == FABRIC_WAREHOUSE
+    use_go = go and base_dialect(dialect) == "tsql"
 
     def q(name: str) -> str:
-        return _quote(name, base)
+        return _quote(name, dialect)
 
     def qualified(table: str) -> str:
-        return (f"{q(schema_name)}." if schema_name else "") + q(table)
+        return qualified_name(table, schema_name, dialect)
 
-    options: dict[str, Any] = {"drop": drop}
-    parts = [f"-- Schema design '{_one_line(design.name)}' ({design.mode})"]
+    parts = [f"-- Schema design '{script_comment(design.name)}' ({design.mode})"]
     for t in design.tables:
         parts.append(
-            f"-- {_one_line(t.kind)}: {_one_line(t.name)}\n"
-            + _create(
-                sink, t, qualified(t.name), base, fabric, options, use_go, _legacy_design_types
-            )
+            f"-- {script_comment(t.kind)}: {script_comment(t.name)}\n"
+            + _create(t, qualified(t.name), dialect, drop, use_go, _legacy_design_types)
         )
     foreign: list[str] = []
     for t in design.tables:
         for fk in t.foreign_keys:
             name = f"FK_{t.name}_{'_'.join(fk.columns)}"
-            stmt = (
-                f"ALTER TABLE {qualified(t.name)} ADD CONSTRAINT {q(name)} "
-                f"FOREIGN KEY ({', '.join(q(c) for c in fk.columns)}) "
-                f"REFERENCES {qualified(fk.ref_table)} ({', '.join(q(c) for c in fk.ref_columns)})"
-                f"{' NOT ENFORCED' if fabric else ''};"
+            target = qualified(t.name)
+            clause = foreign_key_constraint(
+                q(name),
+                ", ".join(q(c) for c in fk.columns),
+                qualified(fk.ref_table),
+                ", ".join(q(c) for c in fk.ref_columns),
+                fabric=fabric,
             )
-            foreign.append(stmt + ("\nGO" if use_go else ""))
+            foreign.append(alter_table_add(target, clause, use_go=use_go))
     if foreign:
         parts.append("-- foreign keys\n" + "\n".join(foreign))
     return "\n\n".join(parts) + "\n"
 
 
 def _create(
-    sink: Any,
     table: Table,
     qualified: str,
-    base: str,
-    fabric: bool,
-    options: dict[str, Any],
+    dialect: str,
+    drop: bool,
     use_go: bool,
     legacy_design_types: bool,
 ) -> str:
@@ -116,29 +108,23 @@ def _create(
         for c in table.columns
     }
     # Design dimensions are optional. Resolve only omitted decimal metadata at
-    # this boundary; the shared SQL sink must still validate every explicit
+    # this boundary; the shared DDL renderer must still validate every explicit
     # value and remain strict for non-design callers.
     for column in table.columns:
         if column.type == "decimal":
             meta[column.name].setdefault("precision", 18)
             meta[column.name].setdefault("scale", 2)
     try:
-        text: str = sink._ddl(
+        return render_table(
             table.name,
             qualified,
             schema,
             meta,
             list(table.primary_key),
-            base,
-            fabric,
-            options,
-            use_go,
-            _legacy_design_types=legacy_design_types,
+            dialect,
+            drop=drop,
+            use_go=use_go,
+            legacy_design_types=legacy_design_types,
         )
     except ValueError as exc:
         raise DesignError(str(exc)) from exc
-    return text
-
-
-def _one_line(text: str) -> str:
-    return " ".join(str(text).splitlines())
