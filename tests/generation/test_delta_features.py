@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, date, datetime
+from functools import wraps
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import deltalake
 import pyarrow as pa
@@ -555,6 +557,23 @@ def test_feature_commit_errors_never_echo_credentials(
     destination = (tmp_path / "t").resolve().as_uri()
     injected_uris = []
 
+    if feature == "column_mapping":
+        protocol = deltalake.DeltaTable.protocol
+
+        def protocol_before_mapping(table: deltalake.DeltaTable) -> Any:
+            actual = protocol(table)
+            # 1.7 declares mapping at creation. Exercise the legacy explicit commit
+            # even there, while keeping the destination and staging table real.
+            if table.table_uri.rstrip("/") == destination:
+                return actual._replace(
+                    reader_features=[
+                        name for name in actual.reader_features or [] if name != "columnMapping"
+                    ]
+                )
+            return actual
+
+        monkeypatch.setattr(deltalake.DeltaTable, "protocol", protocol_before_mapping)
+
     def fail_at_destination(self, table_feature, allow_protocol_versions_increase=False, **kwargs):
         table_uri = self.table.table_uri.rstrip("/")
         if table_uri == destination:
@@ -576,6 +595,37 @@ def test_feature_commit_errors_never_echo_credentials(
         "dummy-private-auth-body" not in str(err.value)
         and "dummy-private-auth-body" not in rendered
     )
+
+
+def test_mapping_creation_error_names_feature_and_redacts_credentials(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import traceback
+
+    original = deltalake.DeltaTable.create
+    destination = str(tmp_path / "t")
+    mapping_modes = []
+
+    @wraps(original)
+    def fail_at_destination(table_uri: str, *args: Any, **kwargs: Any) -> deltalake.DeltaTable:
+        if table_uri == destination:
+            mapping_modes.append(kwargs["configuration"]["delta.columnMapping.mode"])
+            raise RuntimeError("dummy-private-auth-body")
+        return original(table_uri, *args, **kwargs)
+
+    monkeypatch.setattr(deltalake.DeltaTable, "create", staticmethod(fail_at_destination))
+    with pytest.raises(ValueError, match="column_mapping.*Delta table creation failed") as err:
+        DeltaSink().write(
+            str(tmp_path),
+            "t",
+            [pa.record_batch({"id": [1]})],
+            column_mapping="name",
+            deletion_vectors=True,
+        )
+    rendered = "".join(traceback.format_exception(err.type, err.value, err.tb))
+    assert mapping_modes == ["name"]
+    assert "dummy-private-auth-body" not in rendered
+    assert not (tmp_path / "t" / "_delta_log").exists()
 
 
 def test_default_cloud_failure_inspects_rules_only_after_writer_failure(monkeypatch):

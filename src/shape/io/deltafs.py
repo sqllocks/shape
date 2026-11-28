@@ -42,7 +42,6 @@ def local_dataset(table: Any, path: str | os.PathLike[str]) -> Any:
 
 
 def local_table(table: Any, path: str | os.PathLike[str]) -> pa.Table:
-    """All rows of ``table`` (a ``deltalake.DeltaTable`` of the local directory ``path``) as an
-    Arrow table: ``table.to_pyarrow_table()`` with Arrow's own file system, not its bridge."""
-    result: pa.Table = table.to_pyarrow_table(filesystem=local_filesystem(path))
+    """Read every row through the Delta dataset and Arrow's native local file system."""
+    result: pa.Table = local_dataset(table, path).to_table()
     return result

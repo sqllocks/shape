@@ -1,9 +1,8 @@
-"""Read a Delta table with DuckDB ``delta_scan`` when delta-rs cannot (#53).
+"""Read a Delta table with DuckDB ``delta_scan`` when Shape's Arrow path cannot (#53).
 
-delta-rs cannot read a table that uses deletion vectors (Fabric Spark writes them by default)
-and, before 1.x, column mapping. The ``deltalake`` reader stays the default; this module is
-used only after it has refused a table, and only when ``duckdb`` (extra ``delta-fallback``) is
-installed. DuckDB is never imported otherwise.
+The ``deltalake`` PyArrow reader stays the default. Shape uses DuckDB (extra ``delta-fallback``)
+when Arrow refuses a reader feature such as deletion vectors or the table declares column
+mapping. DuckDB is imported only for these fallback reads.
 """
 
 from __future__ import annotations
@@ -74,9 +73,8 @@ def reader_features(table: Any, error: BaseException | None = None) -> list[str]
 
 
 def never_read_by_delta_rs(table: Any) -> list[str]:
-    """The reader features of ``table`` that delta-rs must not be asked to read, because it does
-    not refuse them: for a column-mapped table it returns the right number of rows with every
-    column null (measured with deltalake 1.6.6; older releases raise instead)."""
+    """Features that bypass the PyArrow reader. deltalake 1.6.6 can silently return nulls
+    for mapped columns. deltalake 1.7.0 rejects column mapping on this read path."""
     return [f for f in reader_features(table) if f == "columnMapping"]
 
 
