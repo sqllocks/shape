@@ -6,6 +6,8 @@ Status: available.
 
 ## Unreleased
 
+- Contract, design, and SQL sink DDL share one internal engine. Output bytes are unchanged.
+
 - Fixed: compatibility with deltalake 1.7.0.
 
 - Ship `shape-data-dictionary-v1.schema.json` and `shape-diff-result-v1.schema.json` for the existing

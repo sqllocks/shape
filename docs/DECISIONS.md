@@ -118,6 +118,14 @@ The network description covers the configured outbound paths and process identit
 
 Required status check: the `shape` job; demonstrated in sqllocks/shape-action-demo ruleset 24896836; 2026-10-11
 
+## Public DDL writing
+
+Owner decision D4 (2026-11-18). SHAPE keeps public DDL writing for contract emission,
+schema design, and generated SQL scripts through one internal engine. The writers
+remain experimental. Existing bytes are preserved, including the historical Bridge
+1.1 and 1.2 design presentation. External modeling tools own their dialect packs.
+There is no dialect-provider API.
+
 ## Related
 
 - [Licensing](LICENSING.md)
