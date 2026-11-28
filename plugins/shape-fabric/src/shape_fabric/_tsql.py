@@ -44,6 +44,17 @@ def build_connection_string(*args: Any, **kwargs: Any) -> str:
     return str(_sql().build_connection_string(*args, **kwargs))
 
 
+def token_credential(token: Any) -> Any:
+    """The SQL plugin's masked credential for a caller-supplied access token."""
+    auth = optional_plugin("shape_sqlserver.auth")
+    creds = auth.Credentials(method="token", token=token)
+    try:
+        creds.validate()
+    except auth.SqlServerError as exc:
+        raise AuthError(str(exc)) from None
+    return creds
+
+
 _SECRET_VALUE = re.compile(
     r"(?i)\b(pwd|password|accesstoken|access token)(\s*=\s*)(\{(?:[^}]|\}\})*\}|[^;\s]+)"
 )
@@ -583,6 +594,15 @@ def connect(
             conn = pyodbc.connect(connection_string, autocommit=False, timeout=timeout)
         except pyodbc.Error as exc:
             raise ShapeError(f"could not connect: {redact(str(exc))}") from None
+        return _bounded(conn, query_timeout)
+    auth = optional_plugin("shape_sqlserver.auth")
+    if isinstance(credential, auth.Credentials) and credential.method == "token":
+        try:
+            conn = auth.connect_with_access_token(
+                pyodbc, connection_string, credential, timeout=timeout, autocommit=False
+            )
+        except auth.SqlServerError as exc:
+            raise AuthError(str(exc)) from None
         return _bounded(conn, query_timeout)
     if _LOGIN_KEYS.search(connection_string):
         raise ShapeError(

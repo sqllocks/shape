@@ -37,7 +37,7 @@ class ProfileDbCommand:
         parser.add_argument("--database", help="database name, with --server")
         parser.add_argument(
             "--auth",
-            choices=AUTH_METHODS,
+            choices=tuple(method for method in AUTH_METHODS if method != "token"),
             default="cli",
             help="sql: login in the connection string; cli, msi, spn or fabric: Microsoft Entra "
             "(default: cli)",

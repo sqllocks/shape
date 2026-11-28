@@ -10,6 +10,8 @@ secret. Options (all optional):
     a full ODBC connection string, instead of building one from the URI.
 ``credentials`` / ``auth``
     a :class:`~shape_sqlserver.auth.Credentials`, or one of its method names (default ``cli``).
+``token``
+    with ``auth="token"``, a bearer supplied in memory or an ``env://NAME`` reference.
 ``user`` and ``password``
     a SQL login, used with ``auth="sql"`` (or when given, by default).
 ``batch_size``
@@ -21,7 +23,7 @@ from __future__ import annotations
 import datetime as dt
 from collections.abc import Callable, Iterator
 from typing import Any
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, parse_qsl, unquote, urlparse
 
 import pyarrow as pa  # type: ignore[import-untyped]
 
@@ -45,6 +47,8 @@ DEFAULT_BATCH_SIZE = 65536
 def parse_uri(uri: str) -> tuple[str, int | None, str | None, str, str]:
     """``(server, port, database, schema, table)`` of an ``mssql://`` URI."""
     parsed = urlparse(uri)
+    if any(key.lower() == "token" for key, _ in parse_qsl(parsed.query, keep_blank_values=True)):
+        raise SqlServerError("pass the token in source options")
     if parsed.scheme != SCHEME:
         raise SqlServerError(f"{uri!r} is not an {SCHEME}:// URI")
     query = parse_qs(parsed.query)
@@ -96,6 +100,7 @@ class SqlServerSource:
             tenant_id=options.get("tenant_id"),
             client_id=options.get("client_id"),
             client_secret=options.get("client_secret"),
+            token=options.get("token"),
         )
 
     def _open(self, uri: str, options: dict[str, Any]) -> tuple[Any, bool]:
