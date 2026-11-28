@@ -7,15 +7,17 @@ from pathlib import Path
 from typing import Any
 
 from shape.bridge.context import Context
+from shape.bridge.credentials import mask_token, source_token
 from shape.bridge.errors import to_bridge_error
 from shape.bridge.handlers.common import jsonable
 from shape.bridge.jobs import Jobs, JobStore, default_jobs_dir, describe, drain
 from shape.bridge.protocol import (
     BridgeError,
     Request,
+    decode_request,
     error_response,
     ok_response,
-    parse_request,
+    validate_request,
 )
 from shape.bridge.registry import COMMANDS
 from shape.bridge.spec import Command, check_args, check_options, minor_of
@@ -34,12 +36,18 @@ class Bridge:
         self.jobs = Jobs(JobStore(root))
 
     def handle(self, raw: str | bytes | Any) -> dict[str, Any]:
+        token = ""
         try:
-            request = parse_request(raw)
+            raw = decode_request(raw)
+            if isinstance(raw, dict) and raw.get("command") == "profile":
+                raw_args = raw.get("args")
+                if isinstance(raw_args, dict):
+                    token = source_token(raw_args)
+            request = validate_request(raw)
         except BridgeError as exc:
-            return error_response(exc, request_id=exc.request_id)
+            return mask_token(error_response(exc, request_id=exc.request_id), token)
         except Exception as exc:
-            return error_response(to_bridge_error(exc))
+            return mask_token(error_response(to_bridge_error(exc, token)), token)
         command: Command | None = None
         context = Context(self.jobs, minor=request.minor)
         try:
@@ -48,13 +56,15 @@ class Bridge:
                 raise _unknown_command(request)
             result = jsonable(self._run(command, request, context))
         except Exception as exc:
-            return error_response(
-                to_bridge_error(exc),
+            response = error_response(
+                to_bridge_error(exc, token),
                 request_id=request.id,
                 command=request.command,
                 warnings=[*request.warnings, *context.warnings],
             )
-        return ok_response(request, result, context.warnings)
+        else:
+            response = ok_response(request, result, context.warnings)
+        return mask_token(response, token)
 
     def close(self, timeout: float = 300.0) -> None:
         """Stop what this bridge started: streams and scale runs are cancelled, the other jobs

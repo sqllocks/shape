@@ -4,8 +4,8 @@ can run it without parsing CLI text. They call what ``shape profile|diff|check|v
 These handlers read real data, so they are safe by default: a column the safe-profile gate
 classifies (a personal-data pattern, or nearly every value distinct) has its raw values withheld
 from the result unless the request sets ``options.include_raw_values``. Withheld values are
-``null`` and the entry says ``"redacted": true``. The ``.shape`` file ``profile`` writes is full
-unless API 1.4 requests safe capture; database artifacts always use safe capture."""
+``null`` and the entry says ``"redacted": true``. File profiles default to safe capture from
+1.7, and non-file URL sources always use safe capture."""
 
 from __future__ import annotations
 
@@ -17,6 +17,12 @@ from pathlib import Path
 from typing import Any
 
 from shape.bridge.context import Context
+from shape.bridge.credentials import (
+    check_source_options,
+    protected_json,
+    source_token,
+    sql_server_references,
+)
 from shape.bridge.errors import writing
 from shape.bridge.handlers.common import (
     ANY,
@@ -154,22 +160,51 @@ def _load_profile(path: str, ctx: Context) -> Any:
 # ---- profile ------------------------------------------------------------------------------
 
 
-# The bridge protocol (docs/BRIDGE.md, docs/bridge/vectors) says its profile file is the full
-# profile and warns so; the safe default of `shape.save` (W1-11) is not applied to a protocol
-# response without a protocol decision (recorded in docs/plans/lane_status/W1-11.md).
-BRIDGE_CAPTURE = "full"
+_CAPTURE = Arg(
+    "string",
+    "artifact capture mode (default safe in 1.7, full through 1.6 for local sources; "
+    "remote URLs always use safe)",
+    enum=("safe", "full"),
+    since="1.4",
+    defaults_since={"1.0": "full", "1.7": "safe"},
+)
+
+
+def prepare_profile(args: dict[str, Any], _ctx: Context) -> None:
+    check_source_options(args.get("source_options", {}))
 
 
 def cmd_profile(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
+    prepare_profile(args, ctx)
+    if source_token(args) or sql_server_references(args):
+        from shape.bridge.profile_worker import run_protected_profile
+
+        return run_protected_profile(args, ctx)
+    return profile_source(args, ctx)
+
+
+def _remote_profile_source(source: Any) -> bool:
+    if not isinstance(source, str):
+        return False
+    scheme, separator, _ = source.partition("://")
+    if not separator or not scheme or scheme.lower() == "file":
+        return False
+    # A Windows drive path may use doubled forward slashes. Single-letter plugin
+    # schemes can also be handled by sources that provide their own profiler.
+    return not (os.path.splitdrive(source)[0] and os.path.exists(source))
+
+
+def profile_source(
+    args: dict[str, Any], ctx: Context, *, secrets: tuple[str, ...] = ()
+) -> dict[str, Any]:
     import shape
     from shape.cli.main import _profile_source
+    from shape.profile.reference.sources import source_options
 
     source = _profile_source(  # type: ignore[no-untyped-call]
         argparse.Namespace(src=args["source"], dataset=bool(args.get("dataset")))
     )
-    from shape.profile.reference.sources import source_options
-
-    with source_options(**dict(args.get("source_options") or {})):
+    with source_options(**args.get("source_options", {})):
         prof = shape.profile(
             source,
             name=args.get("name"),
@@ -178,6 +213,19 @@ def cmd_profile(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
             sample_rows=args.get("sample_rows"),
             tables=args.get("tables"),
         )
+    if secrets:
+        # A source must not put its credential in data or metadata that could be saved and
+        # returned by a later profile_show request, where the credential is no longer in memory.
+        content = [
+            prof.name,
+            prof.to_dict(),
+            prof.provenance,
+            prof.sketches,
+            prof.capture,
+            prof.redaction_manifest,
+        ]
+        if protected_json(content, *secrets) != jsonable(content):
+            raise BridgeError("privacy.raw_values_withheld", "source returned its credential")
     empty = [n for n, t in prof.tables.items() if not t["row_count"]]
     if empty:
         message = (
@@ -188,17 +236,8 @@ def cmd_profile(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
             raise BridgeError("input.invalid_value", message)
         ctx.warn("empty_table", message)
     output = args.get("output")
-    database = isinstance(source, str) and source.partition("://")[0].lower() in (
-        "bigquery",
-        "postgresql",
-        "postgres",
-        "mysql",
-        "snowflake",
-        "databricks",
-        "oracle",
-        "tcps",
-    )
-    capture = "safe" if database else args.get("capture", BRIDGE_CAPTURE)
+    remote = _remote_profile_source(source)
+    capture = "safe" if remote else args.get("capture", _CAPTURE.default_for(ctx.minor))
     with writing():
         if output:
             target = Path(output)
@@ -234,10 +273,10 @@ def cmd_profile(args: dict[str, Any], ctx: Context) -> dict[str, Any]:
             name: {"rows": t["row_count"], "columns": len(t["columns"])}
             for name, t in prof.tables.items()
         },
-        "summary": ctx.spill("the profile summary", jsonable(summary)),
+        "summary": ctx.spill("the profile summary", protected_json(summary, *secrets)),
     }
     if prof.provenance is not None:
-        result["provenance"] = jsonable(prof.provenance)
+        result["provenance"] = protected_json(prof.provenance, *secrets)
     return result
 
 
@@ -397,12 +436,7 @@ COMMANDS = [
             "output": Arg(
                 "string", "where to write the .shape profile (default: the jobs directory)"
             ),
-            "capture": Arg(
-                "string",
-                "artifact capture mode (default full; databases always safe)",
-                enum=("safe", "full"),
-                since="1.4",
-            ),
+            "capture": _CAPTURE,
             "name": Arg("string", "the profile's name"),
             "dataset": Arg("boolean", "a folder of table files: one table per file"),
             "version": Arg("integer", "a Delta table: profile this version", minimum=0),
@@ -412,7 +446,8 @@ COMMANDS = [
             "fail_on_empty": Arg("boolean", "fail instead of warning when a table has 0 rows"),
             "source_options": Arg(
                 "object",
-                "source options; Iceberg catalog and snapshot_id, credential references only",
+                "non-secret source options, credential references, "
+                "and an in-memory access token under token",
                 since="1.2",
             ),
         },
@@ -428,6 +463,7 @@ COMMANDS = [
         ),
         cmd_profile,
         job=True,
+        prepare=prepare_profile,
     ),
     Command(
         "diff",

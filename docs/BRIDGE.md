@@ -56,7 +56,7 @@ A request:
 
 | field | meaning |
 |---|---|
-| `api_version` | `"MAJOR.MINOR"`. Optional (assumed current, 1.6, with a warning) but you should send it. A request that declares `"1.0"` is answered as the 1.0 bridge answers it (below). |
+| `api_version` | `"MAJOR.MINOR"`. Optional (assumed current, 1.7, with a warning) but you should send it. A request that declares `"1.0"` is answered as the 1.0 bridge answers it (below). |
 | `id` | Any string or integer of at most 128 characters. Echoed in the response; use it to match answers. |
 | `command` | One of the commands below. |
 | `args` | The command's arguments (an object; `null` means none). Unknown names are refused. A `null` value is the same as leaving the argument out. |
@@ -108,20 +108,21 @@ The full list, with a sentence for each, is `error_codes` in
 
 ## Versions and the stability promise
 
-`api_version` is `MAJOR.MINOR`; this bridge speaks **1.6** and serves **1.0 to 1.6**.
+`api_version` is `MAJOR.MINOR`; this bridge speaks **1.7** and serves **1.0 to 1.7**.
 
 - **Minor versions only add:** a command, an optional argument, an option, a result field, an error
   code, a warning code. A client written for 1.0 keeps working on 1.7, so **a client ignores result
   fields it does not know**.
-- **Within a major version nothing is renamed, removed, retyped or tightened:** no command, argument,
-  result field, error code or the meaning of any of them.
+- **Within a major version, command names, arguments, result fields and codes stay stable.**
+  Bridge 1.7 applies safe capture to all non-file plugin URLs and requires credential references
+  for secret-named source options at every served version that accepts them.
 - **A major version may break.** A bridge serves one major version. A request for another is refused
   with `usage.unsupported_version`, and the message names the supported range
-  (`... this bridge serves 1.0 to 1.6`). The response always carries the bridge's own
+  (`... this bridge serves 1.0 to 1.7`). The response always carries the bridge's own
   `api_version`, so a client can read it from the refusal.
 - A request with a newer *minor* than the bridge's is served, with the warning
   `newer_minor_version`: what the newer minor added is not available.
-- A request with **no `api_version`** is served as 1.6, with the warning `api_version_assumed`.
+- A request with **no `api_version`** is served as 1.7, with the warning `api_version_assumed`.
 - Persisted files declare their own `format` and integer `version` (the job file below, the vector
   files). A file written by a newer Shape is refused with `input.unsupported_format_version`, never
   misread. The job file `shape-bridge-job` and the vector files `shape-bridge-vectors` are still
@@ -135,11 +136,12 @@ bridge answers it:
 - no result field or warning of 1.1 or 1.2 is added to the result of a 1.0 command (`verify`'s gates have no
   `details` for a 1.0 request, for example);
 - the one field that differs is the response's own `api_version`, which is the bridge's version
-  (`"1.3"`), as it always was.
+  (`"1.7"`), as it always was.
 
-Every command and every argument records the version that added it: `since` (`"1.0"`, `"1.1"` or `"1.2"`) in
-`index.json` (`commands.NAME.since`, and `commands.NAME.args` for each argument) and `x-since` in the
-request and result schemas.
+Every command and argument records the version that added it. See `since` and `args` in
+`index.json` and `x-since` in the request and result schemas. The profile capture default is
+versioned in `commands.profile.defaults_since` and its request schema's `x-defaults-since`.
+These annotations give the effective default by served API version.
 
 The promise is enforced: the published schemas are generated from the code, a test fails when the
 committed files differ (so a change is a visible, deliberate edit), and a compatibility test per
@@ -149,8 +151,8 @@ optional scikit-learn (extra `advanced`): replay it with scikit-learn absent or 
 the fidelity section also runs the adversarial test and its answer differs.
 The 1.0 contract is **frozen** in [`docs/bridge/schema/1.0/`](bridge/schema/1.0/index.json) and
 [`docs/bridge/vectors/1.0/`](bridge/vectors/1.0): `tests/bridge/test_compat_1_0.py` replays every 1.0
-vector against the 1.3 bridge (each response equals the recorded one in every field except
-`api_version`) and checks that the 1.3 schemas keep every 1.0 command, argument (name, type,
+vector against the current bridge (each response equals the recorded one in every field except
+`api_version`) and checks that the current schemas keep every 1.0 command, argument (name, type,
 required-ness, enum values, default), result property, error code and warning code.
 
 ## Commands
@@ -171,7 +173,7 @@ working; Shape's own commands are added.
 | `stream` | start a background stream (always a job, cancellable) | `domain`\*, `scale`, `seed`, `sinks`, `sink_config`, `interval_seconds`, `chunk_size`, `max_chunks`, `mode`, `profile` |
 | `stream_status`, `stream_stop` | a stream's state; stop it | `stream_id`\* |
 | `scale_status`, `scale_cancel` | a scale job's state; cancel it | `job_id`\*, `token` |
-| `profile` | profile a file, folder, glob or Delta table into a `.shape` artifact (job-capable) | `source`\*, `output`, `name`, `dataset`, `version`, `as_of`, `fail_on_empty`, `project` (1.1), `capture` (1.4: `safe` or `full`) |
+| `profile` | profile local files or a source plugin into a `.shape` artifact (job-capable). Safe capture is the default from 1.7 and applies to all non-file URLs at every version. | `source`\*, `output`, `name`, `dataset`, `version`, `as_of`, `fail_on_empty`, `project` (1.1), `sample_rows`, `tables`, `source_options` (1.2), `capture` (1.4) |
 | `diff` | compare two profiles | `before`\*, `after`\*, `policy`, `thresholds`, `column_thresholds`, `ignore_columns`, `only_columns`, `project` (1.1), `source` (1.1) |
 | `check` | check a profile against a contract | `profile`\*, `contract`\*, `project` (1.1), `source` (1.1) |
 | `verify` | run the validation gates over data files (job-capable) | `path`\*, `format`, `schema`, `config`, `statistical`, `strict`, `project` (1.1), `source` (1.1) |
@@ -716,7 +718,7 @@ message 1.1 gave, `proposals_list` and `proposals_propose` read decision files o
 `format_schema` lists the names 1.1 listed, and no 1.2 result field or warning is added. The 1.1
 contract is **frozen** in [`docs/bridge/schema/1.1/`](bridge/schema/1.1/index.json) and
 [`docs/bridge/vectors/1.1/`](bridge/vectors/1.1); `tests/bridge/test_compat_1_1.py` replays every 1.1
-vector against the 1.3 bridge and holds the 1.2 schemas to the 1.1 ones, next to the 1.0 replay.
+vector against the current bridge and holds the 1.2 schemas to the 1.1 ones, next to the 1.0 replay.
 The job file `shape-bridge-job` stays at version 1, and a job written by the 1.1 bridge is read by
 the 1.2 bridge.
 
@@ -1366,13 +1368,12 @@ message still quotes it (`(actual max: ...)`): that is the frozen, documented 1.
 the frozen 1.1 vector keeps it. The `details` of its gates (1.1) hold counts, rates, distances and
 scores only.
 
-Response redaction does not change the `.shape` file `profile` writes. For file sources,
-the bridge retains its full-artifact default: omitting `capture` or requesting `"full"` writes
-real values and emits `profile_file_holds_values`. API 1.4 accepts optional
-`capture: "safe"` to persist a safe artifact instead, for both synchronous calls and
-`options.async` jobs. Database sources always persist safe artifacts, even if `"full"` is
-requested. Requests declaring API 1.0 through 1.3 do not recognize `capture` and return
-`usage.unknown_argument` when it is supplied.
+For file sources, Bridge 1.7 defaults to safe capture. Requests declaring 1.0–1.6 keep the
+full-artifact default and `profile_file_holds_values` warning. From 1.4, callers can explicitly
+request `capture: "full"` or `capture: "safe"` for files in synchronous calls and
+`options.async` jobs. All non-file URLs handled by source plugins use safe capture at every
+API version, including when a request asks for full capture. Requests declaring 1.0–1.3
+return `usage.unknown_argument` if they supply `capture`.
 
 Artifact capture and response permissions are separate: `capture: "full"` does not enable
 `options.include_raw_values`, and safe capture does not replace the response-redaction gate.
@@ -1520,7 +1521,7 @@ echo '{"api_version": "1.0", "id": "r1", "command": "dry_run", "args": {"domain"
 ??? info "Output (exit 0)"
 
     ```text {.expected}
-    {"api_version": "1.6", "command": "dry_run", "id": "r1", "ok": true, "result": {"domain": "retail", "estimated_bytes": 2472500, "generation_order": ["customer", "address", "product_category", "product", "promotion", "store", "order", "order_line", "return"], "issues": [], "missing_strategies": [], "ok": true, "planned_rows": {"address": 1500, "customer": 1000, "order": 5000, "order_line": 12500, "product": 500, "product_category": 50, "promotion": 200, "return": 850, "store": 150}, "scale": "small", "total_rows": 21750}, "warnings": []}
+    {"api_version": "1.7", "command": "dry_run", "id": "r1", "ok": true, "result": {"domain": "retail", "estimated_bytes": 2472500, "generation_order": ["customer", "address", "product_category", "product", "promotion", "store", "order", "order_line", "return"], "issues": [], "missing_strategies": [], "ok": true, "planned_rows": {"address": 1500, "customer": 1000, "order": 5000, "order_line": 12500, "product": 500, "product_category": 50, "promotion": 200, "return": 850, "store": 150}, "scale": "small", "total_rows": 21750}, "warnings": []}
     ```
 
 <a id="local-example-112"></a>
@@ -1540,9 +1541,9 @@ EOF
 ??? info "Output (exit 0)"
 
     ```text {.expected}
-    {"api_version": "1.6", "command": "list", "id": 1, "ok": true, "result": {"count": 14, "domains": [{"description": "Capital Markets domain with companies, daily prices, dividends, earnings, insider trades, and tick-level trades", "modes": ["3nf", "star"], "name": "capital_markets", "profiles": ["default"]}, {"description": "Education domain with students, courses, enrollments, grades, and financial aid", "modes": ["3nf", "star"], "name": "education", "profiles": ["default"]}, {"description": "Banking domain with accounts, transactions, loans, and fraud detection", "modes": ["3nf", "star"], "name": "financial", "profiles": ["default"]}, {"description": "Healthcare domain with patients, encounters, diagnoses, procedures, and claims", "modes": ["3nf", "star"], "name": "healthcare", "profiles": ["default"]}, {"description": "Human resources domain with employees, departments, compensation, and performance", "modes": ["3nf", "star"], "name": "hr", "profiles": ["default"]}, {"description": "Insurance domain with policies, claims, underwriting, and premium management", "modes": ["3nf", "star"], "name": "insurance", "profiles": ["default"]}, {"description": "IoT domain with devices, sensors, readings, alerts, and maintenance", "modes": ["3nf", "star"], "name": "iot", "profiles": ["default"]}, {"description": "Manufacturing domain with production lines, work orders, quality control, and equipment", "modes": ["3nf", "star"], "name": "manufacturing", "profiles": ["default"]}, {"description": "Marketing domain with campaigns, contacts, leads, opportunities, and conversions", "modes": ["3nf", "star"], "name": "marketing", "profiles": ["default"]}, {"description": "Pulse rideshare \u2014 riders, drivers, vehicles, seasonal trips across 4 US metros", "modes": ["3nf", "star"], "name": "pulse", "profiles": ["default"]}, {"description": "Real estate domain with properties, listings, offers, transactions, and inspections", "modes": ["3nf", "star"], "name": "real_estate", "profiles": ["default"]}, {"description": "Retail / E-Commerce domain with customers, products, orders, and returns", "modes": ["3nf", "star"], "name": "retail", "profiles": ["default"]}, {"description": "Supply chain domain with warehouses, purchasing, inventory, and logistics", "modes": ["3nf", "star"], "name": "supply_chain", "profiles": ["default"]}, {"description": "Telecom domain with subscribers, service lines, usage records, billing, and churn", "modes": ["3nf", "star"], "name": "telecom", "profiles": ["default"]}], "version": "0.9.4"}, "warnings": []}
-    {"api_version": "1.6", "command": "preview", "id": 2, "ok": true, "result": {"domain": "retail", "seed": 42, "tables": {"store": {"columns": ["store_id", "store_name", "store_type", "city", "state"], "data": [{"city": "Denver", "state": "ND", "store_id": 1, "store_name": "Store #0001", "store_type": "physical"}, {"city": "Oklahoma City", "state": "MO", "store_id": 2, "store_name": "Store #0002", "store_type": "warehouse"}], "preview_rows": 2, "total_rows": 150}}}, "warnings": []}
-    {"api_version": "1.6", "command": "generate", "id": 3, "ok": true, "result": {"cancellable": false, "command": "generate", "created_at": "2026-10-09T17:14:24.495+00:00", "error": null, "job_id": "job-4ed9d6276e55", "progress": {}, "result": null, "status": "running", "updated_at": "2026-10-09T17:14:24.495+00:00"}, "warnings": []}
+    {"api_version": "1.7", "command": "list", "id": 1, "ok": true, "result": {"count": 14, "domains": [{"description": "Capital Markets domain with companies, daily prices, dividends, earnings, insider trades, and tick-level trades", "modes": ["3nf", "star"], "name": "capital_markets", "profiles": ["default"]}, {"description": "Education domain with students, courses, enrollments, grades, and financial aid", "modes": ["3nf", "star"], "name": "education", "profiles": ["default"]}, {"description": "Banking domain with accounts, transactions, loans, and fraud detection", "modes": ["3nf", "star"], "name": "financial", "profiles": ["default"]}, {"description": "Healthcare domain with patients, encounters, diagnoses, procedures, and claims", "modes": ["3nf", "star"], "name": "healthcare", "profiles": ["default"]}, {"description": "Human resources domain with employees, departments, compensation, and performance", "modes": ["3nf", "star"], "name": "hr", "profiles": ["default"]}, {"description": "Insurance domain with policies, claims, underwriting, and premium management", "modes": ["3nf", "star"], "name": "insurance", "profiles": ["default"]}, {"description": "IoT domain with devices, sensors, readings, alerts, and maintenance", "modes": ["3nf", "star"], "name": "iot", "profiles": ["default"]}, {"description": "Manufacturing domain with production lines, work orders, quality control, and equipment", "modes": ["3nf", "star"], "name": "manufacturing", "profiles": ["default"]}, {"description": "Marketing domain with campaigns, contacts, leads, opportunities, and conversions", "modes": ["3nf", "star"], "name": "marketing", "profiles": ["default"]}, {"description": "Pulse rideshare \u2014 riders, drivers, vehicles, seasonal trips across 4 US metros", "modes": ["3nf", "star"], "name": "pulse", "profiles": ["default"]}, {"description": "Real estate domain with properties, listings, offers, transactions, and inspections", "modes": ["3nf", "star"], "name": "real_estate", "profiles": ["default"]}, {"description": "Retail / E-Commerce domain with customers, products, orders, and returns", "modes": ["3nf", "star"], "name": "retail", "profiles": ["default"]}, {"description": "Supply chain domain with warehouses, purchasing, inventory, and logistics", "modes": ["3nf", "star"], "name": "supply_chain", "profiles": ["default"]}, {"description": "Telecom domain with subscribers, service lines, usage records, billing, and churn", "modes": ["3nf", "star"], "name": "telecom", "profiles": ["default"]}], "version": "0.9.4"}, "warnings": []}
+    {"api_version": "1.7", "command": "preview", "id": 2, "ok": true, "result": {"domain": "retail", "seed": 42, "tables": {"store": {"columns": ["store_id", "store_name", "store_type", "city", "state"], "data": [{"city": "Denver", "state": "ND", "store_id": 1, "store_name": "Store #0001", "store_type": "physical"}, {"city": "Oklahoma City", "state": "MO", "store_id": 2, "store_name": "Store #0002", "store_type": "warehouse"}], "preview_rows": 2, "total_rows": 150}}}, "warnings": []}
+    {"api_version": "1.7", "command": "generate", "id": 3, "ok": true, "result": {"cancellable": false, "command": "generate", "created_at": "2026-10-09T17:14:24.495+00:00", "error": null, "job_id": "job-4ed9d6276e55", "progress": {}, "result": null, "status": "running", "updated_at": "2026-10-09T17:14:24.495+00:00"}, "warnings": []}
     ```
 
 Oracle sources (`oracle://` and `tcps://`, from `sqllocks-shape-databases[oracle]`) support
@@ -1577,8 +1578,25 @@ For example, `{"api_version":"1.4","command":"profile","args":{"source":"data.cs
 starts a real profile job whose persisted artifact uses safe capture. Poll `job_status` with
 its `job_id` to obtain the artifact path and content ID. The same argument works without
 `options.async`. An invalid capture value or type is refused before a job is created.
-File-source requests that omit capture keep the existing full-artifact default; database
-artifacts always use safe capture. Older API minors reject the new argument.
+Bridge safe capture uses the same artifact writer and redaction defaults as
+`shape profile --capture safe`, including a minimum category count of five and automatic
+classification. The CLI also exposes `--k`, `--column-k` and `--classify` for per-run
+overrides. The bridge uses the defaults for those settings.
+
+## Credentials in source_options
+
+`profile` passes non-secret options such as `catalog`, `snapshot_id`, `table`, `schema` and
+`batch_size` to source plugins. Use `env://NAME`, `file://PATH` or `kv://VAULT/NAME` for
+credential fields such as `password`, `client_secret`, `connection_string`, `account_key`,
+`sas_token` and `api_key`. A secret-named option with a literal value is refused before
+the source is opened or a job is created. The `usage.invalid_argument` error names the key.
+
+A short-lived access token may be passed as the top-level `source_options.token` string.
+The bridge passes it in memory to an isolated worker that opens the installed source plugin.
+For SQL Server profiles, the worker also resolves references used for the password,
+client secret, connection string, or token. It suppresses source diagnostics and the bridge
+masks credentials in job records and replies. These rules apply to synchronous requests and
+background jobs.
 
 ## Vault management (API 1.4)
 

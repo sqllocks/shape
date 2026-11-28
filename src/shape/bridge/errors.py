@@ -15,6 +15,7 @@ import zipfile
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
+from shape.bridge.credentials import protected_json
 from shape.bridge.protocol import BridgeError
 
 if TYPE_CHECKING:
@@ -23,12 +24,12 @@ if TYPE_CHECKING:
 logger = logging.getLogger("shape.bridge")
 
 
-def _describe(exc: BaseException) -> str:
+def _describe(exc: BaseException, *secrets: str) -> str:
     """The exception's message, with any secret in its text redacted (as the CLI does)."""
-    from shape.cli.errors import describe
+    from shape.cli.errors import describe, one_line
     from shape.security.redact import redact_text
 
-    return redact_text(describe(exc))
+    return redact_text(protected_json(describe(exc), *secrets, *map(one_line, secrets)))
 
 
 def _is(exc: BaseException, module: str, *names: str) -> bool:
@@ -43,11 +44,11 @@ def _is(exc: BaseException, module: str, *names: str) -> bool:
     )
 
 
-def to_bridge_error(exc: BaseException) -> BridgeError:
+def to_bridge_error(exc: BaseException, *secrets: str) -> BridgeError:
     """The :class:`BridgeError` for any exception."""
     if isinstance(exc, BridgeError):
         return exc
-    message = _describe(exc)
+    message = _describe(exc, *secrets)
     if _is(exc, "shape.generation.domains", "DomainNotFoundError"):
         return BridgeError("input.unknown_domain", message, "run the `list` command")
     if _is(exc, "shape.scale.jobs", "JobNotFoundError"):
@@ -115,11 +116,18 @@ def to_bridge_error(exc: BaseException) -> BridgeError:
         return BridgeError("input.invalid_value", message)
     from shape.security.redact import redact_text
 
-    trace = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
-    logger.error("bridge internal error: %s", redact_text(trace.rstrip()))
+    name = type(exc).__name__
+    if any(secrets):
+        # A source exception can quote or transform the credential inside a traceback.
+        logger.error(
+            "bridge internal error in a credentialed source: %s", protected_json(name, *secrets)
+        )
+    else:
+        trace = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+        logger.error("bridge internal error: %s", redact_text(trace.rstrip()))
     return BridgeError(
         "internal.error",
-        f"{type(exc).__name__}: {redact_text(' '.join(str(exc).split()))}",
+        f"{name}: {redact_text(' '.join(protected_json(str(exc), *secrets).split()))}",
         "this is a bug in Shape: please report it with the request that caused it",
     )
 

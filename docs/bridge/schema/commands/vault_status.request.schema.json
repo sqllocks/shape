@@ -64,6 +64,6 @@
   ],
   "title": "vault_status request",
   "type": "object",
-  "x-api-version": "1.6",
+  "x-api-version": "1.7",
   "x-since": "1.4"
 }

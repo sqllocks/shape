@@ -1,0 +1,129 @@
+{
+  "api_version": "1.7",
+  "cases": [
+    {
+      "name": "safe-default",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "output": "${DIR}/safe.shape",
+          "source": "${DIR}/a.csv"
+        },
+        "command": "profile",
+        "id": "safe-default"
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "profile",
+        "id": "safe-default",
+        "ok": true,
+        "result": {
+          "content_id": "<any>",
+          "name": "a",
+          "path": "${DIR}/safe.shape",
+          "summary": "<any>",
+          "tables": {
+            "a": {
+              "columns": 4,
+              "rows": 40
+            }
+          }
+        },
+        "warnings": []
+      }
+    },
+    {
+      "name": "scan-default",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "path": "${DIR}/safe.shape"
+        },
+        "command": "safe_scan",
+        "id": "scan-default"
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "safe_scan",
+        "id": "scan-default",
+        "ok": true,
+        "result": {
+          "clean": true,
+          "findings": []
+        },
+        "warnings": [
+          {
+            "code": "artifact_not_verified",
+            "message": "${DIR}/safe.shape is not signed: its origin is not verified (check it with --verify PUBKEY)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "explicit-full",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "capture": "full",
+          "output": "${DIR}/full.shape",
+          "source": "${DIR}/a.csv"
+        },
+        "command": "profile",
+        "id": "explicit-full"
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "profile",
+        "id": "explicit-full",
+        "ok": true,
+        "result": {
+          "content_id": "<any>",
+          "name": "a",
+          "path": "${DIR}/full.shape",
+          "summary": "<any>",
+          "tables": {
+            "a": {
+              "columns": 4,
+              "rows": 40
+            }
+          }
+        },
+        "warnings": [
+          {
+            "code": "profile_file_holds_values",
+            "message": "${DIR}/full.shape is the full profile: it holds real values (value counts and extremes); keep it private or share a safe profile"
+          }
+        ]
+      }
+    },
+    {
+      "name": "refuse-password-literal",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "source": "${DIR}/a.csv",
+          "source_options": {
+            "password": "example-noncredential-literal"
+          }
+        },
+        "command": "profile",
+        "id": "refuse-password-literal"
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "profile",
+        "error": {
+          "code": "usage.invalid_argument",
+          "group": "usage",
+          "hint": null,
+          "message": "source_options key 'password' requires an env://, file:// or kv:// reference"
+        },
+        "id": "refuse-password-literal",
+        "ok": false,
+        "warnings": []
+      }
+    }
+  ],
+  "format": "shape-bridge-vectors",
+  "version": 1
+}

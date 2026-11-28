@@ -6,6 +6,8 @@ Status: available.
 
 ## Unreleased
 
+- Bridge API 1.7 defaults file profiles to safe capture. Earlier minor requests keep their file default, and all non-file source plugin URLs always save safely. Profile source options require references for secret-named fields, with an in-memory access token supported for source authentication.
+
 - Contract, design, and SQL sink DDL share one internal engine. Output bytes are unchanged.
 
 - Fixed: compatibility with deltalake 1.7.0.

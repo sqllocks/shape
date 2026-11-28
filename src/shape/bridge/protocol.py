@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 API_MAJOR = 1
-API_MINOR = 6
+API_MINOR = 7
 API_VERSION = f"{API_MAJOR}.{API_MINOR}"
 SUPPORTED_RANGE = f"{API_MAJOR}.0 to {API_VERSION}"
 
@@ -179,8 +179,8 @@ def check_version(text: Any) -> list[dict[str, str]]:
     return []
 
 
-def parse_request(raw: str | bytes | Any) -> Request:
-    """Parse one request from its JSON text (or an already-decoded value)."""
+def decode_request(raw: Any) -> Any:
+    """Decode request JSON and enforce the wire size and encoding limits."""
     if isinstance(raw, str | bytes):
         if _size(raw) > MAX_REQUEST_BYTES:
             raise BridgeError(
@@ -191,11 +191,19 @@ def parse_request(raw: str | bytes | Any) -> Request:
         if isinstance(raw, str) and _NOT_UTF8.search(raw):
             raise BridgeError("usage.invalid_json", "not valid JSON: the request is not UTF-8")
         try:
-            doc = json.loads(raw, parse_constant=_reject_constant)
+            return json.loads(raw, parse_constant=_reject_constant)
         except (ValueError, RecursionError) as exc:
             raise BridgeError("usage.invalid_json", f"not valid JSON: {exc}") from exc
-    else:
-        doc = raw
+    return raw
+
+
+def parse_request(raw: Any) -> Request:
+    """Validate one request from its JSON text or an already-decoded value."""
+    return validate_request(decode_request(raw))
+
+
+def validate_request(doc: Any) -> Request:
+    """Validate a decoded request envelope."""
     if not isinstance(doc, dict):
         raise BridgeError("usage.invalid_request", "a request is a JSON object")
     request_id = doc.get("id")
