@@ -2013,10 +2013,6 @@
      "choices": null,
      "takes_value": true
     },
-    "--rename": {
-     "choices": null,
-     "takes_value": true
-    },
     "--sarif": {
      "choices": null,
      "takes_value": true
