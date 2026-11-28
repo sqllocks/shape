@@ -220,3 +220,46 @@ def test_connect_turns_a_portal_connection_string_into_an_odbc_one(monkeypatch):
     odbc = "Driver={ODBC Driver 18 for SQL Server};Server=s;UID=u;PWD=p"
     auth.connect(odbc, auth.Credentials(method="sql"))
     assert seen[1] == odbc
+
+
+@pytest.mark.parametrize("reference", [False, True], ids=["literal", "environment"])
+def test_supplied_access_token_is_encoded_and_masked(monkeypatch, reference):
+    fake = "fake-sql-bearer-for-tests"
+    monkeypatch.setenv("SHAPE_TEST_SQL_TOKEN", fake)
+    monkeypatch.setitem(sys.modules, "azure", None)
+    value = "env://SHAPE_TEST_SQL_TOKEN" if reference else fake
+    creds = Credentials("token", token=value)
+    assert "***" in repr(creds)
+    assert value not in repr(creds) and value not in str(creds)
+    assert auth.access_token(creds) == fake.encode("utf-16-le")
+
+
+@pytest.mark.parametrize("value", [None, "", " ", 123, "env://", "env://UNSET_SHAPE_TOKEN"])
+def test_supplied_access_token_validation(value, monkeypatch):
+    monkeypatch.delenv("UNSET_SHAPE_TOKEN", raising=False)
+    with pytest.raises(SqlServerError, match="auth 'token'"):
+        auth.access_token(Credentials("token", token=value))
+
+
+@pytest.mark.parametrize(
+    "connection_string",
+    [
+        "Server=s;Trusted_Connection=yes",
+        "Data Source=s;Initial Catalog=db;Integrated Security=SSPI",
+    ],
+)
+def test_supplied_access_token_cannot_be_combined_with_a_login(monkeypatch, connection_string):
+    calls: list[object] = []
+    monkeypatch.setitem(sys.modules, "pyodbc", _fake_pyodbc(calls))
+    with pytest.raises(SqlServerError, match="connection string.*login"):
+        auth.connect(connection_string, Credentials("token", token="fake"))
+    assert not calls
+
+
+def test_rejected_access_token_discards_the_driver_error(monkeypatch, caplog):
+    fake = "fake-sql-bearer-rejected-by-driver"
+    monkeypatch.setitem(sys.modules, "pyodbc", _fake_pyodbc([], fail=f"28000 invalid JWT {fake}"))
+    with pytest.raises(SqlServerError, match=r"Entra access token.*invalid or expired") as err:
+        auth.connect("Server=s", Credentials("token", token=fake))
+    assert fake not in str(err.value) and fake not in caplog.text
+    assert err.value.__cause__ is None and err.value.__context__ is None

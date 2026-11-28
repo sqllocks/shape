@@ -415,6 +415,13 @@ PostgreSQL array element types must be read directly rather than reconstructed f
 
 ## Secrets
 
+From Python, pass `auth="token", token=access_token` to the `mssql://` or `warehouse://`
+sink's `write()` method. `access_token` can be an Azure SQL bearer already held in memory
+or an `env://NAME` reference. Keep it in the sink options and omit login settings from the
+connection string. Supply a fresh token if it is invalid or expired. For a Warehouse load,
+the SQL bearer authenticates the database connection. Use a separate `credential` for OneLake
+staging, or let staging use its normal Azure credential chain.
+
 A secret is never a command-line value (it would be in the process list and the shell history).
 `--sink-config SINK.KEY=VALUE` takes options such as `abfss.account_name=acct`; a secret-looking key
 must be a **credential reference** (`env://NAME`, `file://PATH` (mode 600), `kv://VAULT/NAME`); a
