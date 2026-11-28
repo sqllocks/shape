@@ -6928,6 +6928,16 @@ Early access 0.9.4.
 Profiling, contracts and drift are available and supported. Generation from a profile is available and is being hardened. Other surfaces are experimental unless labelled available. The 1.x promises describe future policy.
 Unreleased
 ¶
+Accept caller-supplied Microsoft Entra access tokens in the
+mssql://
+source and the
+mssql://
+and
+warehouse://
+sinks, with masked connection errors and
+env://
+references.
+  Document read-only access to Fabric Lakehouse SQL analytics endpoints.
 Fix Fabric semantic-model Date, DateTime, and Time conversion for mixed
 sempy
 values. Invalid values report the table and column without exposing the data.
@@ -70283,6 +70293,25 @@ helper applies to JSON-backed physical columns; native Databricks catalog child 
 PostgreSQL array element types must be read directly rather than reconstructed from JSON.
 Secrets
 ¶
+From Python, pass
+auth="token", token=access_token
+to the
+mssql://
+or
+warehouse://
+sink's
+write()
+method.
+access_token
+can be an Azure SQL bearer already held in memory
+or an
+env://NAME
+reference. Keep it in the sink options and omit login settings from the
+connection string. Supply a fresh token if it is invalid or expired. For a Warehouse load,
+the SQL bearer authenticates the database connection. Use a separate
+credential
+for OneLake
+staging, or let staging use its normal Azure credential chain.
 A secret is never a command-line value (it would be in the process list and the shell history).
 --sink-config SINK.KEY=VALUE
 takes options such as
@@ -89613,6 +89642,8 @@ auth
 or
 credentials
 ,
+token
+,
 user
 and
 password
@@ -89635,6 +89666,73 @@ as text. A column of a user-defined alias type
 (
 CREATE TYPE Amount FROM decimal(10, 2)
 ) is read and profiled as its base system type.
+Fabric Lakehouse SQL analytics endpoint
+¶
+Copy the endpoint hostname from Fabric and use the Lakehouse name as the database in
+mssql://<endpoint>.datawarehouse.fabric.microsoft.com/<lakehouse>?schema=dbo&table=T
+.
+This source reads the table and its catalog metadata. The Lakehouse SQL analytics endpoint
+is read-only for table data.
+from
+shape_sqlserver
+import
+SqlServerSource
+uri
+=
+"mssql://<endpoint>.datawarehouse.fabric.microsoft.com/<lakehouse>?schema=dbo&table=T"
+source_options
+=
+{
+"auth"
+:
+"token"
+,
+"token"
+:
+"env://SHAPE_SQL_ACCESS_TOKEN"
+}
+schema
+=
+SqlServerSource
+()
+.
+schema
+(
+uri
+,
+**
+source_options
+)
+Use a Microsoft Entra token issued for Azure SQL (
+https://database.windows.net/
+). A modeler
+can also set
+source_options["token"]
+to a bearer it already holds in memory. Keep the value
+in source options. The ODBC driver receives it as a connection attribute. If the token is
+invalid or expired, supply a fresh one. Alternatively, use
+auth="cli"
+after
+az login
+,
+or
+auth="spn"
+with the
+tenant_id
+,
+client_id
+, and
+client_secret
+source options.
+Needs a Fabric account. Not run in CI.
+To run the live catalog read, set
+SHAPE_LIVE_FABRIC_SQL_ENDPOINT_URI
+to your table URI and
+SHAPE_LIVE_FABRIC_SQL_TOKEN
+to
+an Azure SQL access token in the environment, then run
+uv run --locked pytest -m live plugins/shape-sqlserver/tests/test_live_fabric_endpoint.py
+.
 Time limits
 ¶
 shape profile-db

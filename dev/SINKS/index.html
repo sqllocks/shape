@@ -7455,6 +7455,12 @@ timestamps/times where the original type can hold them, and refuses precision lo
 helper applies to JSON-backed physical columns; native Databricks catalog child types and
 PostgreSQL array element types must be read directly rather than reconstructed from JSON.</p>
 <h2 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h2>
+<p>From Python, pass <code>auth="token", token=access_token</code> to the <code>mssql://</code> or <code>warehouse://</code>
+sink's <code>write()</code> method. <code>access_token</code> can be an Azure SQL bearer already held in memory
+or an <code>env://NAME</code> reference. Keep it in the sink options and omit login settings from the
+connection string. Supply a fresh token if it is invalid or expired. For a Warehouse load,
+the SQL bearer authenticates the database connection. Use a separate <code>credential</code> for OneLake
+staging, or let staging use its normal Azure credential chain.</p>
 <p>A secret is never a command-line value (it would be in the process list and the shell history).
 <code>--sink-config SINK.KEY=VALUE</code> takes options such as <code>abfss.account_name=acct</code>; a secret-looking key
 must be a <strong>credential reference</strong> (<code>env://NAME</code>, <code>file://PATH</code> (mode 600), <code>kv://VAULT/NAME</code>); a

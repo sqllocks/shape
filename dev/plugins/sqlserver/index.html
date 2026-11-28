@@ -4106,6 +4106,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Read a table">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fabric-lakehouse-sql-analytics-endpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fabric Lakehouse SQL analytics endpoint
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6711,6 +6728,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Read a table">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fabric-lakehouse-sql-analytics-endpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fabric Lakehouse SQL analytics endpoint
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7006,11 +7040,31 @@ converted to a timestamp explicitly.</p>
     <span class="o">...</span>
 </code></pre></div>
 <p>The URI never carries a secret. Options: <code>connection</code> (an open connection, left open),
-<code>connection_string</code>, <code>auth</code> or <code>credentials</code>, <code>user</code> and <code>password</code> (a SQL login),
+<code>connection_string</code>, <code>auth</code> or <code>credentials</code>, <code>token</code>, <code>user</code> and <code>password</code> (a SQL login),
 <code>trust_server_certificate</code>, <code>batch_size</code>. A table with a primary key is read in key order, so
 reading twice gives the same data. <code>datetimeoffset</code> arrives as UTC timestamps, <code>money</code> and
 <code>decimal</code> as <code>decimal128</code>, <code>uniqueidentifier</code> as text. A column of a user-defined alias type
 (<code>CREATE TYPE Amount FROM decimal(10, 2)</code>) is read and profiled as its base system type.</p>
+<h3 id="fabric-lakehouse-sql-analytics-endpoint">Fabric Lakehouse SQL analytics endpoint<a class="headerlink" href="#fabric-lakehouse-sql-analytics-endpoint" title="Permanent link">&para;</a></h3>
+<p>Copy the endpoint hostname from Fabric and use the Lakehouse name as the database in
+<code>mssql://&lt;endpoint&gt;.datawarehouse.fabric.microsoft.com/&lt;lakehouse&gt;?schema=dbo&amp;table=T</code>.
+This source reads the table and its catalog metadata. The Lakehouse SQL analytics endpoint
+is read-only for table data.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">shape_sqlserver</span><span class="w"> </span><span class="kn">import</span> <span class="n">SqlServerSource</span>
+
+<span class="n">uri</span> <span class="o">=</span> <span class="s2">"mssql://&lt;endpoint&gt;.datawarehouse.fabric.microsoft.com/&lt;lakehouse&gt;?schema=dbo&amp;table=T"</span>
+<span class="n">source_options</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"auth"</span><span class="p">:</span> <span class="s2">"token"</span><span class="p">,</span> <span class="s2">"token"</span><span class="p">:</span> <span class="s2">"env://SHAPE_SQL_ACCESS_TOKEN"</span><span class="p">}</span>
+<span class="n">schema</span> <span class="o">=</span> <span class="n">SqlServerSource</span><span class="p">()</span><span class="o">.</span><span class="n">schema</span><span class="p">(</span><span class="n">uri</span><span class="p">,</span> <span class="o">**</span><span class="n">source_options</span><span class="p">)</span>
+</code></pre></div>
+<p>Use a Microsoft Entra token issued for Azure SQL (<code>https://database.windows.net/</code>). A modeler
+can also set <code>source_options["token"]</code> to a bearer it already holds in memory. Keep the value
+in source options. The ODBC driver receives it as a connection attribute. If the token is
+invalid or expired, supply a fresh one. Alternatively, use <code>auth="cli"</code> after <code>az login</code>,
+or <code>auth="spn"</code> with the <code>tenant_id</code>, <code>client_id</code>, and <code>client_secret</code> source options.</p>
+<p><strong>Needs a Fabric account. Not run in CI.</strong> To run the live catalog read, set
+<code>SHAPE_LIVE_FABRIC_SQL_ENDPOINT_URI</code> to your table URI and <code>SHAPE_LIVE_FABRIC_SQL_TOKEN</code> to
+an Azure SQL access token in the environment, then run
+<code>uv run --locked pytest -m live plugins/shape-sqlserver/tests/test_live_fabric_endpoint.py</code>.</p>
 <h2 id="time-limits">Time limits<a class="headerlink" href="#time-limits" title="Permanent link">&para;</a></h2>
 <p><code>shape profile-db</code> connects with a 30-second login timeout (<code>timeout=30</code>) and sets no limit on a
 statement's run time. <code>SHAPE_SQL_QUERY_TIMEOUT</code> (default 900 seconds) and
