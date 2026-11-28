@@ -10,6 +10,8 @@ secret. Options (all optional):
     a full ODBC connection string, instead of building one from the URI.
 ``credentials`` / ``auth``
     a :class:`~shape_sqlserver.auth.Credentials`, or one of its method names (default ``cli``).
+``token``
+    with ``auth="token"``, a bearer supplied in memory or an ``env://NAME`` reference.
 ``user`` and ``password``
     a SQL login, used with ``auth="sql"`` (or when given, by default).
 ``batch_size``
@@ -21,7 +23,7 @@ from __future__ import annotations
 import datetime as dt
 from collections.abc import Callable, Iterator
 from typing import Any
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, parse_qsl, unquote, urlparse
 
 import pyarrow as pa  # type: ignore[import-untyped]
 
@@ -45,6 +47,8 @@ DEFAULT_BATCH_SIZE = 65536
 def parse_uri(uri: str) -> tuple[str, int | None, str | None, str, str]:
     """``(server, port, database, schema, table)`` of an ``mssql://`` URI."""
     parsed = urlparse(uri)
+    if any(key.lower() == "token" for key, _ in parse_qsl(parsed.query, keep_blank_values=True)):
+        raise SqlServerError("pass the token in source options")
     if parsed.scheme != SCHEME:
         raise SqlServerError(f"{uri!r} is not an {SCHEME}:// URI")
     query = parse_qs(parsed.query)
@@ -88,6 +92,12 @@ class SqlServerSource:
 
     def _credentials(self, options: dict[str, Any]) -> Credentials:
         given = options.get("credentials")
+        if "token" in options:
+            if isinstance(given, Credentials) or options.get("auth") not in (None, "token"):
+                raise SqlServerError(
+                    "use the token option without credentials or another auth method"
+                )
+            return Credentials(method="token", token=options["token"])
         if isinstance(given, Credentials):
             return given
         auth = options.get("auth") or ("sql" if options.get("user") else "cli")
@@ -100,11 +110,16 @@ class SqlServerSource:
 
     def _open(self, uri: str, options: dict[str, Any]) -> tuple[Any, bool]:
         """``(connection, owned)``."""
+        creds = self._credentials(options)
         if options.get("connection") is not None:
+            if creds.method == "token":
+                raise SqlServerError("use either a token or an open connection")
             register_converters(options["connection"])
             return options["connection"], False
         text = options.get("connection_string")
         if not text and self._factory is not None:
+            if creds.method == "token":
+                raise SqlServerError("use either a token or a connection factory")
             return self._factory(), True
         if not text:
             server, port, database, _, _ = parse_uri(uri)
@@ -120,7 +135,7 @@ class SqlServerSource:
                 password=options.get("password"),
                 trust_server_certificate=bool(options.get("trust_server_certificate", False)),
             )
-        return connect(text, self._credentials(options)), True
+        return connect(text, creds), True
 
     def schema(self, uri: str, **options: Any) -> pa.Schema:
         _, _, _, schema_name, table = parse_uri(uri)

@@ -172,7 +172,9 @@ class SqlConnection:
         self._connect = connect or _tsql.connect
         self._credential = credential
         self.connection_string = (
-            _tsql.normalize_connection_string(connection_string) if connection_string else None
+            _tsql.normalize_connection_string(connection_string, credential=credential)
+            if connection_string
+            else None
         )
         self.warehouse = (
             _tsql.is_warehouse(self.connection_string) if warehouse is None else warehouse
