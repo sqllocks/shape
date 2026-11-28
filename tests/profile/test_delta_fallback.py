@@ -294,7 +294,7 @@ def test_an_old_delta_rs_failing_on_column_mapping_is_covered_too(monkeypatch):
     assert fb.is_unsupported_feature_error(
         deltalake.exceptions.DeltaProtocolError(OLD_COLUMN_MAPPING_ERROR)
     )
-    monkeypatch.setattr(deltalake.DeltaTable, "to_pyarrow_table", old_read)
+    monkeypatch.setattr(deltalake.DeltaTable, "to_pyarrow_dataset", old_read)
     prof = shape.profile(_table("cm"))
     assert prof.to_dict()["row_count"] == 100
     assert prof.provenance["reader_features"] == ["columnMapping"]
@@ -351,7 +351,7 @@ def test_other_errors_are_not_swallowed(monkeypatch):
     def boom(self, *a, **k):
         raise RuntimeError("disk on fire")
 
-    monkeypatch.setattr(deltalake.DeltaTable, "to_pyarrow_table", boom)
+    monkeypatch.setattr(deltalake.DeltaTable, "to_pyarrow_dataset", boom)
     with pytest.raises(RuntimeError, match="disk on fire"):
         shape.profile(_table("plain"))
 
@@ -364,7 +364,7 @@ def test_a_different_unsupported_reader_feature_falls_back_too(monkeypatch, caps
             "supported by the deltalake reader."
         )
 
-    monkeypatch.setattr(deltalake.DeltaTable, "to_pyarrow_table", v2)
+    monkeypatch.setattr(deltalake.DeltaTable, "to_pyarrow_dataset", v2)
     prof = shape.profile(_table("plain"))
     assert prof.to_dict()["row_count"] == 100
     assert "v2Checkpoint" in capsys.readouterr().err
