@@ -19,6 +19,7 @@ from shape import compat
 from shape.artifact import codec
 from shape.artifact.io import ArtifactError, read_artifact, write_artifact
 from shape.io.excel import is_workbook_spec
+from shape.profile.cancellation import checkpoint, inherit_cancellation
 from shape.security.hardening import validate_structure
 
 from .. import sampling as _sampling
@@ -513,6 +514,7 @@ def profile(
     """
     from shape.profile.children import validate_depth
 
+    checkpoint()
     validate_depth(max_depth)
     if isinstance(source, str) and "://" in source:
         from shape.plugins.host import default_host
@@ -696,8 +698,9 @@ def _load_tables(
         _, cols, rows = load_columns(src, name, None, csv)
         _warn_delimiter(name, src, cols, csv)
         return {name: (cols, rows)}
+    load = inherit_cancellation(load_columns)
     with ThreadPoolExecutor(max_workers=len(sources)) as ex:
-        futures = [(n, ex.submit(load_columns, src, n, None, csv)) for n, src in sources.items()]
+        futures = [(n, ex.submit(load, src, n, None, csv)) for n, src in sources.items()]
         loaded = [(n, f.result()) for n, f in futures]
     for n, (_, cols, _rows) in loaded:
         _warn_delimiter(n, sources[n], cols, csv)

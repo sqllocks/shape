@@ -22,6 +22,7 @@ from shape.kernel.reference.exact import all_whole
 from shape.kernel.reference.exact import lerp as _lerp
 from shape.kernel.reference.exact import linear_index as _linear_index
 from shape.profile import nested
+from shape.profile.cancellation import checkpoint
 from shape.profile.fitting import detect_distribution as _kernel_detect_distribution
 from shape.profile.mixture import mixture as fit_mixture
 from shape.profile.sampling import UNIVARIATE_MODEL_ROWS
@@ -351,6 +352,7 @@ def _keys_py(values: pa.Array, kind: str) -> list[str]:
         return [str(int(v)) for v in values.to_pylist()]
     if kind == "float":
         if values.null_count == 0:
+            checkpoint()
             return cast(
                 list[str], _pa(get_kernel().float_repr(pc.cast(values, pa.float64()))).to_pylist()
             )
@@ -397,6 +399,7 @@ def _nanoseconds(ts: Any) -> list[int]:
 
 def _round6(arr: np.ndarray) -> list[float]:
     """``round(v, 6)`` of each value, on the kernel."""
+    checkpoint()
     out = get_kernel().round6(pa.array(np.ascontiguousarray(arr, dtype=np.float64)))
     return cast(list[float], _pa(out).to_pylist())
 
@@ -805,6 +808,7 @@ def _profile_column(
     top_n: int = 500,
     keep_uniques: bool = True,
 ) -> _Work:
+    checkpoint()
     try:
         return _profile_one_column(c, row_count, top_n, keep_uniques)
     except dtparse.ZonedTextError as exc:
@@ -911,6 +915,7 @@ def _profile_one_column(c: _Col, row_count: int, top_n: int, keep_uniques: bool)
     # ---- value counts (pandas: hashtable in first-appearance order, stable desc sort).
     # The kernel counts in pandas' order: numeric/timestamp columns by sorting (the sort is
     # reused for quantiles), strings by hashing.
+    checkpoint()
     kernel = get_kernel()
     xs_sorted = None  # sorted non-null numeric values (reused below)
     num_top: dict[str, Any] | None = None  # kernel result for the numeric/timestamp kinds
@@ -1072,6 +1077,7 @@ def _profile_one_column(c: _Col, row_count: int, top_n: int, keep_uniques: bool)
                 top_keys = pc.cast(top_keys, non_null.type)
         else:
             need = cardinality if is_enum else min(top_n, cardinality)
+            checkpoint()
             top = _pa(kernel.top_indices(pa.array(counts), need)).to_numpy(zero_copy_only=False)
             top_keys = uniq.take(pa.array(top))
             top_counts = counts[top]
@@ -1124,6 +1130,7 @@ def _profile_one_column(c: _Col, row_count: int, top_n: int, keep_uniques: bool)
         xs = None
         if xs_sorted is not None and kind in ("int", "float"):
             xs = xs_sorted.astype(np.float64, copy=False)
+        checkpoint()
         st = kernel.numeric_stats(pa.array(numeric), pa.array(xs) if xs is not None else None)
         mean_val, std_val = st["mean"], st["std"]
         if cnt < 2:
@@ -1179,6 +1186,7 @@ def _profile_one_column(c: _Col, row_count: int, top_n: int, keep_uniques: bool)
             hour_h = [1.0 / 24] * 24
             dow_h = [1.0 / 7] * 7
         else:
+            checkpoint()
             tc = (kernel if ts.type.tz is None else _reference_kernel()).temporal_counts(ts)
             hc = np.asarray(tc["hour"], dtype=float)
             hour_h = _round6(hc / hc.sum())

@@ -57,6 +57,14 @@ A path may be a `file://` URL or start with `~`.
 `PROFILE_THREADS` sets the profiler's thread count (a positive integer; `0` or unset: every core). With `1`, pyarrow's
 process-wide thread pools hold one thread while the profile runs and get their sizes back when it returns.
 
+## URL reads and bridge cancellation
+
+Exact profiling collects URL batches into an Arrow table and works on whole columns. Memory
+use grows with the table size. A bridge `profile` job whose request declares API version
+`1.7` can stop after a URL batch arrives, at a column or table boundary, or before the artifact
+is published. A read or whole-column kernel call in progress runs to the next checkpoint.
+A job that reaches a cancellation checkpoint leaves no `.shape` artifact. See [Bridge jobs](BRIDGE.md#jobs).
+
 ## Identifiers are not numbers
 
 A CSV column of ZIP codes, NDCs, NPIs or member numbers is digits, and plain type inference reads it as an integer:

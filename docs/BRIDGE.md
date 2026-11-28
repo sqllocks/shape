@@ -173,7 +173,7 @@ working; Shape's own commands are added.
 | `stream` | start a background stream (always a job, cancellable) | `domain`\*, `scale`, `seed`, `sinks`, `sink_config`, `interval_seconds`, `chunk_size`, `max_chunks`, `mode`, `profile` |
 | `stream_status`, `stream_stop` | a stream's state; stop it | `stream_id`\* |
 | `scale_status`, `scale_cancel` | a scale job's state; cancel it | `job_id`\*, `token` |
-| `profile` | profile local files or a source plugin into a `.shape` artifact (job-capable). Safe capture is the default from 1.7 and applies to all non-file URLs at every version. | `source`\*, `output`, `name`, `dataset`, `version`, `as_of`, `fail_on_empty`, `project` (1.1), `sample_rows`, `tables`, `source_options` (1.2), `capture` (1.4) |
+| `profile` | profile local files or a source plugin into a `.shape` artifact (job-capable, cancellable when the request declares 1.7). Safe capture is the default from 1.7 and applies to all non-file URLs at every version. | `source`\*, `output`, `name`, `dataset`, `version`, `as_of`, `fail_on_empty`, `project` (1.1), `sample_rows`, `tables`, `source_options` (1.2), `capture` (1.4) |
 | `diff` | compare two profiles | `before`\*, `after`\*, `policy`, `thresholds`, `column_thresholds`, `ignore_columns`, `only_columns`, `project` (1.1), `source` (1.1), `renames` (1.7) |
 | `check` | check a profile against a contract | `profile`\*, `contract`\*, `project` (1.1), `source` (1.1) |
 | `verify` | run the validation gates over data files (job-capable) | `path`\*, `format`, `schema`, `config`, `statistical`, `strict`, `project` (1.1), `source` (1.1) |
@@ -1273,12 +1273,19 @@ A command that can take a while returns **a job** instead of a result when the r
   `cancelled`, `interrupted`), `progress` (for a scale run `rows_done`, `rows_total`, `chunks`), the
   `result` of a success (what the synchronous command would have returned) and the `error` of a
   failure (the same object an error response carries).
-- `job_cancel` stops a job and answers `cancelled` (false when the job had already ended). Only a
-  scale run, a stream, `rules_mutate` (between mutants), `suite_run` (between scenarios) and `chaos`
-  (before its files are written) notice a cancel request; for any other running job it answers
-  `input.job_state` (`"cancellable": false` in the job says which). A cancelled stream keeps its
-  counts, and a cancelled `rules_mutate` or `suite_run` job its partial counts (a cancelled `chaos` job
-  writes nothing).
+- `job_cancel` requests a stop. Its `cancelled` flag is true when the job stops during the call.
+  A running job with `"cancellable": false` answers `input.job_state`. Scale runs, streams,
+  `rules_mutate` (between mutants), `suite_run` (between scenarios), `chaos` (before its files are
+  written), and `profile` jobs whose requests declare `"api_version": "1.7"` notice cancel requests.
+  A cancelled stream keeps its counts. Cancelled `rules_mutate` and `suite_run` jobs keep partial
+  counts. Cancelled `chaos` and `profile` jobs write no artifact. The schema index lists the
+  opt-in request version as `cancellable_for` and the job record gives the effective `cancellable`
+  flag.
+- An exact `profile` checks for cancellation after each batch it receives from a URL source,
+  at column and table boundaries, and before publishing the artifact. An in-progress source
+  read or whole-column kernel call finishes before the next checkpoint. Source plugins that
+  manage their own reads and analysis control when they return to these checkpoints. URL batches
+  accumulate into an Arrow table because exact profiling needs whole columns in memory.
 - `job_list` lists jobs oldest first (`status` filter, `limit` the most recent N).
 - `scale_status` and `scale_cancel` are `job_status` and `job_cancel` for scale jobs.
   `stream_status` and `stream_stop` are the stream views. They take the stream's id, which is the

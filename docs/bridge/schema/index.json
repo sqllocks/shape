@@ -417,6 +417,7 @@
         "version": "1.0"
       },
       "cancellable": false,
+      "cancellable_for": "1.7",
       "defaults_since": {
         "capture": {
           "1.0": "full",

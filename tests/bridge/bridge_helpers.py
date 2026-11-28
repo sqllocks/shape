@@ -6,6 +6,7 @@ from __future__ import annotations
 import csv
 import json
 import random
+import time
 from pathlib import Path
 from typing import Any
 
@@ -116,3 +117,14 @@ class Caller13(Caller):
     """Declare the 1.3 design DDL contract."""
 
     version = "1.3"
+
+
+def wait_profile_job(bridge: Bridge, job_id: str) -> dict[str, Any]:
+    """Wait for a profile outcome without sending a cancellation request."""
+    deadline = time.monotonic() + 30
+    while True:
+        job: dict[str, Any] = Caller(bridge).ok("job_status", job_id=job_id)
+        if job["status"] != "running":
+            return job
+        assert time.monotonic() < deadline, job
+        time.sleep(0.01)

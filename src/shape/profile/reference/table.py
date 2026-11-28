@@ -17,6 +17,7 @@ import pyarrow.compute as pc  # type: ignore[import-untyped]
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
 from shape.io.budget import check_parquet
+from shape.profile.cancellation import cancel_requested, checkpoint, inherit_cancellation
 from shape.profile.joint import analyze_table, detect_placeholders
 
 from .. import sampling as _sampling
@@ -344,6 +345,7 @@ def _profile_cols(
     pool's start-up and result pickling only pays off when there are many columns).
     ``on_ready`` runs once the workers exist and before the first column is profiled (used to
     start the table's correlation on another thread so it overlaps the column work)."""
+    checkpoint()
     n = _n_threads(threads)
     if n == 1 or len(cols) == 1:
         if on_ready:
@@ -352,8 +354,9 @@ def _profile_cols(
     mode = os.environ.get("PROFILE_POOL", "auto")
     if mode == "auto":
         mode = "process" if len(cols) >= 3 * n else "thread"
-    if mode == "process" and not _can_fork():
-        mode = "thread"  # Windows has no fork; spawn would re-import and pickle the Arrow data
+    if mode == "process" and (cancel_requested.get() is not None or not _can_fork()):
+        # Threads can see the live cancel signal, and Windows has no fork.
+        mode = "thread"
     # most expensive columns first
     order = sorted(range(len(cols)), key=lambda i: _col_cost(cols[i]))
     if mode == "thread":  # few columns: the slowest one decides the finish, so it starts first
@@ -388,7 +391,7 @@ def _profile_cols(
         res[i] = _profile_column(cols[i], row_count, keep_uniques=keep_uniques)
 
     with ThreadPoolExecutor(max_workers=n) as ex:
-        list(ex.map(run, order))
+        list(ex.map(inherit_cancellation(run), order))
     return res
 
 
@@ -427,7 +430,7 @@ def _profile_tables(
         res[t][i] = _profile_column(cols[i], rc, keep_uniques=True)
 
     with ThreadPoolExecutor(max_workers=n) as ex:
-        list(ex.map(run, tasks))
+        list(ex.map(inherit_cancellation(run), tasks))
     return {t: [w for w in ws if w is not None] for t, ws in res.items()}
 
 
@@ -546,6 +549,7 @@ def _profile_cols_table(
         jstart()
 
     works = _profile_cols(cols, row_count, threads, on_ready=start)
+    checkpoint()
     _attach_seasonality(works, cols, time_column)
     pk = _detect_primary_key(works, row_count)
     return _finish_table(name, works, pk, {}, row_count, cresult(), jresult(), picked)
@@ -630,11 +634,13 @@ def profile_dataset_columns(
     # that thread's locks (a single table forks before its own analysis starts).
     works = _profile_tables(cols_by_t, threads, [corr[n][0] for n in cols_by_t])
     for n in cols_by_t:
+        checkpoint()
         jobs[n][0]()
         _attach_seasonality(works[n], cols_by_t[n][0], _time_for(time_column, cols_by_t[n][0]))
     pks = {n: _detect_primary_key(w, cols_by_t[n][1]) for n, w in works.items()}
     profiles = {}
     for n, w in works.items():
+        checkpoint()
         fks = _detect_fks(n, w, works, pks, population=population)
         profiles[n] = _finish_table(
             n, w, pks[n], fks, cols_by_t[n][1], corr[n][1](), jobs[n][1](), picked[n]

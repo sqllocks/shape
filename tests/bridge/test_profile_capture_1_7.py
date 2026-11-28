@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import warnings
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 import pyarrow as pa
 import pytest
+from bridge_helpers import wait_profile_job
 from test_profile_capture_1_4 import artifact, call
 
 import shape
@@ -47,9 +50,8 @@ def test_file_capture_default(
     )
     assert response["ok"], response
     if as_job:
-        bridge.close()
-        status = call(bridge, "job_status", job_id=response["result"]["job_id"])
-        assert status["result"]["status"] == "succeeded", status
+        job = wait_profile_job(bridge, response["result"]["job_id"])
+        assert job["status"] == "succeeded", job
     mode = "safe" if version in ("1.7", "1.99") else "full"
     assert artifact(output)[0]["capture"]["mode"] == mode
     if not as_job:
@@ -213,16 +215,20 @@ def installed_token_source(
     (dist / "METADATA").write_text("Name: bridge-test-source\nVersion: 1.0\n", encoding="utf-8")
     (dist / "entry_points.txt").write_text(
         "[shape.sources]\nbridge-test = bridge_test_source:Source\n"
-        "bridge-test-mssql = bridge_test_source:MssqlSource\n",
+        "bridge-test-mssql = bridge_test_source:MssqlSource\n"
+        "bridge-test-batches = bridge_test_source:BatchSource\n",
         encoding="utf-8",
     )
     (tmp_path / "bridge_test_source.py").write_text(
         r"""
 import logging
 import os
+import time
 import sys
 import threading
+import time
 import warnings
+from pathlib import Path
 
 import pyarrow as pa
 import shape
@@ -293,6 +299,28 @@ class Source:
         return profile
 
 
+class BatchSource:
+    name = "bridge-test-batches"
+    schemes = ("bridge-batches",)
+
+    def can_open(self, url):
+        return url.startswith("bridge-batches://")
+
+    def schema(self, url, **options):
+        return pa.schema([("id", pa.int64())])
+
+    def read(self, url, *, token, fixture, log_path, **options):
+        assert token.startswith("fixture-bare-access-token-")
+        Path(log_path).touch()
+        until = time.monotonic() + 30
+        while not Path(fixture).with_suffix(".release").exists():
+            assert time.monotonic() < until
+            time.sleep(0.01)
+        for _ in range(100):
+            yield pa.record_batch({"id": [1, 2]})
+            time.sleep(0.02)
+
+
 class MssqlSource(Source):
     name = "bridge-test-mssql"
     schemes = ("mssql",)
@@ -349,7 +377,8 @@ def test_token_is_memory_only(
                 options=options,
             )
         )
-        bridge.close()
+        if as_job:
+            wait_profile_job(bridge, responses[0]["result"]["job_id"])
     if as_job:
         job_id = responses[0]["result"]["job_id"]
         # Read back through a fresh bridge so in-memory masking alone cannot pass.
@@ -436,3 +465,41 @@ def test_sql_server_credential_references(
         assert response["error"]["message"].endswith("connection rejected *** and ***")
     output = json.dumps(response) + "".join(capfd.readouterr())
     assert password not in output and secret not in output
+
+
+def test_cancel_credentialed_url_read(
+    bridge: Bridge, installed_token_source: dict[str, str], tmp_path: Path
+) -> None:
+    release = Path(installed_token_source["fixture"]).with_suffix(".release")
+    started = Path(installed_token_source["log_path"])
+    output = tmp_path / "protected.shape"
+    response = call(
+        bridge,
+        version="1.7",
+        options={"async": True},
+        source="bridge-batches://fixture/table",
+        source_options=installed_token_source,
+        output=str(output),
+    )
+    assert response["ok"], response
+    job_id = response["result"]["job_id"]
+    try:
+        deadline = time.monotonic() + 30
+        while not started.exists():
+            assert time.monotonic() < deadline, bridge.jobs.get(job_id)
+            assert bridge.jobs.get(job_id)["status"] == "running"
+            time.sleep(0.01)
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            cancelling = executor.submit(call, bridge, "job_cancel", version="1.7", job_id=job_id)
+            try:
+                assert bridge.jobs._live[job_id][1].wait(5)
+            finally:
+                release.touch()
+            result = cancelling.result(timeout=30)
+        assert result["ok"] and result["result"]["cancelled"] is True, result
+        assert wait_profile_job(bridge, job_id)["status"] == "cancelled"
+        assert not list(tmp_path.rglob("*.shape"))
+        assert TOKEN not in json.dumps(result)
+    finally:
+        release.touch()
+        bridge.close()

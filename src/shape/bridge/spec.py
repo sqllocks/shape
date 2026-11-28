@@ -120,7 +120,8 @@ class Command:
     """A bridge command.
 
     ``job`` says it may run as a job (``options.async``); ``always_job`` that it always does (a
-    stream); ``cancellable`` that a running job notices a cancel request; ``started`` shapes the
+    stream); ``cancellable`` that a running job notices a cancel request in every version;
+    ``cancellable_for`` enables it for a specific declared version. ``started`` shapes the
     immediate result of a job (default: the job itself); ``prepare`` checks a request before a job
     is made for it, so a bad request is refused and leaves no failed job behind. ``pending`` names
     what a command waits on (it answers ``policy.capability_unavailable`` until then).
@@ -142,13 +143,22 @@ class Command:
     since: str = "1.0"
     #: What the command does outside the bridge: a subset of :data:`EFFECTS`.
     effects: tuple[str, ...] = ()
+    #: If set, cancellation requires the request to declare this version.
+    cancellable_for: str | None = None
 
     def __post_init__(self) -> None:
         if self.since not in SINCE:
             raise AssertionError(f"unknown version {self.since!r}")
+        if self.cancellable_for is not None and self.cancellable_for not in SINCE:
+            raise AssertionError(f"unknown version {self.cancellable_for!r}")
         bad = [e for e in self.effects if e not in EFFECTS]
         if bad:
             raise AssertionError(f"unknown effect {bad[0]!r}")
+
+    def can_cancel(self, declared_version: str | None) -> bool:
+        return self.cancellable or (
+            self.cancellable_for is not None and declared_version == self.cancellable_for
+        )
 
     def visible_args(self, minor: int) -> dict[str, Arg]:
         """The arguments a request served as ``1.<minor>`` knows."""
