@@ -1,7 +1,7 @@
 """``shape contract emit --to ddl``: a v1 contract as ``CREATE TABLE`` statements.
 
-The table comes from the SQL sink's table emitter, as in ``shape design`` (so quoting and type
-spelling are the sink's, per dialect), with the contract's constraints added inside it.
+The shared DDL renderer uses the same quoting and type spelling as the SQL sink and
+``shape design``, with the contract's constraints inside the table definition.
 
 | Contract rule | DDL |
 |---|---|
@@ -31,7 +31,20 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from shape.contracts.regex import anchored, regex_options
-from shape.security.sqltext import check_identifier, postgres_text, tsql_text
+from shape.generation._ddl import (
+    DIALECTS as DIALECTS,
+)
+from shape.generation._ddl import (
+    FABRIC_WAREHOUSE,
+    base_dialect,
+    check_constraint,
+    render_table,
+    script_comment,
+    unique_constraint,
+)
+from shape.generation._ddl import quote_identifier as _quote
+from shape.generation.write_constraints import ConstraintDDL
+from shape.security.sqltext import postgres_text, tsql_text
 
 from . import EmitError
 from ._common import (
@@ -43,7 +56,6 @@ from ._common import (
     why_row_count,
 )
 
-DIALECTS = ("tsql", "tsql-fabric-warehouse", "postgres", "mysql")
 _LOGICAL = {
     "boolean": "boolean",
     "integer": "integer",
@@ -64,7 +76,7 @@ def check_dialect(dialect: str) -> str:
 
 
 def why_for(dialect: str) -> Callable[[str, Any], str | None]:
-    fabric = dialect == "tsql-fabric-warehouse"
+    fabric = dialect == FABRIC_WAREHOUSE
 
     def why(rule: str, value: Any) -> str | None:
         if rule == "regex" and regex_options(value)[1] < 1:
@@ -95,16 +107,6 @@ def expressed_table(sub: Mapping[str, Any], dialect: str = "tsql") -> dict[str, 
         if key in sub:
             out[key] = sub[key]
     return out
-
-
-def _quote(name: str, dialect: str) -> str:
-    """The sink's identifier quoting (as ``shape.design.ddl`` spells it)."""
-    check_identifier(name)  # a line break in a name could start a statement (#285)
-    if dialect == "postgres":
-        return '"' + name.replace('"', '""') + '"'
-    if dialect == "mysql":
-        return "`" + name.replace("`", "``") + "`"
-    return "[" + name.replace("]", "]]") + "]"
 
 
 def _literal(value: Any, dialect: str) -> str:
@@ -152,7 +154,7 @@ def _constraint_name(
     used = {} if used is None else used
     key = (prefix, table, column)
     name = f"{prefix}_{table}_{column}"
-    limit = _NAME_LIMIT["tsql" if dialect == "tsql-fabric-warehouse" else dialect]
+    limit = _NAME_LIMIT[base_dialect(dialect)]
     candidates = []
     if _size(name, dialect) <= limit:
         candidates.append(name)
@@ -189,11 +191,8 @@ def table_ddl(
 ) -> str:
     import pyarrow as pa  # type: ignore[import-untyped]
 
-    from shape.plugins.host import default_host
-
-    sink = default_host().get("shape.sinks", "sql")
-    fabric = dialect == "tsql-fabric-warehouse"
-    base = "tsql" if fabric else dialect
+    fabric = dialect == FABRIC_WAREHOUSE
+    base = base_dialect(dialect)
     why = why_for(dialect)
 
     def q(name: str) -> str:
@@ -231,8 +230,7 @@ def table_ddl(
         meta[name] = info
         if ok.get("unique") is True:
             cname = q(_constraint_name("UQ", table, name, dialect, used))
-            tail = f" NONCLUSTERED ({q(name)}) NOT ENFORCED" if fabric else f" ({q(name)})"
-            constraints.append(f"CONSTRAINT {cname} UNIQUE{tail}")
+            constraints.append(unique_constraint(cname, q(name), fabric=fabric))
         lo, hi = ok.get("min"), ok.get("max")
         if lo is not None or hi is not None:
             if lo is not None and hi is not None:
@@ -242,22 +240,22 @@ def table_ddl(
             else:
                 expr = f"{q(name)} <= {lit(hi)}"
             cname = q(_constraint_name("CK", table, name + "_range", dialect, used))
-            constraints.append(f"CONSTRAINT {cname} CHECK ({expr})")
+            constraints.append(check_constraint(cname, expr))
         if "allowed_values" in ok:
             values = ", ".join(lit(v) for v in ok["allowed_values"] if v is not None)
             cname = q(_constraint_name("CK", table, name + "_values", dialect, used))
-            constraints.append(f"CONSTRAINT {cname} CHECK ({q(name)} IN ({values}))")
+            constraints.append(check_constraint(cname, f"{q(name)} IN ({values})"))
         if "pattern" in ok:
             op = "~" if dialect == "postgres" else "REGEXP"
             cname = q(_constraint_name("CK", table, name + "_pattern", dialect, used))
             constraints.append(
-                f"CONSTRAINT {cname} CHECK ({q(name)} {op} {lit(PATTERNS[ok['pattern']])})"
+                check_constraint(cname, f"{q(name)} {op} {lit(PATTERNS[ok['pattern']])}")
             )
         if "regex" in ok:
             op = "~" if dialect == "postgres" else "REGEXP"
             cname = q(_constraint_name("CK", table, name + "_regex", dialect, used))
             expression = anchored(regex_options(ok["regex"])[0])
-            constraints.append(f"CONSTRAINT {cname} CHECK ({q(name)} {op} {lit(expression)})")
+            constraints.append(check_constraint(cname, f"{q(name)} {op} {lit(expression)}"))
     if "row_count" in sub:
         notes.add(
             table,
@@ -273,13 +271,17 @@ def table_ddl(
             table, None, "as_of_timezone", "a calendar timezone needs runtime as-of resolution"
         )
     schema = pa.schema([pa.field(n, pa.string()) for n in names])
-    text: str = sink._ddl(
-        table, q(table), schema, meta, [], base, fabric, {"drop": False}, base == "tsql"
+    return render_table(
+        table,
+        q(table),
+        schema,
+        meta,
+        [],
+        dialect,
+        drop=False,
+        use_go=base == "tsql",
+        constraints=ConstraintDDL(tuple(constraints), (), (), {}, ()),
     )
-    if constraints:
-        head, tail = text.rsplit("\n);", 1)
-        text = head + "".join(f",\n    {c}" for c in constraints) + "\n);" + tail
-    return text
 
 
 def render(tables: Mapping[str, Mapping[str, Any]], dialect: str, notes: Notes) -> str:
@@ -289,6 +291,6 @@ def render(tables: Mapping[str, Mapping[str, Any]], dialect: str, notes: Notes) 
     parts = [f"-- Contract emitted by Shape ({FORMAT}, version {VERSION}), dialect {dialect}"]
     used: dict[str, tuple[str, str, str]] = {}  # constraint names are unique per schema
     for name, sub in tables.items():
-        label = " ".join(name.splitlines())
+        label = script_comment(name)
         parts.append(f"-- table: {label}\n" + table_ddl(name, sub, dialect, notes, used))
     return "\n\n".join(parts) + "\n"
