@@ -10,6 +10,10 @@ Status: available.
   dictionary, CLI diff and bridge diff JSON payloads. Label `shape dictionary` experimental in
   the documentation.
 
+- Accept caller-supplied Microsoft Entra access tokens in the `mssql://` source and the
+  `mssql://` and `warehouse://` sinks, with masked connection errors and `env://` references.
+  Document read-only access to Fabric Lakehouse SQL analytics endpoints.
+
 - Fix Fabric semantic-model Date, DateTime, and Time conversion for mixed `sempy` values. Invalid values report the table and column without exposing the data.
 
 - Fabric-native gate defaults: pin core and Fabric plugin versions in the Environment YAML,

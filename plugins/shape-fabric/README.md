@@ -126,8 +126,12 @@ sink.write(
 | `?batch_size=`, `batch_size=` | rows per round trip (default 5,000) |
 | `?commit_rows=`, `commit_rows=` | commit every N rows while the batches are consumed, so readers see rows as they arrive; the default is one transaction per call (a failure rolls everything back). With `commit_rows` a failure rolls back only the open chunk and keeps what was committed |
 | `credential=` | Microsoft Entra sign-in; without it the login is `user` and `password` |
+| `auth="token", token=` | A supplied Azure SQL bearer held in memory or an `env://NAME` reference |
 | `connection_string=`, `connection=` | an ODBC/ADO.NET connection string, or an open DB-API connection (never closed by the sink), instead of the URI's host and database |
 | `driver`, `encrypt`, `trust_server_certificate`, `timeout` | connection settings (query or option) |
+
+The `warehouse://` sink also accepts the token options. Its optional `credential` signs in
+to OneLake staging when a SQL token is supplied.
 
 Each call writes one table and is safe to call again for each micro-batch of a stream with
 `write_mode=append`. The batches are consumed one at a time; nothing is held back until the end.

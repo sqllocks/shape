@@ -21,5 +21,11 @@ shape profile-db --server myserver.database.windows.net --database shop --auth c
 You also need the Microsoft ODBC Driver 18 for SQL Server (and unixODBC on Linux).
 The full guide is `docs/plugins/sqlserver.md` in the repository.
 
+For a read-only Fabric Lakehouse SQL analytics endpoint, use
+`mssql://<endpoint>.datawarehouse.fabric.microsoft.com/<lakehouse>?schema=dbo&table=T`.
+Pass `auth="token", token=access_token` to `SqlServerSource.schema()` or `.read()`,
+where `access_token` is a bearer held in memory or an `env://NAME` reference.
+The endpoint also accepts `auth="cli"` or `auth="spn"` with service principal options.
+
 Its version always equals core's (`sqllocks-shape`), and it is released together with core.
 How plugins are written: `docs/plugins/authoring.md`.
