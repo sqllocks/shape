@@ -57,7 +57,7 @@
           "job_id": "job-000000000001",
           "progress": {},
           "result": {
-            "content_id": "17a599a6b91345ace54e076ab8962f42758bdbd55212cb7587d4520b690ca640",
+            "content_id": "${PROFILE_ID:completed.shape}",
             "name": "a",
             "path": "${DIR}/completed.shape",
             "summary": {
@@ -170,7 +170,7 @@
         "id": "show-profile",
         "ok": true,
         "result": {
-          "content_id": "17a599a6b91345ace54e076ab8962f42758bdbd55212cb7587d4520b690ca640",
+          "content_id": "${PROFILE_ID:completed.shape}",
           "name": "a",
           "signed": false,
           "summary": {
@@ -329,7 +329,7 @@
               "job_id": "job-000000000001",
               "progress": {},
               "result": {
-                "content_id": "17a599a6b91345ace54e076ab8962f42758bdbd55212cb7587d4520b690ca640",
+                "content_id": "${PROFILE_ID:completed.shape}",
                 "name": "a",
                 "path": "${DIR}/completed.shape",
                 "summary": {
@@ -438,7 +438,7 @@
         "id": "explicit-full",
         "ok": true,
         "result": {
-          "content_id": "eae7d139cda96d44f334cdc9148f7fb16dc36a91074d60a627f3a7aff1192a12",
+          "content_id": "${PROFILE_ID:full.shape}",
           "name": "a",
           "path": "${DIR}/full.shape",
           "summary": {
@@ -555,7 +555,7 @@
         "id": "safe-default",
         "ok": true,
         "result": {
-          "content_id": "17a599a6b91345ace54e076ab8962f42758bdbd55212cb7587d4520b690ca640",
+          "content_id": "${PROFILE_ID:safe.shape}",
           "name": "a",
           "path": "${DIR}/safe.shape",
           "summary": {
@@ -656,7 +656,7 @@
         "id": "profile-after",
         "ok": true,
         "result": {
-          "content_id": "ddcbda38929039e2aba45a47e857c0ba1135f0795635ab46b6de4a2d056a79f2",
+          "content_id": "${PROFILE_ID:after.shape}",
           "name": "orders",
           "path": "${DIR}/after.shape",
           "summary": {
@@ -711,7 +711,7 @@
         "id": "profile-before",
         "ok": true,
         "result": {
-          "content_id": "c164d73ee7ef31855bd1698c796b934bb84eceaeb5813f30b5be7e5eaa14df11",
+          "content_id": "${PROFILE_ID:before.shape}",
           "name": "orders",
           "path": "${DIR}/before.shape",
           "summary": {

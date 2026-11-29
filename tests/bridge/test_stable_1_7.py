@@ -18,6 +18,7 @@ import vectors_lib
 from jsonschema_lite import validate
 
 import shape
+from shape.artifact.io import read_artifact
 from shape.bridge import jobs
 from shape.bridge.core import Bridge
 from shape.bridge.protocol import dumps
@@ -114,8 +115,14 @@ def _assert_reply(
 
 
 def _resolve(value: Any, directory: Path) -> Any:
-    with_job_id = json.loads(json.dumps(value).replace("${JOB_ID}", JOB_ID))
-    return vectors_lib.substitute(with_job_id, str(directory))
+    def profile_id(match: re.Match[str]) -> str:
+        # Profile statistics can produce different artifact bytes across platforms.
+        _, parts = read_artifact(directory / match[1], notice=False)
+        return _sha256(parts["profile.json"])
+
+    serialized = json.dumps(value).replace("${JOB_ID}", JOB_ID)
+    resolved = re.sub(r"\$\{PROFILE_ID:([\w.-]+)\}", profile_id, serialized)
+    return vectors_lib.substitute(json.loads(resolved), str(directory))
 
 
 def test_replay_every_frozen_stable_vector(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -167,7 +174,6 @@ def _replay(
     try:
         for case in cases:
             request = _resolve(case["request"], directory)
-            expected = _resolve(case["response"], directory)
             assert request["api_version"] == "1.7"
             assert (
                 validate(request, schemas[f"commands/{request['command']}.request.schema.json"])
@@ -190,6 +196,7 @@ def _replay(
                     worker.join(30)
                     assert not worker.is_alive()
                 actual = bridge.handle(request)
+            expected = _resolve(case["response"], directory)
             _assert_reply(actual, expected, schemas, case["name"])
     finally:
         release.set()

@@ -178,12 +178,13 @@ pin its request and result schemas and replay vectors, and update this section a
 in the promotion PR. The [1.7 baseline](bridge/schema/1.7/stable.json) pins the published schemas
 for these commands and the job schema, the stable cases in the original 1.7 vector files, and
 the [exact 1.7 replay vectors](bridge/vectors/1.7/stable.json). The replay controls temporary paths,
-job IDs and job timestamps and compares the serialized replies byte for byte.
+job IDs and job timestamps. It computes profile content IDs from the written artifact bodies,
+which can vary by platform, and compares the serialized replies byte for byte.
 
 For a compatible addition, document the revision here and update the baseline and its digest in
 the same reviewed PR. Preserve the historical 1.7 expectations and add vectors for new behavior.
 
-Stable bridge baseline SHA-256: `fae80be32c1de10ec36121abdae480539c048fd36a7b8ee8ec107197ab3fb4e2`
+Stable bridge baseline SHA-256: `dc0c599ff058db9e8fa7baca34e16ee175feccdd94ec89ccde11560d80544a70`
 
 ## Commands
 
