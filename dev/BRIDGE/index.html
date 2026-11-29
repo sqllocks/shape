@@ -3025,6 +3025,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#stable-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stable commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#commands" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7236,6 +7247,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#stable-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stable commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#commands" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8097,7 +8119,7 @@ is <code>warning_codes</code> in <a href="../bridge/schema/index.json"><code>doc
 <li><strong>Minor versions only add:</strong> a command, an optional argument, an option, a result field, an error
   code, a warning code. A client written for 1.0 keeps working on 1.7, so <strong>a client ignores result
   fields it does not know</strong>.</li>
-<li><strong>Within a major version, command names, arguments, result fields and codes stay stable.</strong>
+<li><strong>The <a href="#stable-commands">stable commands</a> keep their contracts throughout 1.x.</strong>
   Bridge 1.7 applies safe capture to all non-file plugin URLs and requires credential references
   for secret-named source options at every served version that accepts them.</li>
 <li><strong>A major version may break.</strong> A bridge serves one major version. A request for another is refused
@@ -8137,6 +8159,32 @@ The 1.0 contract is <strong>frozen</strong> in <a href="../bridge/schema/1.0/ind
 vector against the current bridge (each response equals the recorded one in every field except
 <code>api_version</code>) and checks that the current schemas keep every 1.0 command, argument (name, type,
 required-ness, enum values, default), result property, error code and warning code.</p>
+<h2 id="stable-commands">Stable commands<a class="headerlink" href="#stable-commands" title="Permanent link">&para;</a></h2>
+<p>Bridge API 1.7 establishes the stable baseline for these seven commands:</p>
+<ul>
+<li><code>profile</code></li>
+<li><code>profile_show</code></li>
+<li><code>diff</code></li>
+<li><code>check</code></li>
+<li><code>job_status</code></li>
+<li><code>job_cancel</code></li>
+<li><code>job_list</code></li>
+</ul>
+<p>Changes to these commands within 1.x are additive only. Existing command names, arguments
+(including their types and meanings), defaults, result keys and error codes stay the same.
+Every other bridge command is experimental, including <code>generate</code>, <code>list</code> and <code>describe</code>.
+The generated <a href="../bridge/schema/index.json">schema index</a> reports each command's <code>stability</code> as
+<code>stable</code> or <code>experimental</code>.</p>
+<p>Promotion starts with an Owner decision. Set the command's stability label, regenerate the index,
+pin its request and result schemas and replay vectors, and update this section and the changelog
+in the promotion PR. The <a href="../bridge/schema/1.7/stable.json">1.7 baseline</a> pins the published schemas
+for these commands and the job schema, the stable cases in the original 1.7 vector files, and
+the <a href="../bridge/vectors/1.7/stable.json">exact 1.7 replay vectors</a>. The replay controls temporary paths,
+job IDs and job timestamps. It computes profile content IDs from the written artifact bodies,
+which can vary by platform, and compares the serialized replies byte for byte.</p>
+<p>For a compatible addition, document the revision here and update the baseline and its digest in
+the same reviewed PR. Preserve the historical 1.7 expectations and add vectors for new behavior.</p>
+<p>Stable bridge baseline SHA-256: <code>dc0c599ff058db9e8fa7baca34e16ee175feccdd94ec89ccde11560d80544a70</code></p>
 <h2 id="commands">Commands<a class="headerlink" href="#commands" title="Permanent link">&para;</a></h2>
 <p>Names and argument names are those of the original 17-command bridge, so existing clients keep
 working; Shape's own commands are added.</p>
@@ -8206,7 +8254,7 @@ working; Shape's own commands are added.</p>
 </tr>
 <tr>
 <td><code>profile</code></td>
-<td>profile local files or a source plugin into a <code>.shape</code> artifact (job-capable). Safe capture is the default from 1.7 and applies to all non-file URLs at every version.</td>
+<td>profile local files or a source plugin into a <code>.shape</code> artifact (job-capable, cancellable when the request declares 1.7). Safe capture is the default from 1.7 and applies to all non-file URLs at every version.</td>
 <td><code>source</code>*, <code>output</code>, <code>name</code>, <code>dataset</code>, <code>version</code>, <code>as_of</code>, <code>fail_on_empty</code>, <code>project</code> (1.1), <code>sample_rows</code>, <code>tables</code>, <code>source_options</code> (1.2), <code>capture</code> (1.4)</td>
 </tr>
 <tr>
@@ -9132,7 +9180,10 @@ what a command can do, not what a given request does (<code>generate</code> writ
 and are not listed. A test checks that every argument that is a path is annotated.</p>
 <h2 id="jobs">Jobs<a class="headerlink" href="#jobs" title="Permanent link">&para;</a></h2>
 <p>A command that can take a while returns <strong>a job</strong> instead of a result when the request sets
-<code>"options": {"async": true}</code> (the commands marked job-capable above); <code>stream</code> always does.</p>
+<code>"options": {"async": true}</code> (the commands marked job-capable above); <code>stream</code> always does.
+For a command marked <code>job: optional</code>, validate its job-start reply's <code>result</code> against
+<code>job.schema.json</code> and the completed result, returned directly or nested in a successful
+<code>job_status</code> reply, against the command's result schema.</p>
 <p><div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"api_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"generate"</span><span class="p">,</span><span class="w"> </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"domain"</span><span class="p">:</span><span class="w"> </span><span class="s2">"retail"</span><span class="p">,</span><span class="w"> </span><span class="nt">"scale"</span><span class="p">:</span><span class="w"> </span><span class="s2">"large"</span><span class="p">},</span>
 <span class="w"> </span><span class="nt">"options"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"async"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}}</span>
 </code></pre></div>
@@ -9144,12 +9195,19 @@ and are not listed. A test checks that every argument that is a path is annotate
   <code>cancelled</code>, <code>interrupted</code>), <code>progress</code> (for a scale run <code>rows_done</code>, <code>rows_total</code>, <code>chunks</code>), the
   <code>result</code> of a success (what the synchronous command would have returned) and the <code>error</code> of a
   failure (the same object an error response carries).</li>
-<li><code>job_cancel</code> stops a job and answers <code>cancelled</code> (false when the job had already ended). Only a
-  scale run, a stream, <code>rules_mutate</code> (between mutants), <code>suite_run</code> (between scenarios) and <code>chaos</code>
-  (before its files are written) notice a cancel request; for any other running job it answers
-  <code>input.job_state</code> (<code>"cancellable": false</code> in the job says which). A cancelled stream keeps its
-  counts, and a cancelled <code>rules_mutate</code> or <code>suite_run</code> job its partial counts (a cancelled <code>chaos</code> job
-  writes nothing).</li>
+<li><code>job_cancel</code> requests a stop. Its <code>cancelled</code> flag is true when the job stops during the call.
+  A running job with <code>"cancellable": false</code> answers <code>input.job_state</code>. Scale runs, streams,
+  <code>rules_mutate</code> (between mutants), <code>suite_run</code> (between scenarios), <code>chaos</code> (before its files are
+  written), and <code>profile</code> jobs whose requests declare <code>"api_version": "1.7"</code> notice cancel requests.
+  A cancelled stream keeps its counts. Cancelled <code>rules_mutate</code> and <code>suite_run</code> jobs keep partial
+  counts. Cancelled <code>chaos</code> and <code>profile</code> jobs write no artifact. The schema index lists the
+  opt-in request version as <code>cancellable_for</code> and the job record gives the effective <code>cancellable</code>
+  flag.</li>
+<li>An exact <code>profile</code> checks for cancellation after each batch it receives from a URL source,
+  at column and table boundaries, and before publishing the artifact. An in-progress source
+  read or whole-column kernel call finishes before the next checkpoint. Source plugins that
+  manage their own reads and analysis control when they return to these checkpoints. URL batches
+  accumulate into an Arrow table because exact profiling needs whole columns in memory.</li>
 <li><code>job_list</code> lists jobs oldest first (<code>status</code> filter, <code>limit</code> the most recent N).</li>
 <li><code>scale_status</code> and <code>scale_cancel</code> are <code>job_status</code> and <code>job_cancel</code> for scale jobs.
   <code>stream_status</code> and <code>stream_stop</code> are the stream views. They take the stream's id, which is the

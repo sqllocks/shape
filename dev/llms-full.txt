@@ -1733,7 +1733,9 @@ a command, an optional argument, an option, a result field, an error
 a client ignores result
   fields it does not know
 .
-Within a major version, command names, arguments, result fields and codes stay stable.
+The
+stable commands
+keep their contracts throughout 1.x.
 Bridge 1.7 applies safe capture to all non-file plugin URLs and requires credential references
   for secret-named source options at every served version that accepts them.
 A major version may break.
@@ -1830,6 +1832,49 @@ vector against the current bridge (each response equals the recorded one in ever
 api_version
 ) and checks that the current schemas keep every 1.0 command, argument (name, type,
 required-ness, enum values, default), result property, error code and warning code.
+Stable commands
+¶
+Bridge API 1.7 establishes the stable baseline for these seven commands:
+profile
+profile_show
+diff
+check
+job_status
+job_cancel
+job_list
+Changes to these commands within 1.x are additive only. Existing command names, arguments
+(including their types and meanings), defaults, result keys and error codes stay the same.
+Every other bridge command is experimental, including
+generate
+,
+list
+and
+describe
+.
+The generated
+schema index
+reports each command's
+stability
+as
+stable
+or
+experimental
+.
+Promotion starts with an Owner decision. Set the command's stability label, regenerate the index,
+pin its request and result schemas and replay vectors, and update this section and the changelog
+in the promotion PR. The
+1.7 baseline
+pins the published schemas
+for these commands and the job schema, the stable cases in the original 1.7 vector files, and
+the
+exact 1.7 replay vectors
+. The replay controls temporary paths,
+job IDs and job timestamps. It computes profile content IDs from the written artifact bodies,
+which can vary by platform, and compares the serialized replies byte for byte.
+For a compatible addition, document the revision here and update the baseline and its digest in
+the same reviewed PR. Preserve the historical 1.7 expectations and add vectors for new behavior.
+Stable bridge baseline SHA-256:
+dc0c599ff058db9e8fa7baca34e16ee175feccdd94ec89ccde11560d80544a70
 Commands
 ¶
 Names and argument names are those of the original 17-command bridge, so existing clients keep
@@ -1970,7 +2015,7 @@ token
 profile
 profile local files or a source plugin into a
 .shape
-artifact (job-capable). Safe capture is the default from 1.7 and applies to all non-file URLs at every version.
+artifact (job-capable, cancellable when the request declares 1.7). Safe capture is the default from 1.7 and applies to all non-file URLs at every version.
 source
 *,
 output
@@ -5006,6 +5051,15 @@ instead of a result when the request sets
 (the commands marked job-capable above);
 stream
 always does.
+For a command marked
+job: optional
+, validate its job-start reply's
+result
+against
+job.schema.json
+and the completed result, returned directly or nested in a successful
+job_status
+reply, against the command's result schema.
 {
 "api_version"
 :
@@ -5100,28 +5154,47 @@ error
 of a
   failure (the same object an error response carries).
 job_cancel
-stops a job and answers
+requests a stop. Its
 cancelled
-(false when the job had already ended). Only a
-  scale run, a stream,
+flag is true when the job stops during the call.
+  A running job with
+"cancellable": false
+answers
+input.job_state
+. Scale runs, streams,
 rules_mutate
 (between mutants),
 suite_run
-(between scenarios) and
+(between scenarios),
 chaos
-(before its files are written) notice a cancel request; for any other running job it answers
-input.job_state
-(
-"cancellable": false
-in the job says which). A cancelled stream keeps its
-  counts, and a cancelled
+(before its files are
+  written), and
+profile
+jobs whose requests declare
+"api_version": "1.7"
+notice cancel requests.
+  A cancelled stream keeps its counts. Cancelled
 rules_mutate
-or
+and
 suite_run
-job its partial counts (a cancelled
+jobs keep partial
+  counts. Cancelled
 chaos
-job
-  writes nothing).
+and
+profile
+jobs write no artifact. The schema index lists the
+  opt-in request version as
+cancellable_for
+and the job record gives the effective
+cancellable
+flag.
+An exact
+profile
+checks for cancellation after each batch it receives from a URL source,
+  at column and table boundaries, and before publishing the artifact. An in-progress source
+  read or whole-column kernel call finishes before the next checkpoint. Source plugins that
+  manage their own reads and analysis control when they return to these checkpoints. URL batches
+  accumulate into an Arrow table because exact profiling needs whole columns in memory.
 job_list
 lists jobs oldest first (
 status
@@ -6975,6 +7048,7 @@ Early access 0.9.4.
 Profiling, contracts and drift are available and supported. Generation from a profile is available and is being hardened. Other surfaces are experimental unless labelled available. The 1.x promises describe future policy.
 Unreleased
 ¶
+Bridge: seven commands are now stable at API 1.7.
 Compare renamed columns with repeatable
 shape diff --rename TABLE.OLD=NEW
 or the
@@ -6983,6 +7057,12 @@ map in Python and bridge API 1.7. Mapped changes carry
 renamed_from
 and each
   rename is reported as additive.
+Bridge
+profile
+jobs that declare API 1.7 can be cancelled at URL batch, column, and table
+  boundaries. Cancelled jobs leave no partial
+.shape
+artifact.
 Bridge API 1.7 defaults file profiles to safe capture. Earlier minor requests keep their file default, and all non-file source plugin URLs always save safely. Profile source options require references for secret-named fields, with an in-memory access token supported for source authentication.
 Contract, design, and SQL sink DDL share one internal engine. Output bytes are unchanged.
 Fixed: compatibility with deltalake 1.7.0.
@@ -17855,6 +17935,9 @@ V1_DONE.md
 this repository, named in
 Enforcement
 .
+See
+Stable bridge commands
+for the JSON bridge API.
 Which commands are stable
 ¶
 A command is
@@ -56443,6 +56526,20 @@ or unset: every core). With
 1
 , pyarrow's
 process-wide thread pools hold one thread while the profile runs and get their sizes back when it returns.
+URL reads and bridge cancellation
+¶
+Exact profiling collects URL batches into an Arrow table and works on whole columns. Memory
+use grows with the table size. A bridge
+profile
+job whose request declares API version
+1.7
+can stop after a URL batch arrives, at a column or table boundary, or before the artifact
+is published. A read or whole-column kernel call in progress runs to the next checkpoint.
+A job that reaches a cancellation checkpoint leaves no
+.shape
+artifact. See
+Bridge jobs
+.
 Identifiers are not numbers
 ¶
 A CSV column of ZIP codes, NDCs, NPIs or member numbers is digits, and plain type inference reads it as an integer:

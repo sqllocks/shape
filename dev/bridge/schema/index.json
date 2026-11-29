@@ -24,6 +24,7 @@
       "request": "commands/bisect.request.schema.json",
       "result": "commands/bisect.result.schema.json",
       "since": "1.2",
+      "stability": "experimental",
       "summary": "Find the first committed version of a name that changed: a binary search over a registry's history (job-capable)."
     },
     "bisect_layers": {
@@ -44,6 +45,7 @@
       "request": "commands/bisect_layers.request.schema.json",
       "result": "commands/bisect_layers.result.schema.json",
       "since": "1.2",
+      "stability": "experimental",
       "summary": "Find the layer of a pipeline where a change first appears (job-capable)."
     },
     "chaos": {
@@ -72,6 +74,7 @@
       "request": "commands/chaos.request.schema.json",
       "result": "commands/chaos.result.schema.json",
       "since": "1.2",
+      "stability": "experimental",
       "summary": "Corrupt tables on purpose and write the ground-truth log (job-capable, cancellable before the files are written)."
     },
     "chaos_kinds": {
@@ -83,6 +86,7 @@
       "request": "commands/chaos_kinds.request.schema.json",
       "result": "commands/chaos_kinds.result.schema.json",
       "since": "1.4",
+      "stability": "experimental",
       "summary": "List every targeted corruption kind, its options and rate semantics; reads no data."
     },
     "check": {
@@ -101,6 +105,7 @@
       "request": "commands/check.request.schema.json",
       "result": "commands/check.result.schema.json",
       "since": "1.0",
+      "stability": "stable",
       "summary": "Check a profile against a contract."
     },
     "contract_validate": {
@@ -117,6 +122,7 @@
       "request": "commands/contract_validate.request.schema.json",
       "result": "commands/contract_validate.result.schema.json",
       "since": "1.1",
+      "stability": "experimental",
       "summary": "Validate a contract of the format `shape check` reads (row_count, columns, ...)."
     },
     "demo_cleanup": {
@@ -134,6 +140,7 @@
       "request": "commands/demo_cleanup.request.schema.json",
       "result": "commands/demo_cleanup.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "Remove what a demo session created."
     },
     "demo_list": {
@@ -145,6 +152,7 @@
       "request": "commands/demo_list.request.schema.json",
       "result": "commands/demo_list.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "List the demo scenarios."
     },
     "demo_run": {
@@ -171,6 +179,7 @@
       "request": "commands/demo_run.request.schema.json",
       "result": "commands/demo_run.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "Run a demo scenario."
     },
     "demo_status": {
@@ -187,6 +196,7 @@
       "request": "commands/demo_status.request.schema.json",
       "result": "commands/demo_status.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "The manifest of a demo session (and a Fabric run's live state)."
     },
     "describe": {
@@ -205,6 +215,7 @@
       "request": "commands/describe.request.schema.json",
       "result": "commands/describe.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "A domain's or schema's tables, columns, relationships, rules and scale presets."
     },
     "design": {
@@ -224,6 +235,7 @@
       "request": "commands/design.request.schema.json",
       "result": "commands/design.result.schema.json",
       "since": "1.1",
+      "stability": "experimental",
       "summary": "Design a 3NF, star or snowflake schema from a design input: lint report, tables and DDL."
     },
     "design_from_data": {
@@ -240,6 +252,7 @@
       "request": "commands/design_from_data.request.schema.json",
       "result": "commands/design_from_data.result.schema.json",
       "since": "1.1",
+      "stability": "experimental",
       "summary": "Build a design input from a data file: its types, keys and exact functional dependencies."
     },
     "diff": {
@@ -264,6 +277,7 @@
       "request": "commands/diff.request.schema.json",
       "result": "commands/diff.result.schema.json",
       "since": "1.0",
+      "stability": "stable",
       "summary": "Compare two profiles and report the drift."
     },
     "dry_run": {
@@ -282,6 +296,7 @@
       "request": "commands/dry_run.request.schema.json",
       "result": "commands/dry_run.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "Plan a run (row counts, order, problems) without generating a row."
     },
     "format_schema": {
@@ -295,6 +310,7 @@
       "request": "commands/format_schema.request.schema.json",
       "result": "commands/format_schema.result.schema.json",
       "since": "1.1",
+      "stability": "experimental",
       "summary": "List the formats Shape reads, or give the JSON Schema of one."
     },
     "generate": {
@@ -321,6 +337,7 @@
       "request": "commands/generate.request.schema.json",
       "result": "commands/generate.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "Generate every table of a domain or schema; optionally write the files."
     },
     "job_cancel": {
@@ -338,6 +355,7 @@
       "request": "commands/job_cancel.request.schema.json",
       "result": "commands/job_cancel.result.schema.json",
       "since": "1.0",
+      "stability": "stable",
       "summary": "Cancel a running job."
     },
     "job_list": {
@@ -352,6 +370,7 @@
       "request": "commands/job_list.request.schema.json",
       "result": "commands/job_list.result.schema.json",
       "since": "1.0",
+      "stability": "stable",
       "summary": "List the jobs, oldest first."
     },
     "job_status": {
@@ -368,6 +387,7 @@
       "request": "commands/job_status.request.schema.json",
       "result": "commands/job_status.result.schema.json",
       "since": "1.0",
+      "stability": "stable",
       "summary": "The state, progress and result of any job."
     },
     "list": {
@@ -379,6 +399,7 @@
       "request": "commands/list.request.schema.json",
       "result": "commands/list.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "List the installed domains."
     },
     "preview": {
@@ -399,6 +420,7 @@
       "request": "commands/preview.request.schema.json",
       "result": "commands/preview.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "Generate a small sample and return its first rows as JSON."
     },
     "profile": {
@@ -417,6 +439,7 @@
         "version": "1.0"
       },
       "cancellable": false,
+      "cancellable_for": "1.7",
       "defaults_since": {
         "capture": {
           "1.0": "full",
@@ -432,6 +455,7 @@
       "request": "commands/profile.request.schema.json",
       "result": "commands/profile.result.schema.json",
       "since": "1.0",
+      "stability": "stable",
       "summary": "Profile a file, folder, glob or Delta table into a .shape artifact."
     },
     "profile_info": {
@@ -449,6 +473,7 @@
       "request": "commands/profile_info.request.schema.json",
       "result": "commands/profile_info.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "The distribution weights and derived-count ratios a domain generates with."
     },
     "profile_show": {
@@ -464,6 +489,7 @@
       "request": "commands/profile_show.request.schema.json",
       "result": "commands/profile_show.result.schema.json",
       "since": "1.1",
+      "stability": "stable",
       "summary": "Show a stored .shape profile: its tables and summary, without profiling again."
     },
     "project_show": {
@@ -479,6 +505,7 @@
       "request": "commands/project_show.request.schema.json",
       "result": "commands/project_show.result.schema.json",
       "since": "1.1",
+      "stability": "experimental",
       "summary": "Show a project file: its sources (paths resolved against its folder) and gate modes."
     },
     "project_validate": {
@@ -495,6 +522,7 @@
       "request": "commands/project_validate.request.schema.json",
       "result": "commands/project_validate.result.schema.json",
       "since": "1.1",
+      "stability": "experimental",
       "summary": "Check the text or the file of a shape.yml and report every problem with its key path."
     },
     "proposals_contract": {
@@ -513,6 +541,7 @@
       "request": "commands/proposals_contract.request.schema.json",
       "result": "commands/proposals_contract.result.schema.json",
       "since": "1.2",
+      "stability": "experimental",
       "summary": "Write the accepted rule proposals of a decision file as a contract that `check` reads."
     },
     "proposals_decide": {
@@ -533,6 +562,7 @@
       "request": "commands/proposals_decide.request.schema.json",
       "result": "commands/proposals_decide.result.schema.json",
       "since": "1.1",
+      "stability": "experimental",
       "summary": "Record that a proposal is accepted, rejected or deferred."
     },
     "proposals_list": {
@@ -551,6 +581,7 @@
       "request": "commands/proposals_list.request.schema.json",
       "result": "commands/proposals_list.result.schema.json",
       "since": "1.1",
+      "stability": "experimental",
       "summary": "List the proposals of a decision file and the decisions on them."
     },
     "proposals_propose": {
@@ -572,6 +603,7 @@
       "request": "commands/proposals_propose.request.schema.json",
       "result": "commands/proposals_propose.result.schema.json",
       "since": "1.1",
+      "stability": "experimental",
       "summary": "Find proposals for a profile and merge them into a decision file."
     },
     "registry_diff": {
@@ -592,6 +624,7 @@
       "request": "commands/registry_diff.request.schema.json",
       "result": "commands/registry_diff.result.schema.json",
       "since": "1.2",
+      "stability": "experimental",
       "summary": "Drift between two versions of a name in a registry: two raw profiles, or two share-safe profiles (with the metrics a safe form withholds listed apart)."
     },
     "report_card": {
@@ -618,6 +651,7 @@
       "request": "commands/report_card.request.schema.json",
       "result": "commands/report_card.result.schema.json",
       "since": "1.2",
+      "stability": "experimental",
       "summary": "One report card for a synthetic dataset: fidelity, utility and privacy (job-capable)."
     },
     "report_card_read": {
@@ -633,6 +667,7 @@
       "request": "commands/report_card_read.request.schema.json",
       "result": "commands/report_card_read.result.schema.json",
       "since": "1.2",
+      "stability": "experimental",
       "summary": "Read a stored report card after checking its format and version."
     },
     "rules_apply": {
@@ -650,6 +685,7 @@
       "request": "commands/rules_apply.request.schema.json",
       "result": "commands/rules_apply.result.schema.json",
       "since": "1.5",
+      "stability": "experimental",
       "summary": "Merge accepted rule proposals into a contract, preserving existing rules."
     },
     "rules_backtest": {
@@ -672,6 +708,7 @@
       "request": "commands/rules_backtest.request.schema.json",
       "result": "commands/rules_backtest.result.schema.json",
       "since": "1.2",
+      "stability": "experimental",
       "summary": "Replay a contract over every committed version of a registry name (job-capable)."
     },
     "rules_mutate": {
@@ -693,6 +730,7 @@
       "request": "commands/rules_mutate.request.schema.json",
       "result": "commands/rules_mutate.result.schema.json",
       "since": "1.2",
+      "stability": "experimental",
       "summary": "Plant known faults in data and report which rules of a contract catch them (job-capable, cancellable between mutants)."
     },
     "safe_scan": {
@@ -709,6 +747,7 @@
       "request": "commands/safe_scan.request.schema.json",
       "result": "commands/safe_scan.result.schema.json",
       "since": "1.1",
+      "stability": "experimental",
       "summary": "Scan a share-safe profile for leaks of values, as `shape profile validate --safe` does."
     },
     "scale_cancel": {
@@ -726,6 +765,7 @@
       "request": "commands/scale_cancel.request.schema.json",
       "result": "commands/scale_cancel.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "Cancel a scale_generate job."
     },
     "scale_generate": {
@@ -753,6 +793,7 @@
       "request": "commands/scale_generate.request.schema.json",
       "result": "commands/scale_generate.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "Generate at scale (local_single, local_mp or a Fabric Spark run) into sinks."
     },
     "scale_status": {
@@ -769,6 +810,7 @@
       "request": "commands/scale_status.request.schema.json",
       "result": "commands/scale_status.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "The state of a scale_generate job (a Fabric run is asked of Fabric)."
     },
     "stream": {
@@ -796,6 +838,7 @@
       "request": "commands/stream.request.schema.json",
       "result": "commands/stream.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "Start a background stream: a chunk of generated data to the sinks, every interval."
     },
     "stream_status": {
@@ -809,6 +852,7 @@
       "request": "commands/stream_status.request.schema.json",
       "result": "commands/stream_status.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "The state of a stream."
     },
     "stream_stop": {
@@ -824,6 +868,7 @@
       "request": "commands/stream_stop.request.schema.json",
       "result": "commands/stream_stop.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "Stop a stream."
     },
     "suite_list": {
@@ -835,6 +880,7 @@
       "request": "commands/suite_list.request.schema.json",
       "result": "commands/suite_list.result.schema.json",
       "since": "1.2",
+      "stability": "experimental",
       "summary": "List the built-in suites and the scenarios of the starter library."
     },
     "suite_run": {
@@ -857,6 +903,7 @@
       "request": "commands/suite_run.request.schema.json",
       "result": "commands/suite_run.result.schema.json",
       "since": "1.2",
+      "stability": "experimental",
       "summary": "Run a suite of library scenarios and compare each outcome with its answer key (job-capable, cancellable between scenarios)."
     },
     "timelapse": {
@@ -878,6 +925,7 @@
       "request": "commands/timelapse.request.schema.json",
       "result": "commands/timelapse.result.schema.json",
       "since": "1.2",
+      "stability": "experimental",
       "summary": "One column's statistics across the committed versions of a name (job-capable)."
     },
     "validate": {
@@ -893,6 +941,7 @@
       "request": "commands/validate.request.schema.json",
       "result": "commands/validate.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "Validate a generation schema file (or a contract)."
     },
     "vault_policy": {
@@ -914,6 +963,7 @@
       "request": "commands/vault_policy.request.schema.json",
       "result": "commands/vault_policy.result.schema.json",
       "since": "1.4",
+      "stability": "experimental",
       "summary": "Read policy, or atomically change an authenticated vault column policy (1.6)."
     },
     "vault_rewrap": {
@@ -938,6 +988,7 @@
       "request": "commands/vault_rewrap.request.schema.json",
       "result": "commands/vault_rewrap.result.schema.json",
       "since": "1.4",
+      "stability": "experimental",
       "summary": "Rotate vault encryption keys and write a new profile and vault."
     },
     "vault_status": {
@@ -953,6 +1004,7 @@
       "request": "commands/vault_status.request.schema.json",
       "result": "commands/vault_status.result.schema.json",
       "since": "1.4",
+      "stability": "experimental",
       "summary": "Inspect a vault's metadata without opening its values."
     },
     "vault_verify": {
@@ -971,6 +1023,7 @@
       "request": "commands/vault_verify.request.schema.json",
       "result": "commands/vault_verify.result.schema.json",
       "since": "1.4",
+      "stability": "experimental",
       "summary": "Verify a vault's profile reference and optionally its key and signature."
     },
     "verify": {
@@ -993,6 +1046,7 @@
       "request": "commands/verify.request.schema.json",
       "result": "commands/verify.result.schema.json",
       "since": "1.0",
+      "stability": "experimental",
       "summary": "Run the validation gates over data files."
     }
   },

@@ -1,0 +1,70 @@
+{
+  "api_version": "1.7",
+  "cases": [
+    {
+      "name": "start-cancellable-profile",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "output": "${DIR}/cancelled.shape",
+          "source": "${DIR}/a.csv"
+        },
+        "command": "profile",
+        "id": "start-cancellable-profile",
+        "options": {
+          "async": true
+        }
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "profile",
+        "id": "start-cancellable-profile",
+        "ok": true,
+        "result": {
+          "cancellable": true,
+          "command": "profile",
+          "created_at": "<any>",
+          "error": null,
+          "job_id": "<any>",
+          "progress": {},
+          "result": null,
+          "status": "running",
+          "updated_at": "<any>"
+        },
+        "warnings": []
+      }
+    },
+    {
+      "name": "cancel-running-profile",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "job_id": "${JOB_ID}"
+        },
+        "command": "job_cancel",
+        "id": "cancel-running-profile"
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "job_cancel",
+        "id": "cancel-running-profile",
+        "ok": true,
+        "result": {
+          "cancellable": true,
+          "cancelled": true,
+          "command": "profile",
+          "created_at": "<any>",
+          "error": null,
+          "job_id": "${JOB_ID}",
+          "progress": {},
+          "result": null,
+          "status": "cancelled",
+          "updated_at": "<any>"
+        },
+        "warnings": []
+      }
+    }
+  ],
+  "format": "shape-bridge-vectors",
+  "version": 1
+}
