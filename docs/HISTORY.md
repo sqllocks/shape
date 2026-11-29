@@ -302,16 +302,16 @@ shape registry shapes/registry tag orders day1 "$(python -c 'import json; print(
     shape: warning: --capture full keeps real values in day.shape; do not commit or share it
     {"shape_content_id": "0cb35faaeb87e0b7baeb655c583d4222db902b30183fb72e8e185e1ebdb04bf7", "written": "day.shape"}
     shape: warning: the registry now holds real values from the data (a raw profile); keep it as private as the data
-    {"content_id": "1e4a71f9445a60ea24cf3a24fa413adf80ec1039a4c56e5b003ed719a34aa5d2"}
+    {"content_id": "c92742a75b9f77b22124701bf7b9bfda7363f306e51853b2f887684bfe4dd40b"}
     shape: warning: --capture full keeps real values in day.shape; do not commit or share it
     {"shape_content_id": "7d00f3f08859889f695af0d6c9af650933e25fd061c096776206e16b9dae3616", "written": "day.shape"}
     shape: warning: the registry now holds real values from the data (a raw profile); keep it as private as the data
-    {"content_id": "3bfd9f5f421519635ed375ce6bf7b2cc529756021d29c015d7f0934a7e71476e"}
+    {"content_id": "b3c9ebbabd3db31ec7c7fdec1904021856e8ae3ac1820eb359de59de17153261"}
     shape: warning: --capture full keeps real values in day.shape; do not commit or share it
     {"shape_content_id": "a098e95b2f043449865a8b2d84978c9d1319816d8180e64091106b3a097a700c", "written": "day.shape"}
     shape: warning: the registry now holds real values from the data (a raw profile); keep it as private as the data
-    {"content_id": "1699797296026f7d7ffd3d05f75562fc0b5835e611a559cd84131c1f0dc3cb9a"}
-    {"content_id": "1e4a71f9445a60ea24cf3a24fa413adf80ec1039a4c56e5b003ed719a34aa5d2"}
+    {"content_id": "724b3790818f005a06b47a65be99d4bc03230bfcb701b875ec2c6b09803e973b"}
+    {"content_id": "c92742a75b9f77b22124701bf7b9bfda7363f306e51853b2f887684bfe4dd40b"}
     ```
 
 <a id="local-example-1"></a>
@@ -327,8 +327,8 @@ shape bisect shapes/registry orders --good day1 --bad latest
 ??? info "Output (exit 0)"
 
     ```text {.expected}
-    first bad version: 2026-03-02  content id 3bfd9f5f4215
-    last good version: 2026-03-01  content id 1e4a71f9445a
+    first bad version: 2026-03-02  content id b3c9ebbabd3d
+    last good version: 2026-03-01  content id c92742a75b9f
     changes between them:
       amount: mean_shift 39.5772 -> 50.9789
       amount: distribution_shift {"p05": 23.8401, "p25": 34.16625, "p5... -> {"p05": 36.809, "p25": 43.53675, "p50...

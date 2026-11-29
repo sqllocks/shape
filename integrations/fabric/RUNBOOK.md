@@ -32,14 +32,14 @@ What you are building:
 
 The default gate is **`shape_gate_spark` → `shape_profile_spark`**, with the published
 `shape-env` Environment attached. Import [`environment/environment.yml`](environment/environment.yml)
-for pinned `sqllocks-shape==0.9.4` and `sqllocks-shape-fabric==0.9.4`, publish in Full mode,
+for pinned `sqllocks-shape==0.9.5` and `sqllocks-shape-fabric==0.9.5`, publish in Full mode,
 and attach it before starting a session. The distributed Spark notebook also uses this
 Environment. Neither Spark notebook installs packages inline. Follow
 [the Environment steps](environment/README.md) to verify both installed versions.
 
 The Python notebooks and their pipelines in sections 4 and 7 are the **inline `%pip`
 fallback** for workspaces using the Python experience, which cannot attach Environments.
-Use matching 0.9.4 release wheels by path in Resources > builtin; their committed install
+Use matching 0.9.5 release wheels by path in Resources > builtin; their committed install
 cells are authoritative. The older 0.9.3 wheel examples below describe the earlier demo.
 Do not mix release versions. Custom Environment libraries are also supported when the
 pinned release is unavailable from the configured public index.
