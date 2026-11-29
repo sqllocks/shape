@@ -1,0 +1,26 @@
+{
+  "api_version": "1.7",
+  "exact_vectors": "eb9490716315b4c5a31540e51c45647271b70d89a436739027117b10fe139a36",
+  "published_vectors": {
+    "capture.json": "a4425023f0a012ced748e334a9df102d0af518e95aac7ba13753d5a5905fa9a6",
+    "diff.json": "3bafacbe9c19f5c60548ea6464ebc194ec030674fd64508a59d84e75d21dd062",
+    "profile_cancel.json": "f5d52d83e0b27152755a1417f6ca4969492157ace8c60a56a3de9aa512f9c966"
+  },
+  "schemas": {
+    "commands/check.request.schema.json": "ccc5030d4e108f090e71dde338979d09b9509f58226662a95857bd71b1cec254",
+    "commands/check.result.schema.json": "4433504c979d5935c701224f26fa83c50fe4d8838df79a8b40c0a899067840ac",
+    "commands/diff.request.schema.json": "47c34940203b72d7b93cf708dba4347f2f9d503601fa7f696c8f357b3c75cd59",
+    "commands/diff.result.schema.json": "b8083e733ab49a0a4cc8ebc5fa69a591cfaa50a4875b0d92afea21e98285b0e1",
+    "commands/job_cancel.request.schema.json": "13e556d874915f45a98c32368b14b6cfe6e40b78db608d8d745c7031b6b526e6",
+    "commands/job_cancel.result.schema.json": "23ddfe339830446372ad5f48573d05f5918d08e223504f1a489b32dd61634f21",
+    "commands/job_list.request.schema.json": "b66aadbe40ad7c42d72726e49730891b5625f9308bddcc19997516904a2ce40c",
+    "commands/job_list.result.schema.json": "d5c1272517bcc2753df5869275b24c4c1850c8f499dd5dc55173a1b853cba269",
+    "commands/job_status.request.schema.json": "76101d7edd2f2690e38591c40221f6f792ac06fa50536bc278689db20d0624bb",
+    "commands/job_status.result.schema.json": "8de10909a492a5b8286548c49c702e0e2d1e309a9a0cc68a976d5d3aa2062ba1",
+    "commands/profile.request.schema.json": "78a747f0b55b96ed2f0003831142403f371fd130a59cc6cfe652a377f862abcd",
+    "commands/profile.result.schema.json": "8dc3903514ec6d5eb489f19e3f531d3fd42fd8384f400162aabe96472eb70575",
+    "commands/profile_show.request.schema.json": "4477a7adba76da2540b8248c36d8e08e4dd5d50e756965f25da41516350489a8",
+    "commands/profile_show.result.schema.json": "9a4ef90aabe4bf1fee7c48a3232f1a30477457a5e4c01a500022ed3560064c45",
+    "job.schema.json": "fed0f8adcc73c624469a098964425239b139a522dfa51dd0dd9e93fa24c17ecc"
+  }
+}

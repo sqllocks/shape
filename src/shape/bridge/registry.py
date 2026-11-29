@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from shape.bridge.annotations import annotate
-from shape.bridge.spec import Command
+from shape.bridge.spec import STABLE_COMMANDS, Command
 
 
 def _build() -> dict[str, Command]:
@@ -51,6 +53,8 @@ def _build() -> dict[str, Command]:
         for command in module.COMMANDS:
             if command.name in table:
                 raise AssertionError(f"duplicate bridge command {command.name!r}")
+            if command.name in STABLE_COMMANDS:
+                command = replace(command, stability="stable")
             table[command.name] = command
     return annotate(workflow11.extend(table))
 

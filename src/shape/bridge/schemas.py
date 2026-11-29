@@ -141,6 +141,7 @@ def all_schemas() -> dict[str, dict[str, Any]]:
         files[f"commands/{name}.result.schema.json"] = command_result(command)
         listing[name] = {
             "summary": command.summary,
+            "stability": command.stability,
             "request": f"commands/{name}.request.schema.json",
             "result": f"commands/{name}.result.schema.json",
             "job": "always" if command.always_job else ("optional" if command.job else "never"),

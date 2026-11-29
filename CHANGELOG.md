@@ -6,6 +6,8 @@ Status: available.
 
 ## Unreleased
 
+- Bridge: seven commands are now stable at API 1.7.
+
 - Compare renamed columns with repeatable `shape diff --rename TABLE.OLD=NEW` or the
   `renames` map in Python and bridge API 1.7. Mapped changes carry `renamed_from` and each
   rename is reported as additive.
