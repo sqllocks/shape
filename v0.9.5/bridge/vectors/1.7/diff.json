@@ -1,0 +1,172 @@
+{
+  "api_version": "1.7",
+  "cases": [
+    {
+      "name": "profile-before",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "capture": "full",
+          "name": "orders",
+          "output": "${DIR}/before.shape",
+          "source": "${DIR}/before.csv"
+        },
+        "command": "profile",
+        "id": "profile-before"
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "profile",
+        "id": "profile-before",
+        "ok": true,
+        "result": {
+          "content_id": "<any>",
+          "name": "orders",
+          "path": "${DIR}/before.shape",
+          "summary": "<any>",
+          "tables": {
+            "orders": {
+              "columns": 1,
+              "rows": 4
+            }
+          }
+        },
+        "warnings": [
+          {
+            "code": "profile_file_holds_values",
+            "message": "${DIR}/before.shape is the full profile: it holds real values (value counts and extremes); keep it private or share a safe profile"
+          }
+        ]
+      }
+    },
+    {
+      "name": "profile-after",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "capture": "full",
+          "name": "orders",
+          "output": "${DIR}/after.shape",
+          "source": "${DIR}/after.csv"
+        },
+        "command": "profile",
+        "id": "profile-after"
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "profile",
+        "id": "profile-after",
+        "ok": true,
+        "result": {
+          "content_id": "<any>",
+          "name": "orders",
+          "path": "${DIR}/after.shape",
+          "summary": "<any>",
+          "tables": {
+            "orders": {
+              "columns": 1,
+              "rows": 4
+            }
+          }
+        },
+        "warnings": [
+          {
+            "code": "profile_file_holds_values",
+            "message": "${DIR}/after.shape is the full profile: it holds real values (value counts and extremes); keep it private or share a safe profile"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rename",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "after": "${DIR}/after.shape",
+          "before": "${DIR}/before.shape",
+          "renames": {
+            "orders": {
+              "status": "order_status"
+            }
+          }
+        },
+        "command": "diff",
+        "id": "rename"
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "diff",
+        "id": "rename",
+        "ok": true,
+        "result": {
+          "change_count": 1,
+          "changes": [
+            {
+              "baseline": "status",
+              "class": "additive",
+              "class_reason": "the supplied rename map identifies the same column under a new name",
+              "column": "order_status",
+              "current": "order_status",
+              "kind": "column_renamed",
+              "renamed_from": "status",
+              "score": 0.0,
+              "severity": "low"
+            }
+          ],
+          "drifted": true
+        },
+        "warnings": [
+          {
+            "code": "artifact_not_verified",
+            "message": "${DIR}/before.shape is not signed: its origin is not verified (check it with --verify PUBKEY)"
+          },
+          {
+            "code": "artifact_not_verified",
+            "message": "${DIR}/after.shape is not signed: its origin is not verified (check it with --verify PUBKEY)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown-column",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "after": "${DIR}/after.shape",
+          "before": "${DIR}/before.shape",
+          "renames": {
+            "orders": {
+              "status": "missing"
+            }
+          }
+        },
+        "command": "diff",
+        "id": "unknown-column"
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "diff",
+        "error": {
+          "code": "input.invalid_value",
+          "group": "input",
+          "hint": null,
+          "message": "rename 'orders.status=missing': unknown current column 'missing'"
+        },
+        "id": "unknown-column",
+        "ok": false,
+        "warnings": [
+          {
+            "code": "artifact_not_verified",
+            "message": "${DIR}/before.shape is not signed: its origin is not verified (check it with --verify PUBKEY)"
+          },
+          {
+            "code": "artifact_not_verified",
+            "message": "${DIR}/after.shape is not signed: its origin is not verified (check it with --verify PUBKEY)"
+          }
+        ]
+      }
+    }
+  ],
+  "format": "shape-bridge-vectors",
+  "version": 1
+}
