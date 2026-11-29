@@ -2,7 +2,7 @@
 
 Status: available.
 
-Since 0.9.4, `shape plan` prints **text by default**. Scripts that parsed its former JSON
+Since 0.9.5, `shape plan` prints **text by default**. Scripts that parsed its former JSON
 output must add `--json`. The JSON keys are unchanged. Keep standard error separate:
 origin-verification notes and other diagnostics belong there.
 

@@ -275,10 +275,10 @@ shape profile validate --safe cust.safe.json                     # exit 0: no le
 
     ```text {.expected}
     shape: note: cust.shape is not signed: its origin is not verified (check it with --verify PUBKEY)
-    {"content_id": "a5b7fae1c5dbc7a1533d7d0cd2ecffc3ab0a75a161b17993b3de36ce5d61bb0d"}
+    {"content_id": "b9f3f22bc9ec786a5520af3e754cd87798516532074f8f159d9b31e5e049fda3"}
     shape: note: cust.shape is not signed: its origin is not verified (check it with --verify PUBKEY)
     {"unsafe": false, "written": "cust.safe.json"}
-    {"content_id": "a5b7fae1c5dbc7a1533d7d0cd2ecffc3ab0a75a161b17993b3de36ce5d61bb0d"}
+    {"content_id": "b9f3f22bc9ec786a5520af3e754cd87798516532074f8f159d9b31e5e049fda3"}
     CLEAN: no leaks found in cust.safe.json
     ```
 

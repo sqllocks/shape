@@ -2,9 +2,11 @@
 
 Status: available.
 
-**Early access 0.9.4.** Profiling, contracts and drift are available and supported. Generation from a profile is available and is being hardened. Other surfaces are experimental unless labelled available. The 1.x promises describe future policy.
+**Early access 0.9.5.** Profiling, contracts and drift are available and supported. Generation from a profile is available and is being hardened. Other surfaces are experimental unless labelled available. The 1.x promises describe future policy.
 
 ## Unreleased
+
+## 0.9.5
 
 - Bridge: seven commands are now stable at API 1.7.
 
@@ -47,6 +49,8 @@ Status: available.
 
 
 ## 0.9.4
+
+Not published. Its changes ship in 0.9.5.
 
 ### Added
 

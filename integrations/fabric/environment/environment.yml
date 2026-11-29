@@ -2,6 +2,6 @@
 # publish in Full mode for pipelines, and attach to the PySpark notebooks.
 dependencies:
   - pip:
-      - sqllocks-shape==0.9.4
-      - sqllocks-shape-fabric==0.9.4
+      - sqllocks-shape==0.9.5
+      - sqllocks-shape-fabric==0.9.5
       - deltalake
