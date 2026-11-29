@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from shape.bridge.protocol import API_MINOR, BridgeError
 
@@ -18,6 +18,11 @@ if TYPE_CHECKING:
     from shape.bridge.context import Context
 
 Handler = Callable[[dict[str, Any], "Context"], dict[str, Any]]
+
+#: Bridge commands promoted to stable at API 1.7.
+STABLE_COMMANDS = frozenset(
+    {"profile", "profile_show", "diff", "check", "job_status", "job_cancel", "job_list"}
+)
 
 _TYPES = ("string", "integer", "number", "boolean", "object", "array")
 
@@ -145,6 +150,7 @@ class Command:
     effects: tuple[str, ...] = ()
     #: If set, cancellation requires the request to declare this version.
     cancellable_for: str | None = None
+    stability: Literal["stable", "experimental"] = "experimental"
 
     def __post_init__(self) -> None:
         if self.since not in SINCE:

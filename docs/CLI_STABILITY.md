@@ -13,6 +13,8 @@ in [API_STABILITY.md](API_STABILITY.md) and [plugins/stability.md](plugins/stabi
 "1.0 is done" means is in [V1_DONE.md](V1_DONE.md). Every claim below is enforced by a check in
 this repository, named in [Enforcement](#enforcement).
 
+See [Stable bridge commands](BRIDGE.md#stable-commands) for the JSON bridge API.
+
 ## Which commands are stable
 
 A command is **stable** or **experimental**. Everything not listed as stable is experimental, and

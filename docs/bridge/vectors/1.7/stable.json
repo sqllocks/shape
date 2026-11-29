@@ -1,0 +1,860 @@
+{
+  "api_version": "1.7",
+  "cases": [
+    {
+      "name": "start-profile",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "output": "${DIR}/completed.shape",
+          "source": "${DIR}/a.csv"
+        },
+        "command": "profile",
+        "id": "start-profile",
+        "options": {
+          "async": true
+        }
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "profile",
+        "id": "start-profile",
+        "ok": true,
+        "result": {
+          "cancellable": true,
+          "command": "profile",
+          "created_at": "2026-11-18T00:00:00.000+00:00",
+          "error": null,
+          "job_id": "job-000000000001",
+          "progress": {},
+          "result": null,
+          "status": "running",
+          "updated_at": "2026-11-18T00:00:00.000+00:00"
+        },
+        "warnings": []
+      }
+    },
+    {
+      "name": "completed-profile",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "job_id": "${JOB_ID}"
+        },
+        "command": "job_status",
+        "id": "completed-profile"
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "job_status",
+        "id": "completed-profile",
+        "ok": true,
+        "result": {
+          "cancellable": true,
+          "command": "profile",
+          "created_at": "2026-11-18T00:00:00.000+00:00",
+          "error": null,
+          "job_id": "job-000000000001",
+          "progress": {},
+          "result": {
+            "content_id": "${PROFILE_ID:completed.shape}",
+            "name": "a",
+            "path": "${DIR}/completed.shape",
+            "summary": {
+              "columns": {
+                "amount": {
+                  "cardinality": 29,
+                  "distribution": "lognormal",
+                  "dtype": "integer",
+                  "fk_ref_table": null,
+                  "is_foreign_key": false,
+                  "is_primary_key": false,
+                  "is_unique": false,
+                  "max": 144,
+                  "mean": 100.625,
+                  "min": 65,
+                  "null_rate": 0.0,
+                  "pattern": null,
+                  "std": 19.103882676915006
+                },
+                "email": {
+                  "cardinality": 40,
+                  "distribution": null,
+                  "dtype": "string",
+                  "fk_ref_table": null,
+                  "is_foreign_key": false,
+                  "is_primary_key": false,
+                  "is_unique": true,
+                  "max": null,
+                  "mean": null,
+                  "min": null,
+                  "null_rate": 0.0,
+                  "pattern": "email",
+                  "redacted": true,
+                  "std": null
+                },
+                "id": {
+                  "cardinality": 40,
+                  "distribution": "uniform",
+                  "dtype": "integer",
+                  "fk_ref_table": null,
+                  "is_foreign_key": false,
+                  "is_primary_key": true,
+                  "is_unique": true,
+                  "max": null,
+                  "mean": 19.5,
+                  "min": null,
+                  "null_rate": 0.0,
+                  "pattern": null,
+                  "redacted": true,
+                  "std": 11.69045194450012
+                },
+                "status": {
+                  "cardinality": 3,
+                  "distribution": null,
+                  "dtype": "string",
+                  "fk_ref_table": null,
+                  "is_foreign_key": false,
+                  "is_primary_key": false,
+                  "is_unique": false,
+                  "max": "void",
+                  "mean": null,
+                  "min": "new",
+                  "null_rate": 0.0,
+                  "pattern": null,
+                  "std": null
+                }
+              },
+              "name": "a",
+              "primary_key": [
+                "id"
+              ],
+              "row_count": 40,
+              "sampling": {
+                "adequacy": "limited",
+                "adequacy_reason": "a value must be at least 7.22% of the rows to be seen with 95% probability, above 1%: rarer values may be missing",
+                "internal": [],
+                "method": "none",
+                "population_rows": 40,
+                "requested": null,
+                "sampled_rows": 40,
+                "seed": null
+              }
+            },
+            "tables": {
+              "a": {
+                "columns": 4,
+                "rows": 40
+              }
+            }
+          },
+          "status": "succeeded",
+          "updated_at": "2026-11-18T00:00:00.000+00:00"
+        },
+        "warnings": []
+      }
+    },
+    {
+      "name": "show-profile",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "path": "${DIR}/completed.shape"
+        },
+        "command": "profile_show",
+        "id": "show-profile"
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "profile_show",
+        "id": "show-profile",
+        "ok": true,
+        "result": {
+          "content_id": "${PROFILE_ID:completed.shape}",
+          "name": "a",
+          "signed": false,
+          "summary": {
+            "capture": {
+              "k": 5,
+              "mode": "safe"
+            },
+            "columns": {
+              "amount": {
+                "cardinality": 29,
+                "distribution": "lognormal",
+                "dtype": "integer",
+                "fk_ref_table": null,
+                "is_foreign_key": false,
+                "is_primary_key": false,
+                "is_unique": false,
+                "max": 144,
+                "mean": 100.625,
+                "min": 65,
+                "null_rate": 0.0,
+                "pattern": null,
+                "std": 19.103882676915006
+              },
+              "email": {
+                "cardinality": 40,
+                "distribution": null,
+                "dtype": "string",
+                "fk_ref_table": null,
+                "is_foreign_key": false,
+                "is_primary_key": false,
+                "is_unique": true,
+                "max": null,
+                "mean": null,
+                "min": null,
+                "null_rate": 0.0,
+                "pattern": "email",
+                "redacted": true,
+                "std": null
+              },
+              "id": {
+                "cardinality": 40,
+                "distribution": null,
+                "dtype": "integer",
+                "fk_ref_table": null,
+                "is_foreign_key": false,
+                "is_primary_key": true,
+                "is_unique": true,
+                "max": null,
+                "mean": 19.5,
+                "min": null,
+                "null_rate": 0.0,
+                "pattern": null,
+                "redacted": true,
+                "std": 11.69045194450012
+              },
+              "status": {
+                "cardinality": 3,
+                "distribution": null,
+                "dtype": "string",
+                "fk_ref_table": null,
+                "is_foreign_key": false,
+                "is_primary_key": false,
+                "is_unique": false,
+                "max": "void",
+                "mean": null,
+                "min": "new",
+                "null_rate": 0.0,
+                "pattern": null,
+                "std": null
+              }
+            },
+            "name": "a",
+            "primary_key": [
+              "id"
+            ],
+            "row_count": 40,
+            "sampling": {
+              "adequacy": "limited",
+              "adequacy_reason": "a value must be at least 7.22% of the rows to be seen with 95% probability, above 1%: rarer values may be missing",
+              "internal": [],
+              "method": "none",
+              "population_rows": 40,
+              "requested": null,
+              "sampled_rows": 40,
+              "seed": null
+            }
+          },
+          "tables": {
+            "a": {
+              "columns": 4,
+              "rows": 40
+            }
+          }
+        },
+        "warnings": [
+          {
+            "code": "artifact_not_verified",
+            "message": "${DIR}/completed.shape is not signed: its origin is not verified (check it with --verify PUBKEY)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "check-profile",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "contract": "${DIR}/contract.json",
+          "profile": "${DIR}/completed.shape"
+        },
+        "command": "check",
+        "id": "check-profile"
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "check",
+        "id": "check-profile",
+        "ok": true,
+        "result": {
+          "passed": true,
+          "violation_count": 0,
+          "violations": []
+        },
+        "warnings": [
+          {
+            "code": "artifact_not_verified",
+            "message": "${DIR}/completed.shape is not signed: its origin is not verified (check it with --verify PUBKEY)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "list-completed-jobs",
+      "request": {
+        "api_version": "1.7",
+        "args": {
+          "limit": 1,
+          "status": "succeeded"
+        },
+        "command": "job_list",
+        "id": "list-completed-jobs"
+      },
+      "response": {
+        "api_version": "1.7",
+        "command": "job_list",
+        "id": "list-completed-jobs",
+        "ok": true,
+        "result": {
+          "count": 1,
+          "jobs": [
+            {
+              "cancellable": true,
+              "command": "profile",
+              "created_at": "2026-11-18T00:00:00.000+00:00",
+              "error": null,
+              "job_id": "job-000000000001",
+              "progress": {},
+              "result": {
+                "content_id": "${PROFILE_ID:completed.shape}",
+                "name": "a",
+                "path": "${DIR}/completed.shape",
+                "summary": {
+                  "columns": {
+                    "amount": {
+                      "cardinality": 29,
+                      "distribution": "lognormal",
+                      "dtype": "integer",
+                      "fk_ref_table": null,
+                      "is_foreign_key": false,
+                      "is_primary_key": false,
+                      "is_unique": false,
+                      "max": 144,
+                      "mean": 100.625,
+                      "min": 65,
+                      "null_rate": 0.0,
+                      "pattern": null,
+                      "std": 19.103882676915006
+                    },
+                    "email": {
+                      "cardinality": 40,
+                      "distribution": null,
+                      "dtype": "string",
+                      "fk_ref_table": null,
+                      "is_foreign_key": false,
+                      "is_primary_key": false,
+                      "is_unique": true,
+                      "max": null,
+                      "mean": null,
+                      "min": null,
+                      "null_rate": 0.0,
+                      "pattern": "email",
+                      "redacted": true,
+                      "std": null
+                    },
+                    "id": {
+                      "cardinality": 40,
+                      "distribution": "uniform",
+                      "dtype": "integer",
+                      "fk_ref_table": null,
+                      "is_foreign_key": false,
+                      "is_primary_key": true,
+                      "is_unique": true,
+                      "max": null,
+                      "mean": 19.5,
+                      "min": null,
+                      "null_rate": 0.0,
+                      "pattern": null,
+                      "redacted": true,
+                      "std": 11.69045194450012
+                    },
+                    "status": {
+                      "cardinality": 3,
+                      "distribution": null,
+                      "dtype": "string",
+                      "fk_ref_table": null,
+                      "is_foreign_key": false,
+                      "is_primary_key": false,
+                      "is_unique": false,
+                      "max": "void",
+                      "mean": null,
+                      "min": "new",
+                      "null_rate": 0.0,
+                      "pattern": null,
+                      "std": null
+                    }
+                  },
+                  "name": "a",
+                  "primary_key": [
+                    "id"
+                  ],
+                  "row_count": 40,
+                  "sampling": {
+                    "adequacy": "limited",
+                    "adequacy_reason": "a value must be at least 7.22% of the rows to be seen with 95% probability, above 1%: rarer values may be missing",
+                    "internal": [],
+                    "method": "none",
+                    "population_rows": 40,
+                    "requested": null,
+                    "sampled_rows": 40,
+                    "seed": null
+                  }
+                },
+                "tables": {
+                  "a": {
+                    "columns": 4,
+                    "rows": 40
+                  }
+                }
+              },
+              "status": "succeeded",
+              "updated_at": "2026-11-18T00:00:00.000+00:00"
+            }
+          ]
+        },
+        "warnings": []
+      }
+    }
+  ],
+  "format": "shape-bridge-vectors",
+  "published_replies": {
+    "capture.json": {
+      "explicit-full": {
+        "api_version": "1.7",
+        "command": "profile",
+        "id": "explicit-full",
+        "ok": true,
+        "result": {
+          "content_id": "${PROFILE_ID:full.shape}",
+          "name": "a",
+          "path": "${DIR}/full.shape",
+          "summary": {
+            "columns": {
+              "amount": {
+                "cardinality": 29,
+                "distribution": "lognormal",
+                "dtype": "integer",
+                "fk_ref_table": null,
+                "is_foreign_key": false,
+                "is_primary_key": false,
+                "is_unique": false,
+                "max": 144,
+                "mean": 100.625,
+                "min": 65,
+                "null_rate": 0.0,
+                "pattern": null,
+                "std": 19.103882676915006
+              },
+              "email": {
+                "cardinality": 40,
+                "distribution": null,
+                "dtype": "string",
+                "fk_ref_table": null,
+                "is_foreign_key": false,
+                "is_primary_key": false,
+                "is_unique": true,
+                "max": null,
+                "mean": null,
+                "min": null,
+                "null_rate": 0.0,
+                "pattern": "email",
+                "redacted": true,
+                "std": null
+              },
+              "id": {
+                "cardinality": 40,
+                "distribution": "uniform",
+                "dtype": "integer",
+                "fk_ref_table": null,
+                "is_foreign_key": false,
+                "is_primary_key": true,
+                "is_unique": true,
+                "max": null,
+                "mean": 19.5,
+                "min": null,
+                "null_rate": 0.0,
+                "pattern": null,
+                "redacted": true,
+                "std": 11.69045194450012
+              },
+              "status": {
+                "cardinality": 3,
+                "distribution": null,
+                "dtype": "string",
+                "fk_ref_table": null,
+                "is_foreign_key": false,
+                "is_primary_key": false,
+                "is_unique": false,
+                "max": "void",
+                "mean": null,
+                "min": "new",
+                "null_rate": 0.0,
+                "pattern": null,
+                "std": null
+              }
+            },
+            "name": "a",
+            "primary_key": [
+              "id"
+            ],
+            "row_count": 40,
+            "sampling": {
+              "adequacy": "limited",
+              "adequacy_reason": "a value must be at least 7.22% of the rows to be seen with 95% probability, above 1%: rarer values may be missing",
+              "internal": [],
+              "method": "none",
+              "population_rows": 40,
+              "requested": null,
+              "sampled_rows": 40,
+              "seed": null
+            }
+          },
+          "tables": {
+            "a": {
+              "columns": 4,
+              "rows": 40
+            }
+          }
+        },
+        "warnings": [
+          {
+            "code": "profile_file_holds_values",
+            "message": "${DIR}/full.shape is the full profile: it holds real values (value counts and extremes); keep it private or share a safe profile"
+          }
+        ]
+      },
+      "refuse-password-literal": {
+        "api_version": "1.7",
+        "command": "profile",
+        "error": {
+          "code": "usage.invalid_argument",
+          "group": "usage",
+          "hint": null,
+          "message": "source_options key 'password' requires an env://, file:// or kv:// reference"
+        },
+        "id": "refuse-password-literal",
+        "ok": false,
+        "warnings": []
+      },
+      "safe-default": {
+        "api_version": "1.7",
+        "command": "profile",
+        "id": "safe-default",
+        "ok": true,
+        "result": {
+          "content_id": "${PROFILE_ID:safe.shape}",
+          "name": "a",
+          "path": "${DIR}/safe.shape",
+          "summary": {
+            "columns": {
+              "amount": {
+                "cardinality": 29,
+                "distribution": "lognormal",
+                "dtype": "integer",
+                "fk_ref_table": null,
+                "is_foreign_key": false,
+                "is_primary_key": false,
+                "is_unique": false,
+                "max": 144,
+                "mean": 100.625,
+                "min": 65,
+                "null_rate": 0.0,
+                "pattern": null,
+                "std": 19.103882676915006
+              },
+              "email": {
+                "cardinality": 40,
+                "distribution": null,
+                "dtype": "string",
+                "fk_ref_table": null,
+                "is_foreign_key": false,
+                "is_primary_key": false,
+                "is_unique": true,
+                "max": null,
+                "mean": null,
+                "min": null,
+                "null_rate": 0.0,
+                "pattern": "email",
+                "redacted": true,
+                "std": null
+              },
+              "id": {
+                "cardinality": 40,
+                "distribution": "uniform",
+                "dtype": "integer",
+                "fk_ref_table": null,
+                "is_foreign_key": false,
+                "is_primary_key": true,
+                "is_unique": true,
+                "max": null,
+                "mean": 19.5,
+                "min": null,
+                "null_rate": 0.0,
+                "pattern": null,
+                "redacted": true,
+                "std": 11.69045194450012
+              },
+              "status": {
+                "cardinality": 3,
+                "distribution": null,
+                "dtype": "string",
+                "fk_ref_table": null,
+                "is_foreign_key": false,
+                "is_primary_key": false,
+                "is_unique": false,
+                "max": "void",
+                "mean": null,
+                "min": "new",
+                "null_rate": 0.0,
+                "pattern": null,
+                "std": null
+              }
+            },
+            "name": "a",
+            "primary_key": [
+              "id"
+            ],
+            "row_count": 40,
+            "sampling": {
+              "adequacy": "limited",
+              "adequacy_reason": "a value must be at least 7.22% of the rows to be seen with 95% probability, above 1%: rarer values may be missing",
+              "internal": [],
+              "method": "none",
+              "population_rows": 40,
+              "requested": null,
+              "sampled_rows": 40,
+              "seed": null
+            }
+          },
+          "tables": {
+            "a": {
+              "columns": 4,
+              "rows": 40
+            }
+          }
+        },
+        "warnings": []
+      }
+    },
+    "diff.json": {
+      "profile-after": {
+        "api_version": "1.7",
+        "command": "profile",
+        "id": "profile-after",
+        "ok": true,
+        "result": {
+          "content_id": "${PROFILE_ID:after.shape}",
+          "name": "orders",
+          "path": "${DIR}/after.shape",
+          "summary": {
+            "columns": {
+              "order_status": {
+                "cardinality": 2,
+                "distribution": null,
+                "dtype": "string",
+                "fk_ref_table": null,
+                "is_foreign_key": false,
+                "is_primary_key": false,
+                "is_unique": false,
+                "max": "open",
+                "mean": null,
+                "min": "closed",
+                "null_rate": 0.0,
+                "pattern": null,
+                "std": null
+              }
+            },
+            "name": "orders",
+            "primary_key": [],
+            "row_count": 4,
+            "sampling": {
+              "adequacy": "insufficient",
+              "adequacy_reason": "4 rows profiled, fewer than 30 (the drift engine's minimum): rates, enums and fits are not stable",
+              "internal": [],
+              "method": "none",
+              "population_rows": 4,
+              "requested": null,
+              "sampled_rows": 4,
+              "seed": null
+            }
+          },
+          "tables": {
+            "orders": {
+              "columns": 1,
+              "rows": 4
+            }
+          }
+        },
+        "warnings": [
+          {
+            "code": "profile_file_holds_values",
+            "message": "${DIR}/after.shape is the full profile: it holds real values (value counts and extremes); keep it private or share a safe profile"
+          }
+        ]
+      },
+      "profile-before": {
+        "api_version": "1.7",
+        "command": "profile",
+        "id": "profile-before",
+        "ok": true,
+        "result": {
+          "content_id": "${PROFILE_ID:before.shape}",
+          "name": "orders",
+          "path": "${DIR}/before.shape",
+          "summary": {
+            "columns": {
+              "status": {
+                "cardinality": 2,
+                "distribution": null,
+                "dtype": "string",
+                "fk_ref_table": null,
+                "is_foreign_key": false,
+                "is_primary_key": false,
+                "is_unique": false,
+                "max": "open",
+                "mean": null,
+                "min": "closed",
+                "null_rate": 0.0,
+                "pattern": null,
+                "std": null
+              }
+            },
+            "name": "orders",
+            "primary_key": [],
+            "row_count": 4,
+            "sampling": {
+              "adequacy": "insufficient",
+              "adequacy_reason": "4 rows profiled, fewer than 30 (the drift engine's minimum): rates, enums and fits are not stable",
+              "internal": [],
+              "method": "none",
+              "population_rows": 4,
+              "requested": null,
+              "sampled_rows": 4,
+              "seed": null
+            }
+          },
+          "tables": {
+            "orders": {
+              "columns": 1,
+              "rows": 4
+            }
+          }
+        },
+        "warnings": [
+          {
+            "code": "profile_file_holds_values",
+            "message": "${DIR}/before.shape is the full profile: it holds real values (value counts and extremes); keep it private or share a safe profile"
+          }
+        ]
+      },
+      "rename": {
+        "api_version": "1.7",
+        "command": "diff",
+        "id": "rename",
+        "ok": true,
+        "result": {
+          "change_count": 1,
+          "changes": [
+            {
+              "baseline": "status",
+              "class": "additive",
+              "class_reason": "the supplied rename map identifies the same column under a new name",
+              "column": "order_status",
+              "current": "order_status",
+              "kind": "column_renamed",
+              "renamed_from": "status",
+              "score": 0.0,
+              "severity": "low"
+            }
+          ],
+          "drifted": true
+        },
+        "warnings": [
+          {
+            "code": "artifact_not_verified",
+            "message": "${DIR}/before.shape is not signed: its origin is not verified (check it with --verify PUBKEY)"
+          },
+          {
+            "code": "artifact_not_verified",
+            "message": "${DIR}/after.shape is not signed: its origin is not verified (check it with --verify PUBKEY)"
+          }
+        ]
+      },
+      "unknown-column": {
+        "api_version": "1.7",
+        "command": "diff",
+        "error": {
+          "code": "input.invalid_value",
+          "group": "input",
+          "hint": null,
+          "message": "rename 'orders.status=missing': unknown current column 'missing'"
+        },
+        "id": "unknown-column",
+        "ok": false,
+        "warnings": [
+          {
+            "code": "artifact_not_verified",
+            "message": "${DIR}/before.shape is not signed: its origin is not verified (check it with --verify PUBKEY)"
+          },
+          {
+            "code": "artifact_not_verified",
+            "message": "${DIR}/after.shape is not signed: its origin is not verified (check it with --verify PUBKEY)"
+          }
+        ]
+      }
+    },
+    "profile_cancel.json": {
+      "cancel-running-profile": {
+        "api_version": "1.7",
+        "command": "job_cancel",
+        "id": "cancel-running-profile",
+        "ok": true,
+        "result": {
+          "cancellable": true,
+          "cancelled": true,
+          "command": "profile",
+          "created_at": "2026-11-18T00:00:00.000+00:00",
+          "error": null,
+          "job_id": "job-000000000001",
+          "progress": {},
+          "result": null,
+          "status": "cancelled",
+          "updated_at": "2026-11-18T00:00:00.000+00:00"
+        },
+        "warnings": []
+      },
+      "start-cancellable-profile": {
+        "api_version": "1.7",
+        "command": "profile",
+        "id": "start-cancellable-profile",
+        "ok": true,
+        "result": {
+          "cancellable": true,
+          "command": "profile",
+          "created_at": "2026-11-18T00:00:00.000+00:00",
+          "error": null,
+          "job_id": "job-000000000001",
+          "progress": {},
+          "result": null,
+          "status": "running",
+          "updated_at": "2026-11-18T00:00:00.000+00:00"
+        },
+        "warnings": []
+      }
+    }
+  },
+  "version": 1
+}

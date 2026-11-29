@@ -113,7 +113,7 @@ The full list, with a sentence for each, is `error_codes` in
 - **Minor versions only add:** a command, an optional argument, an option, a result field, an error
   code, a warning code. A client written for 1.0 keeps working on 1.7, so **a client ignores result
   fields it does not know**.
-- **Within a major version, command names, arguments, result fields and codes stay stable.**
+- **The [stable commands](#stable-commands) keep their contracts throughout 1.x.**
   Bridge 1.7 applies safe capture to all non-file plugin URLs and requires credential references
   for secret-named source options at every served version that accepts them.
 - **A major version may break.** A bridge serves one major version. A request for another is refused
@@ -154,6 +154,37 @@ The 1.0 contract is **frozen** in [`docs/bridge/schema/1.0/`](bridge/schema/1.0/
 vector against the current bridge (each response equals the recorded one in every field except
 `api_version`) and checks that the current schemas keep every 1.0 command, argument (name, type,
 required-ness, enum values, default), result property, error code and warning code.
+
+## Stable commands
+
+Bridge API 1.7 establishes the stable baseline for these seven commands:
+
+- `profile`
+- `profile_show`
+- `diff`
+- `check`
+- `job_status`
+- `job_cancel`
+- `job_list`
+
+Changes to these commands within 1.x are additive only. Existing command names, arguments
+(including their types and meanings), defaults, result keys and error codes stay the same.
+Every other bridge command is experimental, including `generate`, `list` and `describe`.
+The generated [schema index](bridge/schema/index.json) reports each command's `stability` as
+`stable` or `experimental`.
+
+Promotion starts with an Owner decision. Set the command's stability label, regenerate the index,
+pin its request and result schemas and replay vectors, and update this section and the changelog
+in the promotion PR. The [1.7 baseline](bridge/schema/1.7/stable.json) pins the published schemas
+for these commands and the job schema, the stable cases in the original 1.7 vector files, and
+the [exact 1.7 replay vectors](bridge/vectors/1.7/stable.json). The replay controls temporary paths,
+job IDs and job timestamps. It computes profile content IDs from the written artifact bodies,
+which can vary by platform, and compares the serialized replies byte for byte.
+
+For a compatible addition, document the revision here and update the baseline and its digest in
+the same reviewed PR. Preserve the historical 1.7 expectations and add vectors for new behavior.
+
+Stable bridge baseline SHA-256: `dc0c599ff058db9e8fa7baca34e16ee175feccdd94ec89ccde11560d80544a70`
 
 ## Commands
 
@@ -1259,6 +1290,9 @@ and are not listed. A test checks that every argument that is a path is annotate
 
 A command that can take a while returns **a job** instead of a result when the request sets
 `"options": {"async": true}` (the commands marked job-capable above); `stream` always does.
+For a command marked `job: optional`, validate its job-start reply's `result` against
+`job.schema.json` and the completed result, returned directly or nested in a successful
+`job_status` reply, against the command's result schema.
 
 ```json
 {"api_version": "1.0", "command": "generate", "args": {"domain": "retail", "scale": "large"},
