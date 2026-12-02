@@ -2,12 +2,40 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/sqllocks/shape/blob/main/LICENSE)
 
-**Shape by SQLLocks** — Shape as Code: a portable, executable description of how
+**Shape by SQLLocks** defines Shape as Code: a portable, executable description of how
 data behaves, not merely its schema.
 
 > **Early access 0.9.5.** Profiling, contracts and drift are available and supported. Generation from a profile is available and is being hardened. Other surfaces are experimental unless labelled available.
 >
-> This release ships seeded domain generation, generation from profiles, and core and plugin sinks. Core sinks cover CSV, TSV, JSONL, Parquet, Arrow IPC, Excel, SQL scripts, Delta, Iceberg, Azure storage and Fabric Open Mirroring. Database and warehouse plugins cover PostgreSQL, MySQL, DuckDB, Oracle, BigQuery, Snowflake, Databricks, SQL Server, Fabric Warehouse and Synapse. Plugins also provide dbt seeds, healthcare outputs and streaming emitters. See the [sink guide](docs/SINKS.md) for destinations and installation requirements.
+> This release ships seeded domain generation, generation from profiles, and the sources and sinks below.
+
+## Sources and sinks
+
+Some adapters require an optional extra or a first-party plugin.
+
+- **File and table sources:** CSV, TSV, Parquet, JSON, JSONL, XML, Arrow IPC and Delta tables.
+  Experimental sources include Apache Iceberg, OneLake and ADLS Gen2 files (`abfss://`),
+  and X12 and HL7 v2. Read [File sources](docs/SOURCES.md) and [Built-in plugins](docs/plugins/builtins.md).
+- **Database and Fabric sources (experimental):** PostgreSQL, MySQL, Oracle, Snowflake,
+  Databricks SQL warehouses, BigQuery, SQL Server, DuckDB, OneLake Lakehouses (`onelake://`),
+  Fabric Eventhouse and Fabric semantic models. Live read validation is pending for Snowflake,
+  Databricks and BigQuery. See [New sources](docs/NEW_SOURCES.md) and
+  [Known limitations](docs/KNOWN_LIMITATIONS.md).
+- **Stream sources (experimental):** Apache Kafka and Azure Event Hubs. See [Streaming](docs/plugins/streaming.md).
+- **File and table sinks (experimental):** CSV, TSV, Parquet, JSONL, Arrow IPC, Excel workbooks,
+  SQL scripts, Delta tables, Apache Iceberg, OneLake and ADLS Gen2 files (`abfss://`), and
+  Fabric Open Mirroring landing zones. See [Sinks](docs/SINKS.md).
+- **Database sinks:** PostgreSQL, MySQL, DuckDB, Snowflake, Databricks and Oracle.
+  Experimental sinks include BigQuery, SQL Server (also Azure SQL and Fabric SQL Database),
+  Fabric Warehouse and Azure Synapse dedicated SQL pools. See [Database adapters](docs/databases/index.md)
+  and [Fabric writers](docs/plugins/fabric-writers.md).
+- **Other plugin sinks (experimental):** dbt seeds, X12 (837P, 837I, 835, 834 and 277CA),
+  FHIR (NDJSON and bundles), OMOP and NCPDP. See [dbt](docs/DBT.md) and
+  [Healthcare standards](docs/plugins/healthcare-standards.md).
+- **Scale sinks (experimental):** in-memory Arrow tables, Parquet partitions, Fabric Lakehouse
+  files, Fabric Warehouse, Fabric SQL Database and Fabric Eventhouse (KQL). See [Scale](docs/SCALE.md).
+- **Event emitters (experimental):** console, JSONL file or directory, Apache Kafka, Azure Event Hubs,
+  Fabric Eventstream, Fabric Eventhouse and FHIR. See [Emitting events](docs/EMIT.md).
 
 Install with `pip install "sqllocks-shape[domains]"`. Python imports use `import shape`, the
 command is `shape`, and artifacts use the `.shape` extension.
