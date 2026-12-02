@@ -307,6 +307,7 @@ source_modules = [
     "shape.api",
     "shape.artifact",
     "shape.bridge",
+    "shape.capabilities",
     "shape.capture",
     "shape.chaos",
     "shape.compat",
