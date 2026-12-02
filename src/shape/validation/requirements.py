@@ -424,6 +424,29 @@ def _sh2_018() -> None:
     assert require_no_downgrade("PUBLIC", "SENSITIVE")  # type: ignore[no-untyped-call]
 
 
+@requirement("SH2-034")
+def _sh2_034() -> None:
+    from shape import engine_capabilities
+    from shape.plugins.host import PluginHost
+    from shape.plugins.registry import register_builtins
+
+    class MetadataOnlyHost(PluginHost):
+        def get(self, group: str, name: str) -> Any:
+            raise AssertionError(f"discovery loaded {group}/{name}")
+
+    host = MetadataOnlyHost(entry_points=lambda: ())
+    register_builtins(host)
+    (adapter,) = engine_capabilities(
+        platform="parquet", operation="schema_artifact", adapter="parquet", host=host
+    )
+    assert adapter.group == "shape.sinks"
+    assert adapter.registration == "builtin_fallback"
+    assert any(
+        op.name == "schema_artifact" and op.evidence_kind == "physical_schema"
+        for op in adapter.operations
+    )
+
+
 # ------------------------------------------------------------- contracts and compatibility
 
 

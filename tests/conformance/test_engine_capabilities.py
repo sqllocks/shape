@@ -20,7 +20,7 @@ def test_discovery_uses_installed_metadata_without_loading_plugins(monkeypatch):
     for group in ("shape.sources", "shape.sinks"):
         names = {adapter.name for adapter in inventory if adapter.group == group}
         assert {entry.name for entry in installed.select(group=group)} <= names
-    csv, = shape.engine_capabilities(platform="csv", operation="read_table", adapter="csv")
+    (csv,) = shape.engine_capabilities(platform="csv", operation="read_table", adapter="csv")
     assert csv.schemes == ("file",)
     assert csv.registration == "entry_point"
     assert csv.availability == "dependencies_present"
@@ -29,10 +29,10 @@ def test_discovery_uses_installed_metadata_without_loading_plugins(monkeypatch):
 def test_source_tree_fallback_and_operation_selection():
     host = PluginHost(entry_points=lambda: [])
     register_builtins(host)
-    csv, = shape.engine_capabilities(
+    (csv,) = shape.engine_capabilities(
         platform="csv", operation="schema_artifact", adapter="csv", host=host
     )
-    parquet, = shape.engine_capabilities(
+    (parquet,) = shape.engine_capabilities(
         platform="parquet", operation="schema_artifact", adapter="parquet", host=host
     )
     assert csv.registration == parquet.registration == "builtin_fallback"
@@ -43,7 +43,9 @@ def test_source_tree_fallback_and_operation_selection():
         "physical_schema"
     ]
     assert not shape.engine_capabilities(platform="csv", operation="apply_schema", host=host)
-    assert not shape.engine_capabilities(platform="azure-sql-database", host=host)
+    assert not shape.engine_capabilities(
+        platform="azure-sql-database", operation="write_rows", host=host
+    )
 
 
 def test_csv_headers_quoted_values_type_override_and_profile(tmp_path):
@@ -107,3 +109,74 @@ def test_parquet_typed_empty_and_nested_round_trip(tmp_path):
     profile = shape.profile(path)
     assert profile.tables[profile.name]["row_count"] == 3
     assert set(profile.tables[profile.name]["columns"]) == set(schema.names)
+
+
+def test_registered_schemes_match_owning_adapters():
+    host = PluginHost()
+    register_builtins(host)
+    adapters = shape.engine_capabilities(host=host)
+    checked = set()
+    for cap in adapters:
+        key = (cap.group, cap.name)
+        if cap.group is None or cap.platform is None or key in checked:
+            continue
+        checked.add(key)
+        plugin = host.get(cap.group, cap.name)
+        assert set(cap.schemes) == set(plugin.schemes), key
+        for operation in cap.operations:
+            owner, _, method = operation.entry_point.partition(".")
+            if owner in {"Source", "Sink"}:
+                assert callable(getattr(plugin, method)), (key, operation.name)
+
+
+def test_missing_optional_dependency_and_unknown_adapter(monkeypatch):
+    installed = metadata.distribution
+
+    def without_delta(name):
+        if name == "deltalake":
+            raise metadata.PackageNotFoundError(name)
+        return installed(name)
+
+    monkeypatch.setattr(metadata, "distribution", without_delta)
+    host = PluginHost(
+        entry_points=lambda: [
+            metadata.EntryPoint("other", "never_import_this:Adapter", "shape.sources"),
+        ]
+    )
+    register_builtins(host)
+    (unknown,) = shape.engine_capabilities(adapter="other", host=host)
+    assert unknown.availability == "unverified"
+    assert unknown.operations == ()
+    (delta,) = shape.engine_capabilities(
+        platform="delta", operation="write_rows", adapter="delta", host=host
+    )
+    assert delta.availability == "missing_dependencies"
+    assert delta.missing_dependencies == ("deltalake",)
+    (write,) = (op for op in delta.operations if op.name == "write_rows")
+    assert write.missing_dependencies == delta.missing_dependencies
+
+
+def test_registered_fabric_warehouse_keeps_sql_reads_and_dedicated_writes():
+    host = PluginHost()
+    register_builtins(host)
+    if (
+        host.record("shape.sources", "mssql") is None
+        or host.record("shape.sinks", "warehouse") is None
+    ):
+        return
+    (reader,) = shape.engine_capabilities(
+        platform="fabric-warehouse", operation="read_catalog", host=host
+    )
+    (writer,) = shape.engine_capabilities(
+        platform="fabric-warehouse", operation="write_rows", host=host
+    )
+    assert reader.name == "mssql"
+    assert writer.name == "warehouse"
+    (read,) = (op for op in reader.operations if op.name == "read_catalog")
+    (write,) = (op for op in writer.operations if op.name == "write_rows")
+    (ddl,) = (op for op in writer.operations if op.name == "schema_artifact")
+    assert read.evidence_kind == "declared_metadata"
+    assert "staging storage credential" in write.auth_inputs
+    assert "ODBC SQL login" not in read.auth_inputs
+    assert "ODBC SQL login" not in write.auth_inputs
+    assert not ddl.auth_inputs and not ddl.missing_dependencies

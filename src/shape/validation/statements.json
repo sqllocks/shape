@@ -19,6 +19,7 @@
  "SH2-016": "A writer MUST give the same content identity to the same model.",
  "SH2-017": "A reader MUST reject an unknown mandatory capability.",
  "SH2-018": "A classification MUST NOT be downgraded implicitly.",
+ "SH2-034": "Engine capability discovery MUST identify a selected platform, operation and registered adapter from local metadata without loading the adapter or contacting its target.",
  "SH2-019": "A `unique` check MUST use the exact distinct count when the evidence is exact.",
  "SH2-020": "A `unique` check MUST NOT fail a column whose estimate, widened by its error bound, reaches the number of non-null rows.",
  "SH2-021": "The null rate of a table with zero rows MUST be 0.",

@@ -117,6 +117,8 @@ cloud type mappings. WP8 depends on WP5 and the backing-store path from WP4 or W
 
 ### WP1. Define engine capabilities and baseline file workflows
 
+Lane: [E1](lane_status/E1.md) (`lane/E1`).
+
 - **Scope.** Inventory named and URI-routed adapters from installed entry points and core
   fallbacks. Specify how a caller discovers table reads, dataset catalogs, profiles, row writes,
   schema artifacts and live schema application. Include evidence kind, optional dependency

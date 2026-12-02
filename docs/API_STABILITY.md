@@ -19,6 +19,15 @@ Plugin API v1 has its own promise, with the per-group rules and the deprecation 
 
 The generation spec format (its JSON Schema, the stability promise within 1.x and the edit API) is described in `docs/GENERATION_SPEC.md`.
 
+## Experimental Python discovery
+
+| Module | Exported names |
+|---|---|
+| `shape` | `engine_capabilities` |
+| `shape.capabilities` | `EngineCapability`, `OperationCapability`, `engine_capabilities` |
+
+See the [engine capability guide](API.md#engine-capabilities) for the discovery contract.
+
 ## Stable Python modules
 
 These modules are Stable interfaces: they follow the compatibility rules above through the

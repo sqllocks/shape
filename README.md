@@ -7,7 +7,7 @@ data behaves, not merely its schema.
 
 > **Early access 0.9.5.** Profiling, contracts and drift are available and supported. Generation from a profile is available and is being hardened. Other surfaces are experimental unless labelled available.
 >
-> This release ships seeded domain generation, generation from profiles, file sinks for CSV, Parquet and JSONL, and plugins for dbt, databases, Fabric and streaming. Database sinks write to PostgreSQL, MySQL, DuckDB, Snowflake and Databricks.
+> This release ships seeded domain generation, generation from profiles, and core and plugin sinks. Core sinks cover CSV, TSV, JSONL, Parquet, Arrow IPC, Excel, SQL scripts, Delta, Iceberg, Azure storage and Fabric Open Mirroring. Database and warehouse plugins cover PostgreSQL, MySQL, DuckDB, Oracle, BigQuery, Snowflake, Databricks, SQL Server, Fabric Warehouse and Synapse. Plugins also provide dbt seeds, healthcare outputs and streaming emitters. See the [sink guide](docs/SINKS.md) for destinations and installation requirements.
 
 Install with `pip install "sqllocks-shape[domains]"`. Python imports use `import shape`, the
 command is `shape`, and artifacts use the `.shape` extension.
