@@ -24,7 +24,7 @@ The generation spec format (its JSON Schema, the stability promise within 1.x an
 | Module | Exported names |
 |---|---|
 | `shape` | `engine_capabilities` |
-| `shape.capabilities` | `EngineCapability`, `OperationCapability`, `engine_capabilities` |
+| `shape.capabilities` | `DependencyOption`, `EngineCapability`, `OperationCapability`, `engine_capabilities` |
 
 See the [engine capability guide](API.md#engine-capabilities) for the discovery contract.
 

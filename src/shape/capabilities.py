@@ -17,7 +17,18 @@ _Operation = Literal[
     "schema_artifact",
     "apply_schema",
 ]
-_Availability = Literal["dependencies_present", "missing_dependencies", "unverified", "blocked"]
+_Availability = Literal[
+    "dependencies_present", "missing_dependencies", "conditional", "unverified", "blocked"
+]
+
+
+@dataclass(frozen=True, slots=True)
+class DependencyOption:
+    """A supported input route and its default Python package requirements."""
+
+    name: str
+    dependencies: tuple[str, ...]
+    missing_dependencies: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +43,7 @@ class OperationCapability:
     notes: str = ""
     dependencies: tuple[str, ...] = ()
     missing_dependencies: tuple[str, ...] = ()
+    dependency_options: tuple[DependencyOption, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +66,7 @@ class EngineCapability:
     dependencies: tuple[str, ...]
     missing_dependencies: tuple[str, ...]
     availability: _Availability
+    dependency_options: tuple[DependencyOption, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +75,7 @@ class _Adapter:
     schemes: tuple[str, ...]
     operations: tuple[OperationCapability, ...]
     dependencies: tuple[str, ...] = ()
+    dependency_options: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
 
 _FILE = ("file",)
@@ -87,6 +101,7 @@ def _source(
     evidence: str = "physical_schema",
     auth: tuple[str, ...] = (),
     dependencies: tuple[str, ...] = (),
+    dependency_options: tuple[tuple[str, tuple[str, ...]], ...] = (),
     profile: str = "shape.profile",
     catalog: str = "",
     catalog_notes: str = "",
@@ -113,7 +128,7 @@ def _source(
                 catalog_notes,
             ),
         )
-    return _Adapter(platforms, schemes, operations, dependencies)
+    return _Adapter(platforms, schemes, operations, dependencies, dependency_options)
 
 
 def _sink(
@@ -122,6 +137,8 @@ def _sink(
     *,
     auth: tuple[str, ...] = (),
     dependencies: tuple[str, ...] = (),
+    dependency_options: tuple[tuple[str, tuple[str, ...]], ...] = (),
+    write_dependencies: tuple[str, ...] = (),
     artifact: str = "",
     notes: str = "",
     ddl: bool = False,
@@ -132,7 +149,14 @@ def _sink(
 ) -> _Adapter:
     access = permission or (_FILE_WRITE if schemes == _FILE else _WRITE)
     operations: tuple[OperationCapability, ...] = (
-        OperationCapability("write_rows", "rows", "Sink.write", auth, access),
+        OperationCapability(
+            "write_rows",
+            "rows",
+            "Sink.write",
+            auth,
+            access,
+            dependencies=write_dependencies,
+        ),
     )
     if artifact:
         operations += (
@@ -167,7 +191,7 @@ def _sink(
                 "Pass an empty batch iterable and an explicit schema with a creating write mode.",
             ),
         )
-    return _Adapter(platforms, schemes, operations, dependencies)
+    return _Adapter(platforms, schemes, operations, dependencies, dependency_options)
 
 
 def _database(
@@ -271,7 +295,8 @@ _SOURCES = {
             ("onelake",),
             auth=_STORAGE,
             evidence="format_dependent_schema",
-            notes="Choose Tables or Files and check the Delta or ABFSS backing adapter.",
+            dependency_options=(("Tables", ("deltalake",)), ("Files", ("adlfs",))),
+            notes="Select a Tables table or a Files input.",
         ),
         "eventhouse": _source(
             ("eventhouse",),
@@ -333,6 +358,7 @@ _SINKS = {
             ("file", "abfss", "abfs"),
             auth=_STORAGE,
             permission="Write the mirror landing files.",
+            dependency_options=(("local", ()), ("abfss", ("adlfs",))),
         ),
         "iceberg": _sink(
             ("iceberg",),
@@ -362,6 +388,7 @@ _SINKS = {
             ddl_dependencies=_FABRIC_DDL_DEPENDENCIES,
             apply=True,
             permission=_COPY,
+            write_dependencies=("adlfs",),
         ),
         "synapse": _sink(
             ("azure-synapse",),
@@ -371,6 +398,7 @@ _SINKS = {
             ddl=True,
             ddl_dependencies=_FABRIC_DDL_DEPENDENCIES,
             permission=_COPY,
+            write_dependencies=("adlfs",),
         ),
     },
     "sqllocks-shape-databases": {
@@ -536,14 +564,26 @@ def engine_capabilities(
             platforms = (platform,)
         dependencies = () if spec is None else spec.dependencies
         missing = tuple(dep for dep in dependencies if not installed(dep))
+        options = (
+            ()
+            if spec is None
+            else tuple(
+                DependencyOption(
+                    name, required, tuple(dep for dep in required if not installed(dep))
+                )
+                for name, required in spec.dependency_options
+            )
+        )
         resolved_operations = []
         for op in operations:
-            required = op.dependencies if op.entry_point == "Sink.ddl" else dependencies
+            offline_ddl = op.entry_point == "Sink.ddl"
+            required = op.dependencies if offline_ddl else (*dependencies, *op.dependencies)
             resolved_operations.append(
                 replace(
                     op,
                     dependencies=required,
                     missing_dependencies=tuple(dep for dep in required if not installed(dep)),
+                    dependency_options=() if offline_ddl else options,
                 )
             )
         operations = tuple(resolved_operations)
@@ -552,8 +592,10 @@ def engine_capabilities(
             availability = "blocked"
         elif spec is None or status == "error":
             availability = "unverified"
-        elif missing:
+        elif missing or (options and all(opt.missing_dependencies for opt in options)):
             availability = "missing_dependencies"
+        elif any(opt.missing_dependencies for opt in options):
+            availability = "conditional"
         else:
             availability = "dependencies_present"
         for selected in platforms:
@@ -585,6 +627,7 @@ def engine_capabilities(
                     dependencies,
                     missing,
                     availability,
+                    options,
                 )
             )
 
@@ -618,4 +661,4 @@ def engine_capabilities(
     return tuple(results)
 
 
-__all__ = ["EngineCapability", "OperationCapability", "engine_capabilities"]
+__all__ = ["DependencyOption", "EngineCapability", "OperationCapability", "engine_capabilities"]

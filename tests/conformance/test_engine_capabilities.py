@@ -194,7 +194,7 @@ def test_fabric_sql_ddl_needs_sql_plugin_but_no_odbc_driver(monkeypatch):
     installed = metadata.distribution
 
     def without_sql(name):
-        if name in {"sqllocks-shape-sqlserver", "pyodbc"}:
+        if name in {"sqllocks-shape-sqlserver", "pyodbc", "adlfs"}:
             raise metadata.PackageNotFoundError(name)
         return installed(name)
 
@@ -210,4 +210,48 @@ def test_fabric_sql_ddl_needs_sql_plugin_but_no_odbc_driver(monkeypatch):
         (ddl,) = (op for op in adapter.operations if op.name == "schema_artifact")
         (write,) = (op for op in adapter.operations if op.name == "write_rows")
         assert ddl.missing_dependencies == ("sqllocks-shape-sqlserver",)
-        assert write.missing_dependencies == ("sqllocks-shape-sqlserver", "pyodbc")
+        required = ("sqllocks-shape-sqlserver", "pyodbc")
+        if name in {"warehouse", "synapse"}:
+            required += ("adlfs",)
+        assert write.missing_dependencies == required
+
+
+def test_onelake_reports_availability_for_each_backing_route(monkeypatch):
+    host = PluginHost()
+    if host.record("shape.sources", "onelake") is None:
+        return
+
+    installed = metadata.distribution
+    absent = {"deltalake", "adlfs"}
+
+    def with_selected_backing(name):
+        if name in absent:
+            raise metadata.PackageNotFoundError(name)
+        if name in {"deltalake", "adlfs"}:
+            return object()
+        return installed(name)
+
+    monkeypatch.setattr(metadata, "distribution", with_selected_backing)
+
+    def discover():
+        (adapter,) = shape.engine_capabilities(
+            platform="fabric-lakehouse", operation="read_table", adapter="onelake", host=host
+        )
+        return adapter
+
+    unavailable = discover()
+    assert unavailable.availability == "missing_dependencies"
+    assert {o.name: o.missing_dependencies for o in unavailable.dependency_options} == {
+        "Tables": ("deltalake",),
+        "Files": ("adlfs",),
+    }
+    absent.remove("deltalake")
+    partial = discover()
+    assert partial.availability == "conditional"
+    assert {o.name: o.missing_dependencies for o in partial.dependency_options} == {
+        "Tables": (),
+        "Files": ("adlfs",),
+    }
+    assert all(op.dependency_options == partial.dependency_options for op in partial.operations)
+    absent.clear()
+    assert discover().availability == "dependencies_present"

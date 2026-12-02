@@ -55,9 +55,13 @@ Each operation identifies its `evidence_kind`, existing `entry_point`, auth inpu
 required access, local dependency metadata and applicable notes. Connection-free
 `Sink.ddl` can be usable even when the adapter's database driver is missing. Fabric SQL
 DDL still requires the SQL Server plugin.
-Adapter availability is `dependencies_present`, `missing_dependencies`, `blocked` or
-`unverified`. Installed dependency metadata leaves native drivers, credentials and live
-permissions to the owning execution path. Unrecognized third-party registrations appear
+Adapter availability is `dependencies_present`, `missing_dependencies`, `conditional`,
+`blocked` or `unverified`. For adapters with multiple input routes, `dependency_options`
+lists each route and its default package requirements. For example, OneLake Tables use
+`deltalake` and OneLake Files use `adlfs` by default. A `conditional` adapter has at least
+one route whose packages are present and another with missing packages. Use the selected
+operation's requirements for execution. Native drivers, credentials and live permissions
+are checked by the owning execution path. Unrecognized third-party registrations appear
 with identity and unverified availability.
 
 ### CSV and Parquet
