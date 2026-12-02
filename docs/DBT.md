@@ -257,7 +257,7 @@ shape plugins list
 ??? info "Output (exit 0)"
 
     ```text {.expected}
-    191 plugin(s)
+    194 plugin(s)
       shape.behaviors:entity_lifecycle        unloaded [sqllocks-shape-behavior]
       shape.behaviors:equipment_maintenance   unloaded [sqllocks-shape-behavior]
       shape.behaviors:event_sequence          unloaded [sqllocks-shape-behavior]
@@ -361,6 +361,7 @@ shape plugins list
       shape.sinks:dbt-seeds                   unloaded [sqllocks-shape-dbt]
       shape.sinks:delta                       unloaded [sqllocks-shape]
       shape.sinks:duckdb                      unloaded [sqllocks-shape-databases]
+      shape.sinks:eventhouse                  unloaded [sqllocks-shape-fabric]
       shape.sinks:excel                       unloaded [sqllocks-shape]
       shape.sinks:fabric-mirror               unloaded [sqllocks-shape]
       shape.sinks:fhir-bundle                 unloaded [sqllocks-shape-healthcare-standards]
@@ -368,6 +369,7 @@ shape plugins list
       shape.sinks:iceberg                     unloaded [sqllocks-shape]
       shape.sinks:ipc                         unloaded [sqllocks-shape]
       shape.sinks:jsonl                       unloaded [sqllocks-shape]
+      shape.sinks:lakehouse                   unloaded [sqllocks-shape-fabric]
       shape.sinks:mysql                       unloaded [sqllocks-shape-databases]
       shape.sinks:ncpdp                       unloaded [sqllocks-shape-healthcare-standards]
       shape.sinks:omop                        unloaded [sqllocks-shape-healthcare-standards]
@@ -376,6 +378,7 @@ shape plugins list
       shape.sinks:postgres                    unloaded [sqllocks-shape-databases]
       shape.sinks:snowflake                   unloaded [sqllocks-shape-databases]
       shape.sinks:sql                         unloaded [sqllocks-shape]
+      shape.sinks:sql-database                unloaded [sqllocks-shape-fabric]
       shape.sinks:sqlserver                   unloaded [sqllocks-shape-fabric]
       shape.sinks:synapse                     unloaded [sqllocks-shape-fabric]
       shape.sinks:tsv                         unloaded [sqllocks-shape]

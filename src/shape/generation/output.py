@@ -578,6 +578,25 @@ class TargetOptions:
             put("manifest", self.manifest)
             if self.write_mode:
                 out["mode"] = _file_mode(self.write_mode)
+        elif name == "lakehouse":
+            unsupported = {
+                "path-template": self.path_template,
+                "batch-date": self.batch_date,
+                "roll-rows": self.roll_rows,
+                "roll-seconds": self.roll_seconds,
+                "commit-rows": self.commit_rows,
+                "commit-seconds": self.commit_seconds,
+                "manifest": self.manifest,
+                "partition-by": self.partition_by,
+            }
+            for flag, value in unsupported.items():
+                if value is not None and value is not False and value != []:
+                    raise ValueError(
+                        f"--{flag} is not supported by the lakehouse sink; use abfss://"
+                    )
+            put("format", self.formats.get(table, self.fmt))
+            if self.write_mode:
+                out["write_mode"] = self.write_mode
         elif name in ("delta", "iceberg"):
             put("commit_rows", self.commit_rows)
             put("commit_seconds", self.commit_seconds)
@@ -595,7 +614,7 @@ class TargetOptions:
                 if db_mode is None:
                     raise ValueError(f"unknown --write-mode {self.write_mode!r} for a database")
                 out["write_mode"] = db_mode
-            if schema is not None:
+            if schema is not None and name != "eventhouse":
                 out.update(
                     sql_options(
                         schema,
@@ -619,7 +638,8 @@ class TargetOptions:
             if name == "sqlserver":
                 self._sqlserver(out, schema, table)
             elif (
-                schema is None
+                name != "eventhouse"
+                and schema is None
                 and self.write_mode == "upsert"
                 and self.schema_hint is not None
                 and table in self.schema_hint.tables

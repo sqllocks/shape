@@ -136,6 +136,8 @@ Lane: [E1](lane_status/E1.md) (`lane/E1`).
 
 ### WP2. Register Fabric batch sinks and verify routing
 
+Lane: [E2](lane_status/E2.md) (`lane/E2`).
+
 - **Scope.** Register `SqlDatabaseSink`, `LakehouseSink` and `EventhouseSink` in
   `shape.sinks`. Use `sql-database://` and `eventhouse://` for their batch targets. Route a
   concrete OneLake Files destination explicitly and keep existing generic `abfss://` file

@@ -896,3 +896,13 @@ requirements:
   verify: [conformance]
   tests: [tests/conformance/test_engine_capabilities.py]
   owner: plugins
+
+- id: SHAPE-FABRIC-001
+  title: Registered Fabric batch destinations
+  level: L1
+  milestone: E2
+  priority: MUST
+  text: The batch resolver routes Fabric SQL database, concrete OneLake Files and Eventhouse to registered Fabric sinks. Generic ABFSS and Delta Tables retain their own routes. Eventhouse emission uses its emitter entry point. Target validation runs without signing in.
+  verify: [conformance]
+  tests: [plugins/shape-fabric/tests/test_batch_routing.py]
+  owner: integrations

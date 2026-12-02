@@ -47,7 +47,7 @@ def test_onelake_requires_concrete_files_destination(uri):
 def test_registered_files_sink_writes_empty_typed_parquet_and_rows():
     _, sink = sink_for_target(FILES)
     fs = MemoryFS()
-    batch = sample_batch()
+    batch = pa.record_batch({"id": [1, 2], "name": ["one", "two"]})
     assert sink.write(FILES, "empty", (), schema=batch.schema, filesystem=fs) == 0
     assert sink.write(FILES, "customer", [batch], filesystem=fs) == batch.num_rows
     folder = "Analytics/Sales.Lakehouse/Files/landing"
@@ -73,16 +73,13 @@ def test_registered_sql_sink_empty_schema_and_rows():
     assert len(server.rows("dbo", "customer")) == batch.num_rows
 
 
-def test_registered_eventhouse_batch_uses_plain_columns_and_empty_schema(monkeypatch):
-    import shape_fabric.eventhouse_writer as writer
-
+def test_registered_eventhouse_batch_uses_plain_columns_and_empty_schema():
     service = FakeKusto()
-    monkeypatch.setattr(writer, "urllib_transport", service, raising=False)
-    monkeypatch.setattr("shape_fabric.kusto.urllib_transport", service)
     _, sink = sink_for_target(KQL)
-    batch = sample_batch()
-    assert sink.write(KQL, "empty", (), schema=batch.schema) == 0
-    assert sink.write(KQL, "customer", [batch]) == batch.num_rows
+    batch = pa.record_batch({"id": [1, 2], "name": ["one", "two"]})
+    assert sink.write(KQL, "empty", (), schema=batch.schema, transport=service) == 0
+    assert sink.write(KQL, "customer", [batch], transport=service) == batch.num_rows
+    assert service.tables["empty"] == ["id", "name"]
     assert service.by_table["customer"] == batch.to_pylist()
 
 
@@ -128,3 +125,82 @@ def test_registered_batch_capabilities_report_write_behavior(platform, name):
     (write,) = (op for op in cap.operations if op.name == "write_rows")
     assert cap.group == "shape.sinks"
     assert write.auth_inputs and write.write_modes and write.partial_write
+
+
+def test_batch_cli_keeps_eventhouse_emission_and_reaches_registered_file_sink(monkeypatch):
+    from shape.cli import main
+
+    fs = MemoryFS()
+    monkeypatch.setattr(
+        "shape_fabric._storage.Storage._remote", (lambda self, path: (fs, path.split("/", 3)[-1]))
+    )
+    assert main(["generate", "retail", "--scale", "small", "--to", FILES]) == 2
+    assert not fs.files
+    assert main(["generate", "retail", "--scale", "small", "--to", FILES, "--yes"]) == 0
+    assert any(name.endswith("/customer/part-0001.parquet") for name in fs.files)
+    argv = ["emit", "retail", "--sink", KQL, "--dry-run"]
+    assert main(argv) == 0
+
+
+def test_eventhouse_emit_preserves_explicit_authentication(monkeypatch, tmp_path):
+    from shape.cli import main
+
+    service = FakeKusto()
+    token = "explicit-test-token"
+
+    class Credential:
+        def get_token(self, scope):
+            assert scope == "https://kql.example.test/.default"
+            return type("AccessToken", (), {"token": token})()
+
+    monkeypatch.delenv("SHAPE_EVENTHOUSE_TOKEN", raising=False)
+    monkeypatch.setattr("shape.cli.auth.make_credential", lambda settings: Credential())
+    monkeypatch.setattr("shape_fabric.kusto.urllib_transport", service)
+    monkeypatch.chdir(tmp_path)
+    assert (
+        main(
+            [
+                "emit",
+                "retail",
+                "--table",
+                "customer",
+                "--max-events",
+                "1",
+                "--sink",
+                "eventhouse://kql.example.test/db",
+                "--auth",
+                "cli",
+                "--yes",
+            ]
+        )
+        == 0
+    )
+    assert service.rows[0]["_shape_table"] == "customer"
+    assert service.auth and set(service.auth) == {f"Bearer {token}"}
+
+
+def test_eventhouse_reports_accepted_requests_and_masks_token():
+    service = FakeKusto()
+    token = "example-private-token"
+    batch = pa.record_batch({"id": [1, 2]})
+
+    def transport(method, url, headers, body, timeout):
+        if "/ingest/" in url and service.requests:
+            return 400, {}, f"refused {token}".encode()
+        return service(method, url, headers, body, timeout)
+
+    uri = "eventhouse://kql.example.test/db"
+    _, sink = sink_for_target(uri)
+    with pytest.raises(ShapeError, match="after 1 accepted request") as raised:
+        sink.write(uri, "customer", [batch], token=token, transport=transport, max_request_bytes=9)
+    assert token not in str(raised.value)
+    assert token not in str(raised.value.__cause__)
+    assert service.by_table["customer"] == [{"id": 1}]
+
+
+@pytest.mark.parametrize("target", [FILES, KQL])
+def test_batch_preflight_refuses_colliding_table_destinations(target):
+    _, sink = sink_for_target(target)
+    options = {"directory": FILES} if target == FILES else {"kql_table": "one"}
+    with pytest.raises(ShapeError, match="multiple input tables select the same"):
+        sink.preflight(target, {"customer": options, "order": options})

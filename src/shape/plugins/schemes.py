@@ -125,8 +125,11 @@ def redact(uri: str) -> str:
 
 
 def sinks_by_scheme(host: Any | None = None) -> dict[str, list[str]]:
-    """``{scheme: [sink name, ...]}`` for every sink that loads (sinks that fail to load are
-    left out; ``shape plugins doctor`` reports them)."""
+    """Return registered URI routes for sinks that load.
+
+    A sink can declare ``uri_schemes`` when its direct calls accept additional schemes.
+    ``shape plugins doctor`` reports entries that fail to load.
+    """
     if host is None:
         from shape.plugins.host import default_host
 
@@ -134,7 +137,10 @@ def sinks_by_scheme(host: Any | None = None) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
     for name in host.names("shape.sinks"):
         sink = host.try_get("shape.sinks", name)
-        for scheme in getattr(sink, "schemes", ()) if sink is not None else ():
+        schemes = getattr(sink, "uri_schemes", None)
+        if schemes is None:
+            schemes = getattr(sink, "schemes", ())
+        for scheme in schemes:
             out.setdefault(str(scheme).lower(), []).append(name)
     # ``file`` first (what most sinks write to), then the others by name.
     ordered = sorted(out.items(), key=lambda item: (item[0] != "file", item[0]))

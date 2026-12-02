@@ -61,6 +61,9 @@ check-answers = "shape_fabric.commands:CheckAnswersCommand"
 publish-report = "shape_fabric.commands:PublishReportCommand"
 
 [project.entry-points."shape.sinks"]
+eventhouse = "shape_fabric:EventhouseSink"
+lakehouse = "shape_fabric:LakehouseSink"
+sql-database = "shape_fabric:SqlDatabaseSink"
 sqlserver = "shape_fabric:SqlServerSink"
 warehouse = "shape_fabric:WarehouseSink"
 synapse = "shape_fabric:SynapseSink"

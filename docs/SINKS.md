@@ -37,6 +37,9 @@ once.
 | `abfss://workspace@onelake.dfs.fabric.microsoft.com/lh.Lakehouse/Files/folder` | `abfss` | core, extra `[azure]` | OneLake Files |
 | `delta+abfss://.../lh.Lakehouse/Tables` | `delta` | core, extra `[azure]` | Delta tables in OneLake or ADLS Gen2 |
 | `mssql://host/db` | `sqlserver` | `sqllocks-shape-fabric[sqlserver]` | SQL Server, Azure SQL, Fabric SQL database |
+| `sql-database://<host>/<database>` | `sql-database` | `sqllocks-shape-fabric[sqlserver]` | Fabric SQL database, parameterized inserts |
+| `onelake://<workspace>/<lakehouse>/Files/<folder>` | `lakehouse` | `sqllocks-shape-fabric[onelake]` | OneLake Files, one file per input table |
+| `eventhouse://<query-host>/<database>[/<table>]` | `eventhouse` | `sqllocks-shape-fabric` | Batch ingestion using only the table's columns |
 | `warehouse://...` | `warehouse` | `sqllocks-shape-fabric[sqlserver]` | Fabric Warehouse, `COPY INTO` from a staging path |
 | `synapse://workspace.sql.azuresynapse.net/pool` | `synapse` | `sqllocks-shape-fabric[sqlserver]` | Synapse dedicated SQL pool, Parquet staged in ADLS Gen2 (`staging_path`), one `COPY INTO`, row count checked; `distribution`, `index` |
 | `postgresql://host/db` | `postgres` | `sqllocks-shape-databases[postgres]` | `COPY ... FROM STDIN` |
@@ -57,6 +60,37 @@ MySQL with the system CA store or `ssl_ca`). Opt out in the URI with `sslmode=di
 (PostgreSQL) or `ssl=false`/`ssl-mode=DISABLED` (MySQL); see `plugins/shape-databases/README.md`.
 
 An unknown scheme is an error that lists the schemes installed.
+
+## Fabric batch targets
+
+Pass the target to `shape generate --to` or use `shape.io.targets.sink_for_target` to select
+its Python sink. CLI writes to remote targets require `--yes` or `SHAPE_CONFIRM_REMOTE=1`.
+Use `--sink-config` with the sink name and credential references for adapter options.
+
+- **SQL database.** `sql-database://<host>/<database>` selects the dedicated writer. Its
+  `connection_string`, open `connection`, Entra `credential` and explicit `token` are
+  supplied separately from the URI. The modes are `create`, `append`, `truncate`,
+  `replace` and `upsert` with a primary key. Grant table creation and DML permissions as
+  needed by the mode. The default table transaction rolls back after a failed write.
+  With `commit_rows`, previously committed chunks remain.
+- **OneLake Files.** Use `onelake://workspace/lakehouse/Files/folder` with a concrete folder.
+  The writer accepts an Entra `credential` or a supplied `filesystem` and writes Parquet,
+  CSV or JSONL. The default file name is `<table>/part-0001.<format>` below the destination.
+  A repeated write overwrites that file. An unsuccessful remote write attempts to remove
+  the failed file. A failed overwrite can remove the previous file at that path. Earlier
+  files at other paths remain. Use `abfss://` for general storage landing and
+  `delta+abfss://` for OneLake Tables.
+- **Eventhouse.** A supplied `token` or `SHAPE_EVENTHOUSE_TOKEN` supplies the bearer.
+  Otherwise use a Kusto-scoped `credential` or default Entra sign-in through
+  `azure-identity`. The modes are
+  `create`, `append`, `truncate` and `replace`. Grant permissions to manage schema,
+  mappings and ingestion policies, and to ingest rows. Accepted requests and schema
+  changes remain if a later request fails. `shape emit` uses the separate Eventhouse
+  emitter with event metadata.
+
+Pass an Arrow schema and no batches to create an empty SQL or KQL table or an empty
+Lakehouse file. Parquet preserves supported physical types, CSV preserves headers, and
+JSONL stores no schema in a zero-row file.
 
 ## OneLake and ADLS Gen2 (`abfss://`, `delta+abfss://`)
 

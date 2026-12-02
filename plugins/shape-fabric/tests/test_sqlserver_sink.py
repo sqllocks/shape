@@ -40,6 +40,9 @@ def test_registered_under_the_sinks_group_with_both_schemes():
     pyproject = Path(__file__).parents[1] / "pyproject.toml"
     eps = tomllib.loads(pyproject.read_text())["project"]["entry-points"]["shape.sinks"]
     assert eps == {
+        "eventhouse": "shape_fabric:EventhouseSink",
+        "lakehouse": "shape_fabric:LakehouseSink",
+        "sql-database": "shape_fabric:SqlDatabaseSink",
         "sqlserver": "shape_fabric:SqlServerSink",
         "warehouse": "shape_fabric:WarehouseSink",
         "synapse": "shape_fabric:SynapseSink",

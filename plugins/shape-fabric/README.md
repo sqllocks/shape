@@ -99,11 +99,10 @@ statement after creation. See [the live-test variables](../../docs/plugins/fabri
 
 ## `mssql://`: a live SQL Server, Azure SQL or Fabric SQL sink
 
-`shape-fabric` registers three `shape.sinks` entries: `sqlserver` (URI schemes `mssql` and
-`sqlserver`, bulk insert into a live database), `warehouse` (`warehouse://`, `COPY INTO`) and
-`synapse` (`synapse://<workspace>.sql.azuresynapse.net/<pool>`, `COPY INTO` a dedicated SQL pool;
-see [fabric-writers](../../docs/plugins/fabric-writers.md#synapse-a-synapse-dedicated-sql-pool)). The
-`sql` sink of core is different: it writes a script file and never connects.
+The `sqlserver` sink handles `mssql://` and `sqlserver://` through bulk insert.
+The batch registry also includes `warehouse`, `synapse`, `sql-database`, `lakehouse` and
+`eventhouse`. See the [sink guide](../../docs/SINKS.md) for URI routing, authentication
+and write permissions. Core's `sql` sink writes a local script.
 
 ```python
 from shape.plugins.host import PluginHost

@@ -47,8 +47,11 @@ def sink_names_by_scheme() -> dict[str, str]:
 
 
 def sink_for_target(target: str) -> tuple[str, Any]:
-    """``(name, sink)`` of the sink that writes ``target``; a ``ShapeError`` that lists the
-    schemes in use when none does."""
+    """Resolve a batch destination to its ``(name, sink)`` pair.
+
+    A sink's optional ``validate_target(uri)`` hook checks the destination without signing in.
+    A missing route raises ``ShapeError`` listing the installed schemes.
+    """
     scheme = scheme_of(target)
     if scheme is None:
         raise ShapeError(f"{target!r} is a local path, not a URI for a sink")
@@ -61,7 +64,11 @@ def sink_for_target(target: str) -> tuple[str, Any]:
             f"no sink writes {scheme}:// targets (installed: {known}). "
             "Databases and cloud stores come with plugins: see `shape plugins list`."
         )
-    return name, default_host().get("shape.sinks", name)
+    sink = default_host().get("shape.sinks", name)
+    validate = getattr(sink, "validate_target", None)
+    if callable(validate):
+        validate(target)
+    return name, sink
 
 
 def is_local_destination(target: str) -> bool:
@@ -76,6 +83,8 @@ def is_local_destination(target: str) -> bool:
     scheme = uri_scheme(text)
     if scheme in LOCAL_URI_SCHEMES:
         return True
+    if scheme == "onelake":
+        return False
     try:
         host = urlsplit(text).hostname
     except ValueError:

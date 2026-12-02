@@ -44,6 +44,8 @@ class OperationCapability:
     dependencies: tuple[str, ...] = ()
     missing_dependencies: tuple[str, ...] = ()
     dependency_options: tuple[DependencyOption, ...] = ()
+    write_modes: tuple[str, ...] = ()
+    partial_write: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +69,7 @@ class EngineCapability:
     missing_dependencies: tuple[str, ...]
     availability: _Availability
     dependency_options: tuple[DependencyOption, ...] = ()
+    uri_schemes: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +79,7 @@ class _Adapter:
     operations: tuple[OperationCapability, ...]
     dependencies: tuple[str, ...] = ()
     dependency_options: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    uri_schemes: tuple[str, ...] | None = None
 
 
 _FILE = ("file",)
@@ -147,6 +151,9 @@ def _sink(
     ddl: bool = False,
     ddl_dependencies: tuple[str, ...] = (),
     apply: bool = False,
+    write_modes: tuple[str, ...] = (),
+    partial_write: str = "",
+    uri_schemes: tuple[str, ...] | None = None,
     permission: str = "",
     schema_permission: str = "Create or replace the target table as required by the write mode.",
 ) -> _Adapter:
@@ -158,6 +165,8 @@ def _sink(
             "Sink.write",
             auth,
             access,
+            write_modes=write_modes,
+            partial_write=partial_write,
             dependencies=write_dependencies,
         ),
     )
@@ -194,7 +203,7 @@ def _sink(
                 "Pass an empty batch iterable and an explicit schema with a creating write mode.",
             ),
         )
-    return _Adapter(platforms, schemes, operations, dependencies, dependency_options)
+    return _Adapter(platforms, schemes, operations, dependencies, dependency_options, uri_schemes)
 
 
 def _database(
@@ -382,6 +391,47 @@ _SINKS = {
         ),
     },
     "sqllocks-shape-fabric": {
+        "sql-database": _sink(
+            ("fabric-sql-database",),
+            ("sql-database",),
+            auth=("connection_string", "connection", "credential", "token"),
+            dependencies=_FABRIC_SQL_DEPENDENCIES,
+            ddl=True,
+            ddl_dependencies=_FABRIC_DDL_DEPENDENCIES,
+            apply=True,
+            write_modes=("create", "append", "truncate", "replace", "upsert"),
+            partial_write="The default table transaction rolls back on failure. With commit_rows, "
+            "committed chunks remain.",
+        ),
+        "lakehouse": _sink(
+            ("fabric-lakehouse",),
+            ("abfss", "onelake", "file"),
+            uri_schemes=("onelake",),
+            auth=("credential", "filesystem", "runtime identity"),
+            dependency_options=(("local", ()), ("OneLake or ABFSS", ("adlfs",))),
+            permission="Create or replace files in the selected OneLake Files folder.",
+            artifact="format_dependent_schema",
+            notes="An explicit schema produces an empty Parquet file with physical types or a "
+            "CSV file with headers.",
+            write_modes=("overwrite",),
+            partial_write="Local files are replaced atomically. Remote writes remove a failed "
+            "file when cleanup succeeds, including a failed overwrite. Other files remain.",
+        ),
+        "eventhouse": _sink(
+            ("eventhouse",),
+            ("eventhouse",),
+            auth=("token", "credential", "SHAPE_EVENTHOUSE_TOKEN", "Entra identity"),
+            dependency_options=(
+                ("supplied token or credential", ()),
+                ("default Entra credential", ("azure-identity",)),
+            ),
+            permission="Manage table schema and ingestion policy, then ingest into the table.",
+            apply=True,
+            schema_permission="Create or change the table schema, mapping and ingestion policy.",
+            write_modes=("create", "append", "truncate", "replace"),
+            partial_write="KQL changes and accepted ingestion requests remain after a later "
+            "failure. The writer reports accepted requests and does not deduplicate.",
+        ),
         "sqlserver": _sink(
             _SQL_PLATFORMS,
             ("mssql", "sqlserver"),
@@ -640,6 +690,7 @@ def engine_capabilities(
                     missing,
                     availability,
                     options,
+                    None if spec is None else spec.uri_schemes,
                 )
             )
 

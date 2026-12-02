@@ -255,16 +255,25 @@ class KustoClient:
         pause = self._busy_pause
         attempt = 0
         while True:
+            headers = self._headers(content_type)
             status, resp_headers, data = self._transport(
                 method,
                 url,
-                self._headers(content_type),
+                headers,
                 body,
                 self.timeout if timeout is None else timeout,
             )
             if status < 300:
                 return data
-            text = data[:500].decode("utf-8", "replace")
+            from shape.security.redact import redact_text
+
+            bearer = headers.get("Authorization", "").removeprefix("Bearer ")
+            # Keep the response excerpt bounded and include enough bytes to mask a
+            # bearer that crosses the excerpt boundary.
+            text = data[: 500 + len(bearer.encode("utf-8"))].decode("utf-8", "replace")
+            if bearer:
+                text = text.replace(bearer, "***")
+            text = redact_text(text)[:500]
             if status in (429, 503):
                 attempt += 1
                 if attempt > self.busy_retries:
