@@ -92,6 +92,7 @@ _SQL_PLATFORMS = ("sql-server", "azure-sql-database", "fabric-sql-database")
 _SQL_READ_PLATFORMS = (*_SQL_PLATFORMS, "fabric-warehouse")
 _CSV = "Headers store names. Types are inferred or supplied through explicit column types."
 _PARQUET = "The footer preserves supported physical types and nullability, including nested fields."
+_ARROW_PROFILE = "Build an Arrow table from Source.read and Source.schema, then profile that table."
 
 
 def _source(
@@ -103,6 +104,7 @@ def _source(
     dependencies: tuple[str, ...] = (),
     dependency_options: tuple[tuple[str, tuple[str, ...]], ...] = (),
     profile: str = "shape.profile",
+    profile_notes: str = "",
     catalog: str = "",
     catalog_notes: str = "",
     notes: str = "",
@@ -115,7 +117,7 @@ def _source(
         OperationCapability(
             "read_schema", evidence, "Source.schema", auth, _FILE_READ if local else _SCHEMA, notes
         ),
-        OperationCapability("profile", "observed_rows", profile, auth, rows),
+        OperationCapability("profile", "observed_rows", profile, auth, rows, profile_notes),
     )
     if catalog:
         operations += (
@@ -256,7 +258,11 @@ _SOURCES = {
         "csv": _source(("csv",), evidence="inferred_schema", notes=_CSV),
         "parquet": _source(("parquet",), notes=_PARQUET),
         "ipc": _source(("arrow-ipc",)),
-        **{n: _source((n,), evidence="inferred_schema") for n in ("json", "jsonl", "xml")},
+        "jsonl": _source(("jsonl",), evidence="inferred_schema"),
+        **{
+            n: _source((n,), evidence="inferred_schema", profile_notes=_ARROW_PROFILE)
+            for n in ("json", "xml")
+        },
         "delta": _source(
             ("delta", "fabric-lakehouse"),
             ("delta+abfss", "delta+abfs", "file"),
@@ -286,6 +292,7 @@ _SOURCES = {
             auth=_SQL,
             dependencies=("pyodbc",),
             profile="shape_sqlserver.profiler.profile_database",
+            profile_notes="Supply an ODBC connection string or an open DB-API connection.",
             catalog="shape_sqlserver.catalog.read_catalog",
         ),
     },
@@ -303,7 +310,7 @@ _SOURCES = {
             ("eventhouse",),
             evidence="declared_metadata",
             auth=("token", "credential", "SHAPE_EVENTHOUSE_TOKEN", "Entra identity"),
-            profile="Source.profile_tables",
+            profile_notes="Pass an Eventhouse URI naming a database or table.",
         ),
         "semantic-model": _source(
             ("semantic-model",),
@@ -322,7 +329,9 @@ _SOURCES = {
         "duckdb": _source(("duckdb",), ("duckdb",), dependencies=("duckdb",), local=True),
     },
     "sqllocks-shape-healthcare-standards": {
-        n: _source((n,), (n, "file"), evidence="inferred_schema", local=True)
+        n: _source(
+            (n,), (n, "file"), evidence="inferred_schema", local=True, profile_notes=_ARROW_PROFILE
+        )
         for n in ("x12", "hl7v2")
     },
 }

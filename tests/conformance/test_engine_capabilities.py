@@ -255,3 +255,26 @@ def test_onelake_reports_availability_for_each_backing_route(monkeypatch):
     assert all(op.dependency_options == partial.dependency_options for op in partial.operations)
     absent.clear()
     assert discover().availability == "dependencies_present"
+
+
+def test_json_and_xml_profile_the_arrow_table_from_the_selected_source(tmp_path):
+    host = PluginHost(entry_points=lambda: [])
+    register_builtins(host)
+    for name, content, options in (
+        ("json", '[{"id": 7}]', {}),
+        ("xml", "<items><item><id>7</id></item></items>", {"record": "//item"}),
+    ):
+        path = tmp_path / f"items.{name}"
+        path.write_text(content, encoding="utf-8")
+        (adapter,) = shape.engine_capabilities(
+            platform=name, operation="profile", adapter=name, host=host
+        )
+        (operation,) = (op for op in adapter.operations if op.name == "profile")
+        assert operation.entry_point == "shape.profile"
+        assert "Arrow table" in operation.notes
+
+        source = host.get(adapter.group, adapter.name)
+        uri = path.as_uri()
+        table = pa.Table.from_batches(source.read(uri, **options), source.schema(uri, **options))
+        profile = shape.profile(table)
+        assert profile.tables[profile.name]["row_count"] == 1

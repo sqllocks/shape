@@ -64,6 +64,14 @@ operation's requirements for execution. Native drivers, credentials and live per
 are checked by the owning execution path. Unrecognized third-party registrations appear
 with identity and unverified availability.
 
+### Profiling from an adapter
+
+For CSV, Parquet and other supported local inputs, pass the local path to `shape.profile`.
+Convert a file URI to its local path first. For JSON, XML, X12 and HL7 v2, read the selected
+table through the adapter, construct the Arrow table with
+`pa.Table.from_batches(source.read(uri, **options), source.schema(uri, **options))`,
+and pass that table to `shape.profile`. Use the same selection options for schema and rows.
+
 ### CSV and Parquet
 
 For an empty file, call the CSV or Parquet sink with an empty batch iterable and
