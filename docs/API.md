@@ -13,6 +13,81 @@ the forms below (`README.md`); the modules that are stable are listed in
 `docs/specs/SHAPE_2.md` ("Stability levels") and `docs/API_STABILITY.md`. The generation,
 model and query functions are documented as they behave today and may change.
 
+## Engine capabilities
+
+```python
+shape.engine_capabilities(*, platform=None, operation=None, adapter=None, host=None)
+```
+
+Returns a tuple of `EngineCapability` records from installed source and sink entry points,
+core fallbacks, and direct Python workflows. Discovery uses only local registry and package
+metadata. Use the exact platform, operation
+and adapter IDs returned by the inventory. For example, Fabric Warehouse uses the
+`mssql` reader and the `warehouse` writer even when both connect to the same Warehouse.
+
+```python
+import shape
+
+writers = shape.engine_capabilities(
+    platform="fabric-warehouse", operation="write_rows", adapter="warehouse"
+)
+```
+
+Each record exposes `platform`, `name`, plugin `group`, owning `distribution`,
+Python `target`, `registration`, and accepted URI `schemes`. A direct workflow has no
+plugin group. A `file` scheme can accept a local path or file URI and still require a format
+or table selection. A shared scheme such as `mssql` can serve several explicitly selected
+platforms. Use the platform ID to distinguish them. Resolve the selected adapter by name
+with `PluginHost.get(group, name)` when executing the operation.
+
+| Operation | What it exposes |
+|---|---|
+| `read_table` | Rows from a selected table or file |
+| `read_schema` | Fields for a selected table or file |
+| `read_catalog` | Dataset metadata, with keys and relationships where provided by the owning call |
+| `profile` | Evidence derived from observed rows, with counts or metadata where the provider supplies them |
+| `write_rows` | Output through the owning sink |
+| `schema_artifact` | A schema-bearing artifact such as a header, typed file, model definition or offline DDL |
+| `apply_schema` | Target table creation via an existing creating write mode and explicit schema |
+
+The operation filter selects records and preserves their full `operations` tuple.
+Each operation identifies its `evidence_kind`, existing `entry_point`, auth inputs,
+required access, local dependency metadata and applicable notes. Connection-free
+`Sink.ddl` can be usable even when the adapter's database driver is missing. Fabric SQL
+DDL still requires the SQL Server plugin.
+Adapter availability is `dependencies_present`, `missing_dependencies`, `conditional`,
+`blocked` or `unverified`. For adapters with multiple input routes, `dependency_options`
+lists each route and its default package requirements. For example, OneLake Tables use
+`deltalake` and OneLake Files use `adlfs` by default. Local `iceberg+file` catalogs also
+require SQLAlchemy. A `conditional` adapter has at least
+one route whose packages are present and another with missing packages. Use the selected
+operation's requirements for execution. Native drivers, credentials and live permissions
+are checked by the owning execution path. Unrecognized third-party registrations appear
+with identity and unverified availability.
+
+### Profiling from an adapter
+
+For CSV, Parquet and other supported local inputs, pass the local path to `shape.profile`.
+Convert a file URI to its local path first. For JSON, XML, Arrow IPC streams, X12 and HL7 v2,
+read the selected
+table through the adapter, construct the Arrow table with
+`pa.Table.from_batches(source.read(uri, **options), source.schema(uri, **options))`,
+and pass that table to `shape.profile`. Use the same selection options for schema and rows.
+
+### CSV and Parquet
+
+For an empty file, call the CSV or Parquet sink with an empty batch iterable and
+`schema=arrow_schema`. CSV writes the column names as headers. At read time it
+infers types from the data or uses `csv={"column_types": {"column": "string"}}`
+on the source. Use `types={"column": "string"}` when profiling the file. CSV schema
+inspection may read sample values for inference and cannot recover persisted types,
+nullability or relational keys.
+
+Parquet writes supported Arrow physical fields into the file schema even with zero rows.
+The source reads that schema from metadata, including nested fields and nullability.
+Parquet file schema carries no relational key contract. Profiles for both formats describe
+the rows the caller reads. See the [sources guide](SOURCES.md) and [sink guide](SINKS.md).
+
 ## Profiles
 
 <!-- example: 0 -->

@@ -53,6 +53,7 @@ semantics and consumers are described in `docs/PROFILING_NOTES.md` and tracked b
 
 - **SH2-017** A reader MUST reject an unknown mandatory capability.
 - **SH2-018** A classification MUST NOT be downgraded implicitly.
+- **SH2-034** Engine capability discovery MUST identify a selected platform, operation and registered adapter from local metadata without loading the adapter or contacting its target.
 
 ## Contracts and compatibility
 

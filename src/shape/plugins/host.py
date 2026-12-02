@@ -64,6 +64,7 @@ class PluginRecord:
     ``api`` is the plugin module's declared ``SHAPE_API`` once known, else ``None``.
     ``source`` is the distribution name for an entry point, or ``"<registered>"``.
     ``obj`` is the live plugin object once loaded.
+    Registration is recorded as entry_point, registered, or builtin_fallback.
     """
 
     group: str
@@ -75,6 +76,7 @@ class PluginRecord:
     error: str | None = None
     obj: Any = None
     blocked_kind: str | None = None
+    registration: str = "entry_point"
 
     def as_dict(self) -> dict[str, Any]:
         """JSON-safe view (never includes the live object)."""
@@ -252,7 +254,7 @@ class PluginHost:
         with self._lock:
             if (group, name) in self._records:
                 raise ValueError(f"{name!r} is already registered in group {group}")
-            rec = PluginRecord(group, name, repr(obj), source)
+            rec = PluginRecord(group, name, repr(obj), source, registration="registered")
             rec.obj = _Pending(obj, api)
             self._records[(group, name)] = rec
             return rec

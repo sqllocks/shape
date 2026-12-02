@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from .api import timeline as timeline
     from .api import types_report as types_report
     from .api import view as view
+    from .capabilities import engine_capabilities as engine_capabilities
     from .model import Evidence as Evidence
     from .model import Provenance as Provenance
     from .model import Shape as Shape
@@ -57,6 +58,7 @@ _API = (
 )
 _LAZY: dict[str, tuple[str, str | None]] = {
     **{name: ("shape.api", name) for name in _API},
+    "engine_capabilities": ("shape.capabilities", "engine_capabilities"),
     "diff": ("shape.diff", None),  # the package, callable as shape.diff(before, after)
     "Evidence": ("shape.model", "Evidence"),
     "Provenance": ("shape.model", "Provenance"),
@@ -92,6 +94,7 @@ __all__ = [
     "plan",
     "check",
     "types_report",
+    "engine_capabilities",
 ]
 
 

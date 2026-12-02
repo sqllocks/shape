@@ -35,5 +35,6 @@ def register_builtins(host: PluginHost) -> int:
             continue
         rec = host.register(group, name, _factory(target), api=HOST_API, source=SOURCE)
         rec.target = target
+        rec.registration = "builtin_fallback"
         added += 1
     return added

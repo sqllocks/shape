@@ -21,7 +21,10 @@ python "$SHAPE_DOCS_REPO/scripts/docs_example_setup.py" SINKS
     ```
 
 
-Every output is a `shape.sinks` plugin: `Sink.write(uri, table, batches, **options) -> rows`. The
+For programmatic discovery and the read/write permission boundaries, see the
+[engine capability guide](API.md#engine-capabilities).
+
+Batch output uses a `shape.sinks` plugin: `Sink.write(uri, table, batches, **options) -> rows`. The
 file sinks are chosen by `--format`; a **URI** with a scheme is routed to the sink that registered
 it. `shape generate --to URI` writes the tables; `shape emit --to URI` and `shape stream --to URI`
 write a stream (`docs/EMIT.md`). `--to` is repeatable: every target gets every table, generated
@@ -40,6 +43,13 @@ once.
 | `mysql://host/db` | `mysql` | `sqllocks-shape-databases[mysql]` | batched multi-row `INSERT` |
 | `snowflake://user@account/db/schema` | `snowflake` | `sqllocks-shape-databases[snowflake]` | Parquet `PUT` to the table stage, one `COPY INTO`, row count checked |
 | `databricks://host/http_path?catalog=C&schema=S` | `databricks` | `sqllocks-shape-databases[databricks]` | Delta tables in Unity Catalog, batched bound multi-row `INSERT` |
+| `duckdb://` | `duckdb` | `sqllocks-shape-databases[duckdb]` | Local database file |
+| `oracle://`, `tcps://` | `oracle` | `sqllocks-shape-databases[oracle]` | Oracle database |
+| `bigquery://` | `bigquery` | `sqllocks-shape-databases[bigquery]` | BigQuery tables |
+| `iceberg://`, `iceberg+file://` | `iceberg` | core, extra `[iceberg]` | Catalog or local Iceberg tables |
+| local files or `abfss://` | `fabric-mirror` | core | Explicit sink name for Open Mirroring landing files |
+| `dbt://` | `dbt-seeds` | `sqllocks-shape-dbt` | Local dbt seed files |
+| local files | `x12-837p` `x12-837i` `x12-835` `x12-834` `x12-277ca` `fhir-ndjson` `fhir-bundle` `omop` `ncpdp` | `sqllocks-shape-healthcare-standards` | Named healthcare outputs |
 | `kafka://`, `eventhubs://`, `eventstream://`, `eventhouse://` | emitters | their plugins | streaming sinks (`shape.emitters`), `shape emit` only |
 
 The `postgres` and `mysql` sinks verify TLS for any host that is not loopback (`sslmode=verify-full`;
