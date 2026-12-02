@@ -72,6 +72,8 @@ _SCHEMA = "Read schema metadata for the selected table."
 _WRITE = "Write rows and grant DDL permissions if the selected write mode changes tables."
 _STORAGE = ("credential", "token", "runtime identity")
 _SQL = ("ODBC SQL login", "ODBC connection", "Entra credential or token")
+_FABRIC_DDL_DEPENDENCIES = ("sqllocks-shape-sqlserver",)
+_FABRIC_SQL_DEPENDENCIES = (*_FABRIC_DDL_DEPENDENCIES, "pyodbc")
 _SQL_PLATFORMS = ("sql-server", "azure-sql-database", "fabric-sql-database")
 _SQL_READ_PLATFORMS = (*_SQL_PLATFORMS, "fabric-warehouse")
 _CSV = "Headers store names. Types are inferred or supplied through explicit column types."
@@ -123,6 +125,7 @@ def _sink(
     artifact: str = "",
     notes: str = "",
     ddl: bool = False,
+    ddl_dependencies: tuple[str, ...] = (),
     apply: bool = False,
     permission: str = "",
     schema_permission: str = "Create or replace the target table as required by the write mode.",
@@ -143,7 +146,16 @@ def _sink(
             ),
         )
     if ddl:
-        operations += (OperationCapability("schema_artifact", "ddl", "Sink.ddl", (), "None."),)
+        operations += (
+            OperationCapability(
+                "schema_artifact",
+                "ddl",
+                "Sink.ddl",
+                (),
+                "None.",
+                dependencies=ddl_dependencies,
+            ),
+        )
     if apply:
         operations += (
             OperationCapability(
@@ -336,16 +348,18 @@ _SINKS = {
             _SQL_PLATFORMS,
             ("mssql", "sqlserver"),
             auth=_SQL,
-            dependencies=("pyodbc",),
+            dependencies=_FABRIC_SQL_DEPENDENCIES,
             ddl=True,
+            ddl_dependencies=_FABRIC_DDL_DEPENDENCIES,
             apply=True,
         ),
         "warehouse": _sink(
             ("fabric-warehouse",),
             ("warehouse",),
             auth=(*_SQL, "staging storage credential"),
-            dependencies=("pyodbc",),
+            dependencies=_FABRIC_SQL_DEPENDENCIES,
             ddl=True,
+            ddl_dependencies=_FABRIC_DDL_DEPENDENCIES,
             apply=True,
             permission=_COPY,
         ),
@@ -353,8 +367,9 @@ _SINKS = {
             ("azure-synapse",),
             ("synapse",),
             auth=(*_SQL, "staging storage credential"),
-            dependencies=("pyodbc",),
+            dependencies=_FABRIC_SQL_DEPENDENCIES,
             ddl=True,
+            ddl_dependencies=_FABRIC_DDL_DEPENDENCIES,
             permission=_COPY,
         ),
     },
@@ -521,12 +536,17 @@ def engine_capabilities(
             platforms = (platform,)
         dependencies = () if spec is None else spec.dependencies
         missing = tuple(dep for dep in dependencies if not installed(dep))
-        operations = tuple(
-            op
-            if op.entry_point == "Sink.ddl"
-            else replace(op, dependencies=dependencies, missing_dependencies=missing)
-            for op in operations
-        )
+        resolved_operations = []
+        for op in operations:
+            required = op.dependencies if op.entry_point == "Sink.ddl" else dependencies
+            resolved_operations.append(
+                replace(
+                    op,
+                    dependencies=required,
+                    missing_dependencies=tuple(dep for dep in required if not installed(dep)),
+                )
+            )
+        operations = tuple(resolved_operations)
         availability: _Availability
         if status == "blocked":
             availability = "blocked"

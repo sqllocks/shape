@@ -53,7 +53,8 @@ with `PluginHost.get(group, name)` when executing the operation.
 The operation filter selects records and preserves their full `operations` tuple.
 Each operation identifies its `evidence_kind`, existing `entry_point`, auth inputs,
 required access, local dependency metadata and applicable notes. Connection-free
-`Sink.ddl` can be usable even when the adapter's database driver is missing.
+`Sink.ddl` can be usable even when the adapter's database driver is missing. Fabric SQL
+DDL still requires the SQL Server plugin.
 Adapter availability is `dependencies_present`, `missing_dependencies`, `blocked` or
 `unverified`. Installed dependency metadata leaves native drivers, credentials and live
 permissions to the owning execution path. Unrecognized third-party registrations appear

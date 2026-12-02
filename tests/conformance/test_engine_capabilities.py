@@ -180,3 +180,34 @@ def test_registered_fabric_warehouse_keeps_sql_reads_and_dedicated_writes():
     assert "ODBC SQL login" not in read.auth_inputs
     assert "ODBC SQL login" not in write.auth_inputs
     assert not ddl.auth_inputs and not ddl.missing_dependencies
+
+
+def test_fabric_sql_ddl_needs_sql_plugin_but_no_odbc_driver(monkeypatch):
+    fabric_entries = [
+        ep
+        for ep in metadata.entry_points(group="shape.sinks")
+        if ep.dist is not None and ep.dist.name == "sqllocks-shape-fabric"
+    ]
+    if not fabric_entries:
+        return
+    host = PluginHost(entry_points=lambda: fabric_entries)
+    installed = metadata.distribution
+
+    def without_sql(name):
+        if name in {"sqllocks-shape-sqlserver", "pyodbc"}:
+            raise metadata.PackageNotFoundError(name)
+        return installed(name)
+
+    monkeypatch.setattr(metadata, "distribution", without_sql)
+    for platform, name in (
+        ("sql-server", "sqlserver"),
+        ("fabric-warehouse", "warehouse"),
+        ("azure-synapse", "synapse"),
+    ):
+        (adapter,) = shape.engine_capabilities(
+            platform=platform, operation="schema_artifact", adapter=name, host=host
+        )
+        (ddl,) = (op for op in adapter.operations if op.name == "schema_artifact")
+        (write,) = (op for op in adapter.operations if op.name == "write_rows")
+        assert ddl.missing_dependencies == ("sqllocks-shape-sqlserver",)
+        assert write.missing_dependencies == ("sqllocks-shape-sqlserver", "pyodbc")
