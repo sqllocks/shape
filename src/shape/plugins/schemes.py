@@ -137,9 +137,8 @@ def sinks_by_scheme(host: Any | None = None) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
     for name in host.names("shape.sinks"):
         sink = host.try_get("shape.sinks", name)
-        schemes = getattr(sink, "uri_schemes", None)
-        if schemes is None:
-            schemes = getattr(sink, "schemes", ())
+        routes = getattr(sink, "uri_schemes", None)
+        schemes: Iterable[str] = getattr(sink, "schemes", ()) if routes is None else routes
         for scheme in schemes:
             out.setdefault(str(scheme).lower(), []).append(name)
     # ``file`` first (what most sinks write to), then the others by name.
