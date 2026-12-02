@@ -161,14 +161,14 @@ def _sink(
 def _database(
     platform: str,
     schemes: tuple[str, ...],
-    dependency: str,
+    dependencies: tuple[str, ...],
     auth: tuple[str, ...],
 ) -> tuple[_Adapter, _Adapter]:
     return (
         _source(
             (platform,),
             schemes,
-            dependencies=(dependency,),
+            dependencies=dependencies,
             auth=auth,
             profile="Source.profile_database",
             catalog="Source.profile_database",
@@ -178,26 +178,31 @@ def _database(
                 else "Use sample_rows=0."
             ),
         ),
-        _sink((platform,), schemes, dependencies=(dependency,), auth=auth, ddl=True, apply=True),
+        _sink((platform,), schemes, dependencies=dependencies, auth=auth, ddl=True, apply=True),
     )
 
 
 _POSTGRES = _database(
-    "postgresql", ("postgresql", "postgres"), "psycopg", ("URI login", "connection")
+    "postgresql", ("postgresql", "postgres"), ("psycopg",), ("URI login", "connection")
 )
-_MYSQL = _database("mysql", ("mysql",), "pymysql", ("URI login", "connection"))
+_MYSQL = _database("mysql", ("mysql",), ("pymysql",), ("URI login", "connection"))
 _SNOWFLAKE = _database(
-    "snowflake", ("snowflake",), "snowflake-connector-python", ("user and password", "key pair")
+    "snowflake", ("snowflake",), ("snowflake-connector-python",), ("user and password", "key pair")
 )
 _DATABRICKS = _database(
-    "databricks", ("databricks",), "databricks-sql-connector", ("token", "OAuth client credentials")
+    "databricks",
+    ("databricks",),
+    ("databricks-sql-connector",),
+    ("token", "OAuth client credentials"),
 )
-_ORACLE = _database("oracle", ("oracle", "tcps"), "oracledb", ("URI login", "connection", "wallet"))
+_ORACLE = _database(
+    "oracle", ("oracle", "tcps"), ("oracledb",), ("URI login", "connection", "wallet")
+)
 _BIGQUERY = _database(
     "bigquery",
     ("bigquery",),
-    "google-cloud-bigquery",
-    ("credentials", "application default credentials"),
+    ("google-cloud-bigquery", "google-cloud-bigquery-storage"),
+    ("credentials reference", "application default credentials", "connection"),
 )
 _DATABASES = {
     "postgres": _POSTGRES,
