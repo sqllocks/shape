@@ -58,7 +58,8 @@ DDL still requires the SQL Server plugin.
 Adapter availability is `dependencies_present`, `missing_dependencies`, `conditional`,
 `blocked` or `unverified`. For adapters with multiple input routes, `dependency_options`
 lists each route and its default package requirements. For example, OneLake Tables use
-`deltalake` and OneLake Files use `adlfs` by default. A `conditional` adapter has at least
+`deltalake` and OneLake Files use `adlfs` by default. Local `iceberg+file` catalogs also
+require SQLAlchemy. A `conditional` adapter has at least
 one route whose packages are present and another with missing packages. Use the selected
 operation's requirements for execution. Native drivers, credentials and live permissions
 are checked by the owning execution path. Unrecognized third-party registrations appear
@@ -67,7 +68,8 @@ with identity and unverified availability.
 ### Profiling from an adapter
 
 For CSV, Parquet and other supported local inputs, pass the local path to `shape.profile`.
-Convert a file URI to its local path first. For JSON, XML, X12 and HL7 v2, read the selected
+Convert a file URI to its local path first. For JSON, XML, Arrow IPC streams, X12 and HL7 v2,
+read the selected
 table through the adapter, construct the Arrow table with
 `pa.Table.from_batches(source.read(uri, **options), source.schema(uri, **options))`,
 and pass that table to `shape.profile`. Use the same selection options for schema and rows.

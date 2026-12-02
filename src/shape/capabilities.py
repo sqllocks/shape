@@ -93,6 +93,7 @@ _SQL_READ_PLATFORMS = (*_SQL_PLATFORMS, "fabric-warehouse")
 _CSV = "Headers store names. Types are inferred or supplied through explicit column types."
 _PARQUET = "The footer preserves supported physical types and nullability, including nested fields."
 _ARROW_PROFILE = "Build an Arrow table from Source.read and Source.schema, then profile that table."
+_ICEBERG_CATALOGS = (("iceberg", ()), ("iceberg+file", ("sqlalchemy",)))
 
 
 def _source(
@@ -257,7 +258,7 @@ _SOURCES = {
     "sqllocks-shape": {
         "csv": _source(("csv",), evidence="inferred_schema", notes=_CSV),
         "parquet": _source(("parquet",), notes=_PARQUET),
-        "ipc": _source(("arrow-ipc",)),
+        "ipc": _source(("arrow-ipc",), profile_notes=_ARROW_PROFILE),
         "jsonl": _source(("jsonl",), evidence="inferred_schema"),
         **{
             n: _source((n,), evidence="inferred_schema", profile_notes=_ARROW_PROFILE)
@@ -281,6 +282,7 @@ _SOURCES = {
             ("iceberg", "iceberg+file"),
             auth=("catalog credential references",),
             dependencies=("pyiceberg",),
+            dependency_options=_ICEBERG_CATALOGS,
             profile="Source.profile_source",
         ),
     },
@@ -374,6 +376,7 @@ _SINKS = {
             ("iceberg", "iceberg+file"),
             auth=("catalog credential references",),
             dependencies=("pyiceberg",),
+            dependency_options=_ICEBERG_CATALOGS,
             apply=True,
             schema_permission="Create the table in its catalog and write its storage metadata.",
         ),

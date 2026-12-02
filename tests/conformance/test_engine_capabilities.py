@@ -278,3 +278,49 @@ def test_json_and_xml_profile_the_arrow_table_from_the_selected_source(tmp_path)
         table = pa.Table.from_batches(source.read(uri, **options), source.schema(uri, **options))
         profile = shape.profile(table)
         assert profile.tables[profile.name]["row_count"] == 1
+
+
+def test_ipc_stream_profile_uses_the_selected_adapter(tmp_path):
+    host = PluginHost(entry_points=lambda: [])
+    register_builtins(host)
+    path = tmp_path / "items.ipc"
+    rows = pa.table({"id": [7]})
+    with path.open("wb") as handle, pa.ipc.new_stream(handle, rows.schema) as writer:
+        writer.write_table(rows)
+
+    (adapter,) = shape.engine_capabilities(
+        platform="arrow-ipc", operation="profile", adapter="ipc", host=host
+    )
+    (operation,) = (op for op in adapter.operations if op.name == "profile")
+    assert "Arrow table" in operation.notes
+    source = host.get(adapter.group, adapter.name)
+    table = pa.Table.from_batches(source.read(str(path)), source.schema(str(path)))
+    profile = shape.profile(table)
+    assert profile.tables[profile.name]["row_count"] == 1
+
+
+def test_iceberg_local_catalog_requires_sqlalchemy(monkeypatch):
+    host = PluginHost(entry_points=lambda: [])
+    register_builtins(host)
+    installed = metadata.distribution
+
+    def installed_without_local_catalog(name):
+        if name == "sqlalchemy":
+            raise metadata.PackageNotFoundError(name)
+        if name == "pyiceberg":
+            return object()
+        return installed(name)
+
+    monkeypatch.setattr(metadata, "distribution", installed_without_local_catalog)
+    for operation in ("read_table", "write_rows", "apply_schema"):
+        (adapter,) = shape.engine_capabilities(
+            platform="iceberg", operation=operation, adapter="iceberg", host=host
+        )
+        assert adapter.availability == "conditional"
+        (selected,) = (op for op in adapter.operations if op.name == operation)
+        assert {
+            route.name: route.missing_dependencies for route in selected.dependency_options
+        } == {
+            "iceberg": (),
+            "iceberg+file": ("sqlalchemy",),
+        }
