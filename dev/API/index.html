@@ -4419,6 +4419,45 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#engine-capabilities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engine capabilities
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Engine capabilities">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#profiling-from-an-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Profiling from an adapter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#csv-and-parquet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CSV and Parquet
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#profiles" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6508,6 +6547,45 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#engine-capabilities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engine capabilities
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Engine capabilities">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#profiling-from-an-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Profiling from an adapter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#csv-and-parquet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CSV and Parquet
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#profiles" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6614,6 +6692,96 @@ differ. Names are loaded on first use, so <code>import shape</code> stays cheap.
 the forms below (<code>README.md</code>); the modules that are stable are listed in
 <code>docs/specs/SHAPE_2.md</code> ("Stability levels") and <code>docs/API_STABILITY.md</code>. The generation,
 model and query functions are documented as they behave today and may change.</p>
+<h2 id="engine-capabilities">Engine capabilities<a class="headerlink" href="#engine-capabilities" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="n">shape</span><span class="o">.</span><span class="n">engine_capabilities</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">platform</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">adapter</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">host</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+<p>Returns a tuple of <code>EngineCapability</code> records from installed source and sink entry points,
+core fallbacks, and direct Python workflows. Discovery uses only local registry and package
+metadata. Use the exact platform, operation
+and adapter IDs returned by the inventory. For example, Fabric Warehouse uses the
+<code>mssql</code> reader and the <code>warehouse</code> writer even when both connect to the same Warehouse.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">shape</span>
+
+<span class="n">writers</span> <span class="o">=</span> <span class="n">shape</span><span class="o">.</span><span class="n">engine_capabilities</span><span class="p">(</span>
+    <span class="n">platform</span><span class="o">=</span><span class="s2">"fabric-warehouse"</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"write_rows"</span><span class="p">,</span> <span class="n">adapter</span><span class="o">=</span><span class="s2">"warehouse"</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>Each record exposes <code>platform</code>, <code>name</code>, plugin <code>group</code>, owning <code>distribution</code>,
+Python <code>target</code>, <code>registration</code>, and accepted URI <code>schemes</code>. A direct workflow has no
+plugin group. A <code>file</code> scheme can accept a local path or file URI and still require a format
+or table selection. A shared scheme such as <code>mssql</code> can serve several explicitly selected
+platforms. Use the platform ID to distinguish them. Resolve the selected adapter by name
+with <code>PluginHost.get(group, name)</code> when executing the operation.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>What it exposes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>read_table</code></td>
+<td>Rows from a selected table or file</td>
+</tr>
+<tr>
+<td><code>read_schema</code></td>
+<td>Fields for a selected table or file</td>
+</tr>
+<tr>
+<td><code>read_catalog</code></td>
+<td>Dataset metadata, with keys and relationships where provided by the owning call</td>
+</tr>
+<tr>
+<td><code>profile</code></td>
+<td>Evidence derived from observed rows, with counts or metadata where the provider supplies them</td>
+</tr>
+<tr>
+<td><code>write_rows</code></td>
+<td>Output through the owning sink</td>
+</tr>
+<tr>
+<td><code>schema_artifact</code></td>
+<td>A schema-bearing artifact such as a header, typed file, model definition or offline DDL</td>
+</tr>
+<tr>
+<td><code>apply_schema</code></td>
+<td>Target table creation via an existing creating write mode and explicit schema</td>
+</tr>
+</tbody>
+</table>
+<p>The operation filter selects records and preserves their full <code>operations</code> tuple.
+Each operation identifies its <code>evidence_kind</code>, existing <code>entry_point</code>, auth inputs,
+required access, local dependency metadata and applicable notes. Connection-free
+<code>Sink.ddl</code> can be usable even when the adapter's database driver is missing. Fabric SQL
+DDL still requires the SQL Server plugin.
+Adapter availability is <code>dependencies_present</code>, <code>missing_dependencies</code>, <code>conditional</code>,
+<code>blocked</code> or <code>unverified</code>. For adapters with multiple input routes, <code>dependency_options</code>
+lists each route and its default package requirements. For example, OneLake Tables use
+<code>deltalake</code> and OneLake Files use <code>adlfs</code> by default. Local <code>iceberg+file</code> catalogs also
+require SQLAlchemy. A <code>conditional</code> adapter has at least
+one route whose packages are present and another with missing packages. Use the selected
+operation's requirements for execution. Native drivers, credentials and live permissions
+are checked by the owning execution path. Unrecognized third-party registrations appear
+with identity and unverified availability.</p>
+<h3 id="profiling-from-an-adapter">Profiling from an adapter<a class="headerlink" href="#profiling-from-an-adapter" title="Permanent link">&para;</a></h3>
+<p>For CSV, Parquet and other supported local inputs, pass the local path to <code>shape.profile</code>.
+Convert a file URI to its local path first. For JSON, XML, Arrow IPC streams, X12 and HL7 v2,
+read the selected
+table through the adapter, construct the Arrow table with
+<code>pa.Table.from_batches(source.read(uri, **options), source.schema(uri, **options))</code>,
+and pass that table to <code>shape.profile</code>. Use the same selection options for schema and rows.</p>
+<h3 id="csv-and-parquet">CSV and Parquet<a class="headerlink" href="#csv-and-parquet" title="Permanent link">&para;</a></h3>
+<p>For an empty file, call the CSV or Parquet sink with an empty batch iterable and
+<code>schema=arrow_schema</code>. CSV writes the column names as headers. At read time it
+infers types from the data or uses <code>csv={"column_types": {"column": "string"}}</code>
+on the source. Use <code>types={"column": "string"}</code> when profiling the file. CSV schema
+inspection may read sample values for inference and cannot recover persisted types,
+nullability or relational keys.</p>
+<p>Parquet writes supported Arrow physical fields into the file schema even with zero rows.
+The source reads that schema from metadata, including nested fields and nullability.
+Parquet file schema carries no relational key contract. Profiles for both formats describe
+the rows the caller reads. See the <a href="../SOURCES/">sources guide</a> and <a href="../SINKS/">sink guide</a>.</p>
 <h2 id="profiles">Profiles<a class="headerlink" href="#profiles" title="Permanent link">&para;</a></h2>
 <!-- example: 0 -->
 

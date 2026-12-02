@@ -886,3 +886,13 @@ requirements:
   verify: [unit, conformance, compatibility, privacy]
   tests: [tests/bridge/test_profile_capture_1_4.py]
   owner: bridge
+
+- id: SHAPE-ENGINE-001
+  title: Offline engine capability discovery
+  level: L1
+  milestone: E1
+  priority: MUST
+  text: Capability discovery identifies the selected platform, operation and adapter using registry and local dependency metadata. It distinguishes declared schema, inferred types, row evidence, schema artifacts and live schema application without loading adapters or contacting targets.
+  verify: [conformance]
+  tests: [tests/conformance/test_engine_capabilities.py]
+  owner: plugins

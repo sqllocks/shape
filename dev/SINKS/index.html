@@ -6920,7 +6920,9 @@
 <div class="expected highlight"><pre><span></span><code>Prepared local fixtures for SINKS
 </code></pre></div>
 </details>
-<p>Every output is a <code>shape.sinks</code> plugin: <code>Sink.write(uri, table, batches, **options) -&gt; rows</code>. The
+<p>For programmatic discovery and the read/write permission boundaries, see the
+<a href="../API/#engine-capabilities">engine capability guide</a>.</p>
+<p>Batch output uses a <code>shape.sinks</code> plugin: <code>Sink.write(uri, table, batches, **options) -&gt; rows</code>. The
 file sinks are chosen by <code>--format</code>; a <strong>URI</strong> with a scheme is routed to the sink that registered
 it. <code>shape generate --to URI</code> writes the tables; <code>shape emit --to URI</code> and <code>shape stream --to URI</code>
 write a stream (<code>docs/EMIT.md</code>). <code>--to</code> is repeatable: every target gets every table, generated
@@ -7000,6 +7002,48 @@ once.</p>
 <td><code>databricks</code></td>
 <td><code>sqllocks-shape-databases[databricks]</code></td>
 <td>Delta tables in Unity Catalog, batched bound multi-row <code>INSERT</code></td>
+</tr>
+<tr>
+<td><code>duckdb://</code></td>
+<td><code>duckdb</code></td>
+<td><code>sqllocks-shape-databases[duckdb]</code></td>
+<td>Local database file</td>
+</tr>
+<tr>
+<td><code>oracle://</code>, <code>tcps://</code></td>
+<td><code>oracle</code></td>
+<td><code>sqllocks-shape-databases[oracle]</code></td>
+<td>Oracle database</td>
+</tr>
+<tr>
+<td><code>bigquery://</code></td>
+<td><code>bigquery</code></td>
+<td><code>sqllocks-shape-databases[bigquery]</code></td>
+<td>BigQuery tables</td>
+</tr>
+<tr>
+<td><code>iceberg://</code>, <code>iceberg+file://</code></td>
+<td><code>iceberg</code></td>
+<td>core, extra <code>[iceberg]</code></td>
+<td>Catalog or local Iceberg tables</td>
+</tr>
+<tr>
+<td>local files or <code>abfss://</code></td>
+<td><code>fabric-mirror</code></td>
+<td>core</td>
+<td>Explicit sink name for Open Mirroring landing files</td>
+</tr>
+<tr>
+<td><code>dbt://</code></td>
+<td><code>dbt-seeds</code></td>
+<td><code>sqllocks-shape-dbt</code></td>
+<td>Local dbt seed files</td>
+</tr>
+<tr>
+<td>local files</td>
+<td><code>x12-837p</code> <code>x12-837i</code> <code>x12-835</code> <code>x12-834</code> <code>x12-277ca</code> <code>fhir-ndjson</code> <code>fhir-bundle</code> <code>omop</code> <code>ncpdp</code></td>
+<td><code>sqllocks-shape-healthcare-standards</code></td>
+<td>Named healthcare outputs</td>
 </tr>
 <tr>
 <td><code>kafka://</code>, <code>eventhubs://</code>, <code>eventstream://</code>, <code>eventhouse://</code></td>

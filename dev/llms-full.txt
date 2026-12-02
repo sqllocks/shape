@@ -212,6 +212,173 @@ docs/specs/SHAPE_2.md
 docs/API_STABILITY.md
 . The generation,
 model and query functions are documented as they behave today and may change.
+Engine capabilities
+¶
+shape
+.
+engine_capabilities
+(
+*
+,
+platform
+=
+None
+,
+operation
+=
+None
+,
+adapter
+=
+None
+,
+host
+=
+None
+)
+Returns a tuple of
+EngineCapability
+records from installed source and sink entry points,
+core fallbacks, and direct Python workflows. Discovery uses only local registry and package
+metadata. Use the exact platform, operation
+and adapter IDs returned by the inventory. For example, Fabric Warehouse uses the
+mssql
+reader and the
+warehouse
+writer even when both connect to the same Warehouse.
+import
+shape
+writers
+=
+shape
+.
+engine_capabilities
+(
+platform
+=
+"fabric-warehouse"
+,
+operation
+=
+"write_rows"
+,
+adapter
+=
+"warehouse"
+)
+Each record exposes
+platform
+,
+name
+, plugin
+group
+, owning
+distribution
+,
+Python
+target
+,
+registration
+, and accepted URI
+schemes
+. A direct workflow has no
+plugin group. A
+file
+scheme can accept a local path or file URI and still require a format
+or table selection. A shared scheme such as
+mssql
+can serve several explicitly selected
+platforms. Use the platform ID to distinguish them. Resolve the selected adapter by name
+with
+PluginHost.get(group, name)
+when executing the operation.
+Operation
+What it exposes
+read_table
+Rows from a selected table or file
+read_schema
+Fields for a selected table or file
+read_catalog
+Dataset metadata, with keys and relationships where provided by the owning call
+profile
+Evidence derived from observed rows, with counts or metadata where the provider supplies them
+write_rows
+Output through the owning sink
+schema_artifact
+A schema-bearing artifact such as a header, typed file, model definition or offline DDL
+apply_schema
+Target table creation via an existing creating write mode and explicit schema
+The operation filter selects records and preserves their full
+operations
+tuple.
+Each operation identifies its
+evidence_kind
+, existing
+entry_point
+, auth inputs,
+required access, local dependency metadata and applicable notes. Connection-free
+Sink.ddl
+can be usable even when the adapter's database driver is missing. Fabric SQL
+DDL still requires the SQL Server plugin.
+Adapter availability is
+dependencies_present
+,
+missing_dependencies
+,
+conditional
+,
+blocked
+or
+unverified
+. For adapters with multiple input routes,
+dependency_options
+lists each route and its default package requirements. For example, OneLake Tables use
+deltalake
+and OneLake Files use
+adlfs
+by default. Local
+iceberg+file
+catalogs also
+require SQLAlchemy. A
+conditional
+adapter has at least
+one route whose packages are present and another with missing packages. Use the selected
+operation's requirements for execution. Native drivers, credentials and live permissions
+are checked by the owning execution path. Unrecognized third-party registrations appear
+with identity and unverified availability.
+Profiling from an adapter
+¶
+For CSV, Parquet and other supported local inputs, pass the local path to
+shape.profile
+.
+Convert a file URI to its local path first. For JSON, XML, Arrow IPC streams, X12 and HL7 v2,
+read the selected
+table through the adapter, construct the Arrow table with
+pa.Table.from_batches(source.read(uri, **options), source.schema(uri, **options))
+,
+and pass that table to
+shape.profile
+. Use the same selection options for schema and rows.
+CSV and Parquet
+¶
+For an empty file, call the CSV or Parquet sink with an empty batch iterable and
+schema=arrow_schema
+. CSV writes the column names as headers. At read time it
+infers types from the data or uses
+csv={"column_types": {"column": "string"}}
+on the source. Use
+types={"column": "string"}
+when profiling the file. CSV schema
+inspection may read sample values for inference and cannot recover persisted types,
+nullability or relational keys.
+Parquet writes supported Arrow physical fields into the file schema even with zero rows.
+The source reads that schema from metadata, including nested fields and nullability.
+Parquet file schema carries no relational key contract. Profiles for both formats describe
+the rows the caller reads. See the
+sources guide
+and
+sink guide
+.
 Profiles
 ¶
 Call signature:
@@ -1290,6 +1457,23 @@ docs/plugins/stability.md
 The generation spec format (its JSON Schema, the stability promise within 1.x and the edit API) is described in
 docs/GENERATION_SPEC.md
 .
+Experimental Python discovery
+¶
+Module
+Exported names
+shape
+engine_capabilities
+shape.capabilities
+DependencyOption
+,
+EngineCapability
+,
+OperationCapability
+,
+engine_capabilities
+See the
+engine capability guide
+for the discovery contract.
 Stable Python modules
 ¶
 These modules are Stable interfaces: they follow the compatibility rules above through the
@@ -49431,7 +49615,7 @@ Optional
   OK      tzdata        2026.3
 
 Result: OK
-[{"detail": "", "name": "artifact", "passed": true}, {"detail": "", "name": "capture", "passed": true}, {"detail": "", "name": "generation", "passed": true}, {"detail": "", "name": "SH2-001", "passed": true}, {"detail": "", "name": "SH2-002", "passed": true}, {"detail": "", "name": "SH2-003", "passed": true}, {"detail": "", "name": "SH2-004", "passed": true}, {"detail": "", "name": "SH2-005", "passed": true}, {"detail": "", "name": "SH2-006", "passed": true}, {"detail": "", "name": "SH2-007", "passed": true}, {"detail": "", "name": "SH2-008", "passed": true}, {"detail": "", "name": "SH2-009", "passed": true}, {"detail": "", "name": "SH2-010", "passed": true}, {"detail": "", "name": "SH2-011", "passed": true}, {"detail": "", "name": "SH2-012", "passed": true}, {"detail": "", "name": "SH2-013", "passed": true}, {"detail": "", "name": "SH2-014", "passed": true}, {"detail": "", "name": "SH2-015", "passed": true}, {"detail": "", "name": "SH2-016", "passed": true}, {"detail": "", "name": "SH2-017", "passed": true}, {"detail": "", "name": "SH2-018", "passed": true}, {"detail": "", "name": "SH2-019", "passed": true}, {"detail": "", "name": "SH2-020", "passed": true}, {"detail": "", "name": "SH2-021", "passed": true}, {"detail": "", "name": "SH2-022", "passed": true}, {"detail": "", "name": "SH2-023", "passed": true}, {"detail": "", "name": "SH2-024", "passed": true}, {"detail": "", "name": "SH2-025", "passed": true}, {"detail": "", "name": "SH2-026", "passed": true}, {"detail": "", "name": "SH2-027", "passed": true}, {"detail": "", "name": "SH2-028", "passed": true}, {"detail": "", "name": "SH2-029", "passed": true}, {"detail": "", "name": "SH2-030", "passed": true}, {"detail": "", "name": "SH2-031", "passed": true}, {"detail": "", "name": "SH2-032", "passed": true}, {"detail": "", "name": "SH2-033", "passed": true}]
+[{"detail": "", "name": "artifact", "passed": true}, {"detail": "", "name": "capture", "passed": true}, {"detail": "", "name": "generation", "passed": true}, {"detail": "", "name": "SH2-001", "passed": true}, {"detail": "", "name": "SH2-002", "passed": true}, {"detail": "", "name": "SH2-003", "passed": true}, {"detail": "", "name": "SH2-004", "passed": true}, {"detail": "", "name": "SH2-005", "passed": true}, {"detail": "", "name": "SH2-006", "passed": true}, {"detail": "", "name": "SH2-007", "passed": true}, {"detail": "", "name": "SH2-008", "passed": true}, {"detail": "", "name": "SH2-009", "passed": true}, {"detail": "", "name": "SH2-010", "passed": true}, {"detail": "", "name": "SH2-011", "passed": true}, {"detail": "", "name": "SH2-012", "passed": true}, {"detail": "", "name": "SH2-013", "passed": true}, {"detail": "", "name": "SH2-014", "passed": true}, {"detail": "", "name": "SH2-015", "passed": true}, {"detail": "", "name": "SH2-016", "passed": true}, {"detail": "", "name": "SH2-017", "passed": true}, {"detail": "", "name": "SH2-018", "passed": true}, {"detail": "", "name": "SH2-019", "passed": true}, {"detail": "", "name": "SH2-020", "passed": true}, {"detail": "", "name": "SH2-021", "passed": true}, {"detail": "", "name": "SH2-022", "passed": true}, {"detail": "", "name": "SH2-023", "passed": true}, {"detail": "", "name": "SH2-024", "passed": true}, {"detail": "", "name": "SH2-025", "passed": true}, {"detail": "", "name": "SH2-026", "passed": true}, {"detail": "", "name": "SH2-027", "passed": true}, {"detail": "", "name": "SH2-028", "passed": true}, {"detail": "", "name": "SH2-029", "passed": true}, {"detail": "", "name": "SH2-030", "passed": true}, {"detail": "", "name": "SH2-031", "passed": true}, {"detail": "", "name": "SH2-032", "passed": true}, {"detail": "", "name": "SH2-033", "passed": true}, {"detail": "", "name": "SH2-034", "passed": true}]
 Example 2
 ¶
 pip
@@ -69476,7 +69660,10 @@ $SHAPE_DOCS_REPO
 SINKS
 Output (exit 0)
 Prepared local fixtures for SINKS
-Every output is a
+For programmatic discovery and the read/write permission boundaries, see the
+engine capability guide
+.
+Batch output uses a
 shape.sinks
 plugin:
 Sink.write(uri, table, batches, **options) -> rows
@@ -69580,6 +69767,48 @@ databricks
 sqllocks-shape-databases[databricks]
 Delta tables in Unity Catalog, batched bound multi-row
 INSERT
+duckdb://
+duckdb
+sqllocks-shape-databases[duckdb]
+Local database file
+oracle://
+,
+tcps://
+oracle
+sqllocks-shape-databases[oracle]
+Oracle database
+bigquery://
+bigquery
+sqllocks-shape-databases[bigquery]
+BigQuery tables
+iceberg://
+,
+iceberg+file://
+iceberg
+core, extra
+[iceberg]
+Catalog or local Iceberg tables
+local files or
+abfss://
+fabric-mirror
+core
+Explicit sink name for Open Mirroring landing files
+dbt://
+dbt-seeds
+sqllocks-shape-dbt
+Local dbt seed files
+local files
+x12-837p
+x12-837i
+x12-835
+x12-834
+x12-277ca
+fhir-ndjson
+fhir-bundle
+omop
+ncpdp
+sqllocks-shape-healthcare-standards
+Named healthcare outputs
 kafka://
 ,
 eventhubs://
@@ -91790,6 +92019,8 @@ plan
 check
 ,
 types_report
+,
+engine_capabilities
 .
 shape.Evidence
 ¶
@@ -93526,6 +93757,60 @@ differs from the profile's type;
 min_confidence
 (default 0.99) is the confidence below
 which an inferred type is reported.
+shape.engine_capabilities
+¶
+shape
+.
+engine_capabilities
+(
+*
+,
+platform
+=
+None
+,
+operation
+=
+None
+,
+adapter
+=
+None
+,
+host
+=
+None
+)
+shape
+.
+capabilities
+.
+engine_capabilities
+(
+*
+,
+platform
+=
+None
+,
+operation
+=
+None
+,
+adapter
+=
+None
+,
+host
+=
+None
+)
+¶
+List engine capabilities without importing adapters, signing in or reading data.
+Filters match platform ID, operation name and adapter name exactly. A matching adapter
+retains its full operation list. The default host uses installed metadata and core fallbacks.
+A supplied host uses its own registrations and trust decisions. Unrecognized registrations
+have no platform or operation claims.
 shape.artifact
 ¶
 Public names:
@@ -97223,6 +97508,61 @@ tables); without it the tables are profiled here. Pass the profile of the
 typed
 data when
 the tables hold text read without type inference, so that dates and numbers are recognised.
+shape.capabilities
+¶
+Public names:
+DependencyOption
+,
+EngineCapability
+,
+OperationCapability
+,
+engine_capabilities
+.
+shape.capabilities
+¶
+Account-free discovery of the engine's registered and direct workflows.
+DependencyOption
+dataclass
+¶
+A supported input route and its default Python package requirements.
+EngineCapability
+dataclass
+¶
+One platform and adapter pairing from the registry or a direct Python workflow.
+Schemes describe supported input for the named adapter. Availability describes local Python
+package metadata and known host blocks or load errors. Native drivers, credentials,
+permissions and services are checked by the owning adapter during execution.
+OperationCapability
+dataclass
+¶
+An operation's evidence, existing callable, auth inputs and required access.
+engine_capabilities
+(
+*
+,
+platform
+=
+None
+,
+operation
+=
+None
+,
+adapter
+=
+None
+,
+host
+=
+None
+)
+¶
+List engine capabilities without importing adapters, signing in or reading data.
+Filters match platform ID, operation name and adapter name exactly. A matching adapter
+retains its full operation list. The default host uses installed metadata and core fallbacks.
+A supplied host uses its own registrations and trust decisions. Unrecognized registrations
+have no platform or operation claims.
 shape.capture
 ¶
 Public names:
@@ -121190,6 +121530,8 @@ SH2-017
 A reader MUST reject an unknown mandatory capability.
 SH2-018
 A classification MUST NOT be downgraded implicitly.
+SH2-034
+Engine capability discovery MUST identify a selected platform, operation and registered adapter from local metadata without loading the adapter or contacting its target.
 Contracts and compatibility
 ¶
 SH2-019

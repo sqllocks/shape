@@ -4447,6 +4447,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#experimental-python-discovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental Python discovery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#stable-python-modules" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6503,6 +6514,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#experimental-python-discovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental Python discovery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#stable-python-modules" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6604,6 +6626,26 @@
 <p>Persisted files follow <a href="../specs/STATE_AND_COMPATIBILITY/">the state and compatibility policy</a>: every file declares <code>format</code> and an integer <code>version</code>, every 1.x and later release reads every format version ever released, and a file from a newer release fails naming the minimum Shape release that reads it.</p>
 <p>Plugin API v1 has its own promise, with the per-group rules and the deprecation process: <code>docs/plugins/stability.md</code>.</p>
 <p>The generation spec format (its JSON Schema, the stability promise within 1.x and the edit API) is described in <code>docs/GENERATION_SPEC.md</code>.</p>
+<h2 id="experimental-python-discovery">Experimental Python discovery<a class="headerlink" href="#experimental-python-discovery" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Exported names</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>shape</code></td>
+<td><code>engine_capabilities</code></td>
+</tr>
+<tr>
+<td><code>shape.capabilities</code></td>
+<td><code>DependencyOption</code>, <code>EngineCapability</code>, <code>OperationCapability</code>, <code>engine_capabilities</code></td>
+</tr>
+</tbody>
+</table>
+<p>See the <a href="../API/#engine-capabilities">engine capability guide</a> for the discovery contract.</p>
 <h2 id="stable-python-modules">Stable Python modules<a class="headerlink" href="#stable-python-modules" title="Permanent link">&para;</a></h2>
 <p>These modules are Stable interfaces: they follow the compatibility rules above through the
 whole 1.x line. Each lists its public surface in <code>__all__</code>; a name that starts with <code>_</code>, a
