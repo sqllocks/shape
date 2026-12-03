@@ -154,7 +154,8 @@ Lane: [E2](lane_status/E2.md) (`lane/E2`).
 
 ### WP3. Add Eventhouse catalog reads and KQL schema output
 
-- **Lane.** [E3](lane_status/E3.md).
+Lane: [E3](lane_status/E3.md) (`lane/E3`).
+
 - **Scope.** Extract a metadata-only catalog from the existing table enumeration and schema
   requests. Share KQL type and identifier handling with the writer. Export deterministic
   table-create KQL with explicit diagnostics for unsupported relational constraints. Treat
