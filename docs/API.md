@@ -41,6 +41,26 @@ or table selection. A shared scheme such as `mssql` can serve several explicitly
 platforms. Use the platform ID to distinguish them. Resolve the selected adapter by name
 with `PluginHost.get(group, name)` when executing the operation.
 
+The T-SQL platforms share the `mssql` source. Select the platform explicitly and
+pass its ID as `platform=` to `Source.read_catalog(uri, **options)`. Omit the
+`table` query parameter to browse the selected schema. Each table in the result
+has declared columns, an `arrow_schema`, a primary key and a catalog row count.
+The catalog also includes declared foreign keys. The reader uses catalog views
+and does not sample rows. Use `Source.profile_source` with `sample_rows=` for
+bounded row evidence.
+
+| Platform ID | Registered writer | DDL dialect | Key evidence |
+|---|---|---|---|
+| `sql-server` | `sqlserver` | `tsql` | `enforced` |
+| `azure-sql-database` | `sqlserver` | `tsql` | `enforced` |
+| `fabric-warehouse` | `warehouse` | `tsql-fabric-warehouse` | `declared_not_enforced` |
+| `fabric-sql-database` | `sql-database` | `tsql` | `enforced` |
+
+The applicable operations expose `key_enforcement`, and schema artifacts expose
+`ddl_dialect`. Use the registered writer's `Sink.ddl` for the target's table
+artifact. The capability describes the endpoint's constraint model. A declared key
+does not certify sampled uniqueness or the state of a disabled constraint.
+
 Eventhouse reports two planning operations under `platform="eventhouse"`.
 `read_catalog` resolves to `Source.read_catalog(uri, **options)` and returns an ordered
 catalog of tables with declared Arrow schemas and service row counts where available.

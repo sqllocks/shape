@@ -46,6 +46,8 @@ class OperationCapability:
     dependency_options: tuple[DependencyOption, ...] = ()
     write_modes: tuple[str, ...] = ()
     partial_write: str = ""
+    key_enforcement: Literal["enforced", "declared_not_enforced"] | None = None
+    ddl_dialect: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,8 +94,8 @@ _STORAGE = ("credential", "token", "runtime identity")
 _SQL = ("ODBC SQL login", "ODBC connection", "Entra credential or token")
 _FABRIC_DDL_DEPENDENCIES = ("sqllocks-shape-sqlserver",)
 _FABRIC_SQL_DEPENDENCIES = (*_FABRIC_DDL_DEPENDENCIES, "pyodbc")
-_SQL_PLATFORMS = ("sql-server", "azure-sql-database", "fabric-sql-database")
-_SQL_READ_PLATFORMS = (*_SQL_PLATFORMS, "fabric-warehouse")
+_SQL_PLATFORMS = ("sql-server", "azure-sql-database")
+_SQL_READ_PLATFORMS = (*_SQL_PLATFORMS, "fabric-sql-database", "fabric-warehouse")
 _CSV = "Headers store names. Types are inferred or supplied through explicit column types."
 _PARQUET = "The footer preserves supported physical types and nullability, including nested fields."
 _ARROW_PROFILE = "Build an Arrow table from Source.read and Source.schema, then profile that table."
@@ -302,9 +304,10 @@ _SOURCES = {
             evidence="declared_metadata",
             auth=_SQL,
             dependencies=("pyodbc",),
-            profile="shape_sqlserver.profiler.profile_database",
-            profile_notes="Supply an ODBC connection string or an open DB-API connection.",
-            catalog="shape_sqlserver.catalog.read_catalog",
+            profile="Source.profile_source",
+            profile_notes="Pass a schema or table URI and a sample_rows limit per table.",
+            catalog="Source.read_catalog",
+            catalog_notes="Pass the selected platform ID in the source options for key evidence.",
         ),
     },
     "sqllocks-shape-fabric": {
@@ -682,6 +685,22 @@ def engine_capabilities(
                     if "ODBC SQL login" in op.auth_inputs
                     else op
                     for op in operations
+                )
+            if selected in _SQL_READ_PLATFORMS:
+                warehouse = selected == "fabric-warehouse"
+                selected_operations = tuple(
+                    replace(
+                        op,
+                        key_enforcement="declared_not_enforced" if warehouse else "enforced",
+                        ddl_dialect=(
+                            ("tsql-fabric-warehouse" if warehouse else "tsql")
+                            if op.name == "schema_artifact"
+                            else None
+                        ),
+                    )
+                    if op.name in {"read_catalog", "schema_artifact", "apply_schema", "write_rows"}
+                    else op
+                    for op in selected_operations
                 )
             results.append(
                 EngineCapability(

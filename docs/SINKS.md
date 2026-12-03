@@ -320,7 +320,8 @@ refusal unless it passes `True` or sets the variable. Plugin commands such as
   (`identity=server would break the foreign key <child>.<column> -> <table>.<column>`), before
   anything is written. `shape from-ddl` writes `"identity": true` for `IDENTITY`, `SERIAL`,
   `BIGSERIAL` and `AUTO_INCREMENT` columns. A schema with no `identity` produces the DDL and
-  scripts it always did. Fabric Warehouse has no identity semantics: it ignores the key.
+  scripts it always did. The dedicated Warehouse sink uses `BIGINT IDENTITY`
+  with a service-managed seed and increment.
 * **Constraints.** Generation supports `--sql-constraints keys|all|none` as described above.
   The low-level sink option `constraints=keep|disable` retains its default `keep`, and
   `emit` retains its existing `keep|disable` behavior. `disable` runs

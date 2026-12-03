@@ -7,6 +7,8 @@ from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
+import pyarrow as pa  # type: ignore[import-untyped]
+
 from .sql import (
     COLUMNS_QUERY,
     FOREIGN_KEY_QUERY,
@@ -14,6 +16,7 @@ from .sql import (
     ROW_COUNT_QUERY,
     TABLES_QUERY,
     fetch_dicts,
+    sql_type_to_arrow,
 )
 
 
@@ -37,6 +40,20 @@ class TableInfo:
     primary_key: list[str]  # declared; empty when the catalog declares none
     row_count: int
 
+    @property
+    def arrow_schema(self) -> pa.Schema:
+        """The table's declared column types and nullability."""
+        return pa.schema(
+            [
+                pa.field(
+                    column.name,
+                    sql_type_to_arrow(column.type_name, column.precision, column.scale),
+                    nullable=column.is_nullable,
+                )
+                for column in self.columns
+            ]
+        )
+
 
 @dataclass(slots=True)
 class ForeignKey:
@@ -52,6 +69,7 @@ class Catalog:
     schema: str
     tables: list[TableInfo]
     foreign_keys: dict[str, ForeignKey]
+    key_enforcement: str | None = None
 
 
 def _execute(cursor: Any, sql: str, param: Any) -> list[dict[str, Any]]:

@@ -343,3 +343,76 @@ def test_profile_db_command_end_to_end(conn_str, tmp_path):
     assert run.returncode == 0, run.stderr
     assert json.loads(run.stdout)["tables"] == 2
     assert sorted(shape.load(out).tables) == ["customer", "orders"]
+
+
+def test_registered_tsql_route_creates_empty_schema_and_enforces_keys(conn_str):
+    from shape_fabric import WriteError
+    from shape_sqlserver.sql import qualified_name
+
+    from shape.plugins.host import default_host
+
+    platform = "sql-server"
+    (read,) = shape.engine_capabilities(platform=platform, operation="read_catalog")
+    (write,) = shape.engine_capabilities(platform=platform, operation="write_rows")
+    host = default_host()
+    source = host.get(read.group, read.name)
+    sink = host.get(write.group, write.name)
+    target = "mssql://localhost"
+    parent, child = "e4 parent]", "e4 child]"
+    selected = "mssql:///?table=e4+child%5D"
+    auth = {"connection_string": conn_str, "auth": "sql", "platform": platform}
+    key = ["tenant]", "id"]
+    columns = pa.schema(
+        [
+            pa.field("tenant]", pa.int32(), nullable=False),
+            pa.field("id", pa.int64(), nullable=False),
+        ]
+    )
+    with contextlib.closing(connect(conn_str, Credentials("sql"))) as conn:
+        cur = conn.cursor()
+        sink.write(target, parent, [], connection_string=conn_str, schema=columns, primary_key=key)
+        try:
+            cur.execute(
+                sink.ddl(
+                    target,
+                    child,
+                    columns,
+                    primary_key=key,
+                    foreign_keys=[
+                        {
+                            "name": "e4 link]",
+                            "columns": key,
+                            "ref_table": parent,
+                            "ref_columns": key,
+                        }
+                    ],
+                )
+            )
+            cat = source.read_catalog(selected, **auth)
+            assert cat.key_enforcement == "enforced"
+            assert cat.tables[0].primary_key == key and cat.tables[0].row_count == 0
+            assert cat.foreign_keys["e4 link]"].parent_columns == key
+            valid = pa.RecordBatch.from_pylist([{"tenant]": 1, "id": 2}], schema=columns)
+            for table in (parent, child):
+                assert (
+                    sink.write(
+                        target, table, [valid], connection_string=conn_str, write_mode="append"
+                    )
+                    == 1
+                )
+            invalid = pa.RecordBatch.from_pylist([{"tenant]": 1, "id": 4}], schema=columns)
+            with pytest.raises(WriteError):
+                sink.write(
+                    target, child, [invalid], connection_string=conn_str, write_mode="append"
+                )
+            profile = source.profile_source(selected, sample_rows=1, **auth)
+            assert profile.tables[child]["sampled_rows"] == 1
+            assert source.schema(selected, **auth) == columns
+            assert (
+                pa.Table.from_batches(source.read(selected, **auth)).to_pylist()
+                == valid.to_pylist()
+            )
+        finally:
+            cur.execute(f"DROP TABLE IF EXISTS {qualified_name('dbo', child)}")
+            cur.execute(f"DROP TABLE IF EXISTS {qualified_name('dbo', parent)}")
+            cur.close()

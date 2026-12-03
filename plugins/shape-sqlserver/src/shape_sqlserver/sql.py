@@ -188,6 +188,33 @@ def redact_connection_string(text: str) -> str:
     return _PAIR.sub(hide, text)
 
 
+def _connection_secrets(text: str) -> list[str]:
+    """Read connection secrets so a driver diagnostic can mask bare values as well."""
+    values = []
+    for match in _PAIR.finditer(text):
+        if match["key"].strip().lower() not in _SECRET_KEYS:
+            continue
+        value = match["value"].strip()
+        if value.startswith("{") and value.endswith("}"):
+            value = value[1:-1].replace("}}", "}")
+        elif value[:1] in {"'", '"'} and value.endswith(value[0]):
+            value = value[1:-1]
+        if value:
+            values.append(value)
+    return values
+
+
+def redact_login_error(text: str, connection_string: str, *secrets: str) -> str:
+    """Mask both named credentials and bare values echoed by the driver."""
+    result = redact_connection_string(text)
+    for secret in sorted(
+        set([*_connection_secrets(connection_string), *secrets]), key=len, reverse=True
+    ):
+        if secret:
+            result = result.replace(secret, "***")
+    return result
+
+
 # --- catalog queries ---------------------------------------------------------------------
 
 TABLES_QUERY = """

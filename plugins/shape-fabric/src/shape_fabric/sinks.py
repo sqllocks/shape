@@ -40,11 +40,12 @@ import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from typing import Any
-from urllib.parse import SplitResult, parse_qsl, unquote, urlsplit
+from urllib.parse import SplitResult, parse_qs, parse_qsl, unquote, urlsplit
 
 import pyarrow as pa  # type: ignore[import-untyped]
 
 from shape.errors import ShapeError
+from shape.generation._ddl import alter_table_add, script_comment
 from shape.plugins.schemes import local_path, uri_scheme
 from shape.security.redact import redact_text
 
@@ -58,7 +59,13 @@ from .eventstream_writer import EventstreamWriter
 from .kusto import create_table_command
 from .kusto import q as kql_identifier
 from .lakehouse import LakehouseWriter, _check_format
-from .sqldb import SqlDatabaseWriter, check_mode, plan_write, prepare_constraint_tables
+from .sqldb import (
+    SqlDatabaseWriter,
+    check_mode,
+    constraint_plan,
+    plan_write,
+    prepare_constraint_tables,
+)
 from .synapse import SYNAPSE_HOST, SynapseWriter
 from .warehouse import WarehouseWriter
 
@@ -289,6 +296,33 @@ def _prepare_constraints(sink: Any, uri: str, tables: Mapping[str, Mapping[str, 
                 return transaction
 
 
+def _table_artifact(
+    uri: str, table: str, schema: pa.Schema, options: dict[str, Any], *, warehouse: bool
+) -> str:
+    """Use the same checked constraints and table DDL as the live writer."""
+    query = parse_qs(urlsplit(uri).query)
+    table = _prefixed_table(table, options)
+    schema_name = str(options.get("schema_name") or query.get("schema", ["dbo"])[0])
+    ddl = constraint_plan(schema_name, table, schema, warehouse, options)
+    sql = _tsql.create_table_sql(
+        schema_name,
+        table,
+        schema,
+        warehouse=warehouse,
+        columns=options.get("columns"),
+        primary_key=options.get("primary_key") or (),
+        constraint_ddl=ddl,
+        warehouse_identity=warehouse,
+    )
+    qualified = _tsql.qualified(schema_name, table)
+    alters = [
+        alter_table_add(qualified, clause, use_go=False)
+        for clause in (*ddl.after_create, *ddl.foreign_keys)
+    ]
+    notes = ["-- " + script_comment(note) for note in ddl.notes]
+    return "\n".join([*notes, sql + ";" if alters else sql, *alters])
+
+
 class SqlDatabaseSink:
     name = "sql-database"
     schemes = ("sql-database",)
@@ -314,19 +348,8 @@ class SqlDatabaseSink:
                     pass
 
     def ddl(self, uri: str, table: str, schema: pa.Schema, **options: Any) -> str:
-        """CREATE TABLE without sign-in or a connection."""
-        from urllib.parse import parse_qs, urlsplit
-
-        query = parse_qs(urlsplit(uri).query)
-        table = _prefixed_table(table, dict(options))
-        return _tsql.create_table_sql(
-            str(options.get("schema_name") or query.get("schema", ["dbo"])[0]),
-            table,
-            schema,
-            warehouse=False,
-            columns=options.get("columns"),
-            primary_key=options.get("primary_key") or (),
-        )
+        """CREATE TABLE and declared constraints without signing in."""
+        return _table_artifact(uri, table, schema, options, warehouse=False)
 
     def write(self, uri: str, table: str, batches: Iterable[pa.RecordBatch], **options: Any) -> int:
         opts = dict(options)
@@ -386,6 +409,7 @@ class SqlDatabaseSink:
             conn,
             credential=credential,
             connection=connection,
+            warehouse=False,
             schema_name=schema_name,
         ) as writer:
             yield writer, keys
@@ -398,19 +422,8 @@ class WarehouseSink:
     prepare_constraints = _prepare_constraints
 
     def ddl(self, uri: str, table: str, schema: pa.Schema, **options: Any) -> str:
-        """CREATE TABLE without sign-in or a connection."""
-        from urllib.parse import parse_qs, urlsplit
-
-        query = parse_qs(urlsplit(uri).query)
-        table = _prefixed_table(table, dict(options))
-        return _tsql.create_table_sql(
-            str(options.get("schema_name") or query.get("schema", ["dbo"])[0]),
-            table,
-            schema,
-            warehouse=True,
-            columns=options.get("columns"),
-            primary_key=options.get("primary_key") or (),
-        )
+        """CREATE TABLE and declared constraints without signing in."""
+        return _table_artifact(uri, table, schema, options, warehouse=True)
 
     def write(self, uri: str, table: str, batches: Iterable[pa.RecordBatch], **options: Any) -> int:
         opts = dict(options)
@@ -422,7 +435,8 @@ class WarehouseSink:
     def _constraint_writer(
         self, uri: str, opts: dict[str, Any]
     ) -> Iterator[tuple[WarehouseWriter, dict[str, Any]]]:
-        if any(key.lower() == "token" for key, _ in parse_qsl(urlsplit(uri).query)):
+        query = parse_qs(urlsplit(uri).query, keep_blank_values=True)
+        if any(key.lower() == "token" for key in query):
             raise ShapeError("pass the token in sink options")
         conn = connection_string_for(uri, opts, "warehouse")
         token = _supplied_token(opts)
@@ -438,7 +452,7 @@ class WarehouseSink:
             connection=connection,
             filesystem=filesystem,
             storage=Storage(credential=credential, filesystem=filesystem) if token else None,
-            schema_name=opts.pop("schema_name", "dbo"),
+            schema_name=opts.pop("schema_name", query.get("schema", ["dbo"])[0]),
         ) as writer:
             keys = _take(
                 opts,
@@ -758,19 +772,8 @@ class SqlServerSink:
     schemes = ("mssql", "sqlserver")
 
     def ddl(self, uri: str, table: str, schema: pa.Schema, **options: Any) -> str:
-        """CREATE TABLE without sign-in or a connection."""
-        from urllib.parse import parse_qs, urlsplit
-
-        query = parse_qs(urlsplit(uri).query)
-        table = _prefixed_table(table, dict(options))
-        return _tsql.create_table_sql(
-            str(options.get("schema_name") or query.get("schema", ["dbo"])[0]),
-            table,
-            schema,
-            warehouse=False,
-            columns=options.get("columns"),
-            primary_key=options.get("primary_key") or (),
-        )
+        """CREATE TABLE and declared constraints without signing in."""
+        return _table_artifact(uri, table, schema, options, warehouse=False)
 
     def __init__(self, *, connect: Callable[..., Any] | None = None) -> None:
         self._connect = connect
