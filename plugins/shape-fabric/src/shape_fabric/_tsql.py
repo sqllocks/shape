@@ -217,6 +217,7 @@ def create_table_sql(
     options: str | None = None,
     constraint_ddl: ConstraintDDL | None = None,
     synapse: bool = False,
+    warehouse_identity: bool = False,
 ) -> str:
     """DDL for ``schema``. Key columns are ``NOT NULL``; a Warehouse key is added by a
     separate ``ALTER TABLE ... NONCLUSTERED ... NOT ENFORCED`` after ``CREATE TABLE``.
@@ -236,10 +237,19 @@ def create_table_sql(
         sql_type = column_type(
             field, meta, warehouse=warehouse, key=field.name in indexed, synapse=synapse
         )
-        nullable = bool(meta.get("nullable", True)) and field.name not in key
-        identity = None if warehouse else identity_parts(meta)  # a Warehouse has no identity
+        nullable = bool(meta.get("nullable", field.nullable)) and field.name not in key
+        identity = identity_parts(meta) if not warehouse or warehouse_identity else None
         if identity is not None:
-            sql_type = f"BIGINT IDENTITY({identity[0]}, {identity[1]})"
+            if warehouse:
+                if identity != (1, 1):
+                    raise ShapeError(
+                        "Fabric Warehouse does not support a custom identity seed or increment"
+                    )
+                if not pat.is_int64(field.type):
+                    raise ShapeError("Fabric Warehouse IDENTITY requires a bigint column")
+                sql_type = "BIGINT IDENTITY"
+            else:
+                sql_type = f"BIGINT IDENTITY({identity[0]}, {identity[1]})"
             nullable = False
         default = (
             f" DEFAULT {constraint_ddl.defaults[field.name]}"

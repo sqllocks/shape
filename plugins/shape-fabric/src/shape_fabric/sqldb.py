@@ -23,7 +23,8 @@ already there:
 generated values between ``SET IDENTITY_INSERT ... ON`` and ``OFF``, so the keys that child foreign
 keys reference are kept; ``identity="server"`` leaves the column out and lets the server number the
 rows, and is refused when ``identity_references`` (``{"child", "column", "parent_column"}``) says a
-foreign key points at the column. A Warehouse has no identity: the setting is ignored there.
+foreign key points at the column. The direct SQL writer's Warehouse INSERT path skips identity
+settings. The dedicated Warehouse writer handles identity columns through staged COPY.
 
 **Constraints.** ``constraints="disable"`` runs ``ALTER TABLE ... NOCHECK CONSTRAINT ALL`` on a
 table that already exists, loads, then ``ALTER TABLE ... WITH CHECK CHECK CONSTRAINT ALL``. When
@@ -179,6 +180,7 @@ class SqlConnection:
         self.warehouse = (
             _tsql.is_warehouse(self.connection_string) if warehouse is None else warehouse
         )
+        self.warehouse_identity = False
         # A Synapse dedicated pool refuses CREATE/DROP TABLE inside a transaction (error 111212),
         # which the first statement of a non-autocommit connection has already opened.
         self.ddl_autocommit = False
@@ -296,6 +298,7 @@ def prepare_constraint_tables(
             columns=options.get("columns"),
             primary_key=options.get("primary_key") or (),
             constraint_ddl=compiled,
+            warehouse_identity=db.warehouse_identity,
         )
         plans.append((table, sname, plan.mode, schema, options, compiled))
     try:
@@ -498,6 +501,7 @@ def prepare_table(
             options=options,
             constraint_ddl=constraint_ddl,
             synapse=synapse,
+            warehouse_identity=db.warehouse_identity,
         )
     )
     if constraint_ddl:

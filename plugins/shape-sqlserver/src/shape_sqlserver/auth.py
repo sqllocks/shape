@@ -14,6 +14,7 @@ from typing import Any
 
 from .sql import (
     SqlServerError,
+    connection_secrets,
     normalize_connection_string,
     redact_connection_string,
     register_converters,
@@ -183,6 +184,8 @@ def connect(connection_string: str, creds: Credentials | None = None, *, timeout
             "pyodbc is not available. Install it and the Microsoft ODBC Driver 18 for SQL Server "
             "(on Linux also unixODBC)."
         ) from exc
+    secrets = connection_secrets(connection_string)
+    message = ""
     try:
         if creds.method == "sql":
             conn = pyodbc.connect(connection_string, timeout=timeout, autocommit=True)
@@ -191,14 +194,27 @@ def connect(connection_string: str, creds: Credentials | None = None, *, timeout
                 pyodbc, connection_string, creds, timeout=timeout, autocommit=True
             )
         else:
-            token = token_struct(access_token(creds))
+            try:
+                raw_token = access_token(creds)
+            except SqlServerError:
+                raise
+            except Exception:
+                raise SqlServerError(
+                    "could not obtain an Entra token for Azure SQL; check the configured identity"
+                ) from None
+            secrets.append(raw_token.decode("utf-16-le"))
             conn = pyodbc.connect(
                 connection_string,
-                attrs_before={ACCESS_TOKEN_ATTR: token},
+                attrs_before={ACCESS_TOKEN_ATTR: token_struct(raw_token)},
                 timeout=timeout,
                 autocommit=True,
             )
     except pyodbc.Error as exc:
-        raise SqlServerError(f"could not connect: {redact_connection_string(str(exc))}") from None
+        message = "could not connect: " + redact_connection_string(str(exc))
+        for secret in sorted(set(secrets), key=len, reverse=True):
+            if secret:
+                message = message.replace(secret, "***")
+    if message:
+        raise SqlServerError(message)
     register_converters(conn)
     return conn

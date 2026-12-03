@@ -1,6 +1,7 @@
 """R1 WP4 conformance across the T-SQL engine routes."""
 
 import sys
+from contextlib import closing
 from types import SimpleNamespace
 from urllib.parse import urlencode
 
@@ -46,7 +47,11 @@ PLATFORMS = [
 
 
 def selected(platform, operation):
-    (capability,) = shape.engine_capabilities(platform=platform, operation=operation)
+    (capability,) = (
+        candidate
+        for candidate in shape.engine_capabilities(platform=platform, operation=operation)
+        if candidate.group in {"shape.sources", "shape.sinks"}
+    )
     return capability, next(op for op in capability.operations if op.name == operation)
 
 
@@ -126,6 +131,7 @@ def test_ddl_renders_endpoint_constraints_and_arrow_nullability(
         TSQL_SCHEMA.append(pa.field("required", pa.bool_(), nullable=False)),
         schema_name=SCHEMA_NAME,
         primary_key=KEY,
+        columns={"memo]": {"max_length": 12}},
         unique=[["memo]"]],
         defaults={"memo]": "none"},
         foreign_keys=[{"name": "link]", "columns": KEY, "ref_table": PARENT, "ref_columns": KEY}],
@@ -171,3 +177,78 @@ def test_catalog_redacts_uri_credentials_and_driver_auth_errors(monkeypatch):
     with pytest.raises(SqlServerError, match="could not connect") as login_error:
         source.read_catalog(reader_uri(), user="test", password="pwd-sensitive-value")
     assert "pwd-sensitive-value" not in str(login_error.value)
+
+
+def test_warehouse_schema_only_create_leaves_staging_unopened(monkeypatch):
+    from shape_fabric.testing import FakeSqlServer
+
+    def connect_storage(**options):
+        pytest.fail("empty table creation must not open OneLake staging")
+
+    monkeypatch.setitem(sys.modules, "adlfs", SimpleNamespace(AzureBlobFileSystem=connect_storage))
+    server = FakeSqlServer(warehouse=True)
+    sink = default_host().get("shape.sinks", "warehouse")
+    uri = "warehouse://warehouse.example.test/test"
+    with closing(server.connect(uri)) as conn:
+        assert (
+            sink.write(
+                uri,
+                "empty",
+                [],
+                connection=conn,
+                schema=TSQL_SCHEMA,
+                primary_key=KEY,
+                staging_path="onelake://workspace/lakehouse/Files",
+            )
+            == 0
+        )
+    assert server.rows("dbo", "empty") == []
+
+
+def test_warehouse_copy_scopes_cleanup_and_identity_are_independent(monkeypatch):
+    from shape_fabric import WriteError
+    from shape_fabric.testing import FakeSqlServer, MemoryFS
+
+    calls = []
+    server = FakeSqlServer(warehouse=True)
+
+    def get_token(scope):
+        calls.append(scope)
+        return SimpleNamespace(token="test-token", expires_on=4100000000)
+
+    class Staging(MemoryFS):
+        def __init__(self, **options):
+            super().__init__()
+            options["credential"].get_token("https://storage.azure.com/.default")
+            server.files = self
+
+    def connect_sql(text, **kwargs):
+        assert 1256 in kwargs["attrs_before"]
+        return server.connect(text)
+
+    def fail_copy(sql, params):
+        if sql.startswith("COPY INTO"):
+            assert "IDENTITY_INSERT = 'ON'" in sql
+            raise RuntimeError("recorded COPY failure")
+
+    monkeypatch.setitem(sys.modules, "adlfs", SimpleNamespace(AzureBlobFileSystem=Staging))
+    monkeypatch.setitem(
+        sys.modules, "pyodbc", SimpleNamespace(connect=connect_sql, Error=RuntimeError)
+    )
+    server.fail = fail_copy
+    sink = default_host().get("shape.sinks", "warehouse")
+    batch = pa.RecordBatch.from_pydict({"id": [1, 2]})
+    with pytest.raises(WriteError, match="recorded COPY failure"):
+        sink.write(
+            "warehouse://warehouse.example.test/test",
+            "load",
+            [batch],
+            columns={"id": {"identity": True}},
+            primary_key=["id"],
+            credential=SimpleNamespace(get_token=get_token),
+            staging_path="onelake://workspace/lakehouse/Files",
+        )
+    assert calls == ["https://database.windows.net/.default", "https://storage.azure.com/.default"]
+    assert any("BIGINT IDENTITY NOT NULL" in sql for sql in server.statements)
+    assert server.files.files == {}
+    assert ("dbo", "load") not in server.tables

@@ -79,11 +79,14 @@ def copy_literal(url: str) -> str:
     return "'" + url.replace("'", "''") + "'"
 
 
-def copy_into_sql(schema_name: str, table: str, folder_url: str) -> str:
+def copy_into_sql(
+    schema_name: str, table: str, folder_url: str, *, identity_insert: bool = False
+) -> str:
     # the table name is quoted by _tsql.qualified; the location passed copy_literal's check
+    identity = ", IDENTITY_INSERT = 'ON'" if identity_insert else ""
     return (
         f"COPY INTO {_tsql.qualified(schema_name, table)} "
-        f"FROM {copy_literal(folder_url)} WITH (FILE_TYPE = 'PARQUET')"
+        f"FROM {copy_literal(folder_url)} WITH (FILE_TYPE = 'PARQUET'{identity})"
     )  # nosec B608
 
 
@@ -114,6 +117,8 @@ def chunked(batches: Iterable[pa.RecordBatch], chunk_rows: int) -> Iterator[list
 class WarehouseWriter:
     """Tables into a Fabric Warehouse by ``COPY INTO``; see the module docstring."""
 
+    supports_copy_identity = True
+
     def __init__(
         self,
         connection_string: str | None = None,
@@ -136,6 +141,7 @@ class WarehouseWriter:
             raise ShapeError("staging_path must be a OneLake path (abfss:// or onelake://)")
         self.staging = onelake.parse(staging_path)
         self.db = SqlConnection(connection_string, credential, connection, connect, True)
+        self.db.warehouse_identity = self.supports_copy_identity
         self.storage = storage or Storage(credential=credential, filesystem=filesystem)
         self.schema_name = schema_name
         self.run_id = run_id or uuid.uuid4().hex[:12]
@@ -215,11 +221,17 @@ class WarehouseWriter:
             columns=columns,
             primary_key=primary_key,
             constraint_ddl=compiled,
+            synapse=not self.supports_copy_identity,
+            warehouse_identity=self.db.warehouse_identity,
+        )
+        identity_insert = self.supports_copy_identity and any(
+            (columns or {}).get(field, {}).get("identity") for field in use_schema.names
         )
         for note in compiled.notes:
             log.warning("%s", note)
         folder = self._folder(table)
         created = False
+        staging_started = False
         db = self.db
         try:
             if declarations or prepared_constraints is _PREPARED_CONSTRAINTS:
@@ -234,15 +246,19 @@ class WarehouseWriter:
                     constraint_ddl=compiled,
                     prepared_constraints=prepared_constraints,
                     declarations={**declarations, "schema": use_schema},
+                    synapse=not self.supports_copy_identity,
                 )
             else:
                 created = self._prepare(sname, table, mode, use_schema, columns, primary_key)
             if first is None:
                 return 0
+            staging_started = True
             staged = self._stage(table, folder, first, stream, chunk_rows)
             copy_mode = "append" if prepared_constraints is _PREPARED_CONSTRAINTS else mode
             try:
-                loaded = self._copy(sname, table, folder, copy_mode, created, staged)
+                loaded = self._copy(
+                    sname, table, folder, copy_mode, created, identity_insert=identity_insert
+                )
             except Exception as exc:
                 # 13840 is a server-side OneLake token exchange failure, not a bad row.
                 # The client's storage token cannot be supplied to COPY INTO. Do not
@@ -273,7 +289,7 @@ class WarehouseWriter:
                     columns,
                     primary_key,
                 )
-                loaded = self._insert_staged(sname, table, folder)
+                loaded = self._insert_staged(sname, table, folder, identity_insert=identity_insert)
             if loaded != staged:
                 raise ShapeError(
                     f"COPY INTO loaded {loaded:,} of the {staged:,} staged rows of {sname}.{table}"
@@ -287,7 +303,8 @@ class WarehouseWriter:
             undo(db, sname, table, created)
             raise WriteError(f"loading {sname}.{table} failed: {_tsql.redact(str(exc))}") from exc
         finally:
-            self._cleanup(folder)
+            if staging_started:
+                self._cleanup(folder)
 
     def _prepare(
         self,
@@ -341,20 +358,28 @@ class WarehouseWriter:
         folder: onelake.OneLakePath,
         mode: str,
         created: bool,
-        staged: int,
+        *,
+        identity_insert: bool,
     ) -> int:
         db = self.db
         before = None
         if mode == "append" and not created:
             before = int(db.execute(_tsql.count_sql(schema_name, table)).fetchone()[0])
-        cursor = db.execute(self._copy_statement(schema_name, table, folder))
+        sql = (
+            copy_into_sql(schema_name, table, folder.https() + "/", identity_insert=True)
+            if identity_insert
+            else self._copy_statement(schema_name, table, folder)
+        )
+        cursor = db.execute(sql)
         reported = getattr(cursor, "rowcount", -1)
         if isinstance(reported, int) and reported >= 0:
             return reported
         count = int(db.execute(_tsql.count_sql(schema_name, table)).fetchone()[0])
         return count - (before or 0)
 
-    def _insert_staged(self, schema_name: str, table: str, folder: onelake.OneLakePath) -> int:
+    def _insert_staged(
+        self, schema_name: str, table: str, folder: onelake.OneLakePath, *, identity_insert: bool
+    ) -> int:
         """Recover server token failure through the existing authenticated SQL connection.
 
         Read staged Parquet a batch at a time. Neither the whole table nor a whole
@@ -367,7 +392,11 @@ class WarehouseWriter:
         deadline = time.monotonic() + limit
         cursor = self.db.get().cursor()
         total = 0
+        identity_enabled = False
         try:
+            if identity_insert:
+                cursor.execute(_tsql.identity_insert_sql(schema_name, table, True))
+                identity_enabled = True
             before = int(cursor.execute(count_sql).fetchone()[0])
             index = 0
             while True:
@@ -406,9 +435,13 @@ class WarehouseWriter:
                 )
             return loaded
         finally:
-            close = getattr(cursor, "close", None)
-            if close is not None:
-                close()
+            try:
+                if identity_enabled:
+                    cursor.execute(_tsql.identity_insert_sql(schema_name, table, False))
+            finally:
+                close = getattr(cursor, "close", None)
+                if close is not None:
+                    close()
 
     def _cleanup(self, folder: onelake.OneLakePath) -> None:
         try:

@@ -163,6 +163,7 @@ class SynapseWriter(WarehouseWriter):
     """Tables into a Synapse dedicated SQL pool by ``COPY INTO``; see the module docstring."""
 
     int96_timestamps = True  # COPY INTO reads no micro/nanosecond INT64 timestamps
+    supports_copy_identity = False
 
     def __init__(
         self,

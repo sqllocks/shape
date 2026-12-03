@@ -170,6 +170,8 @@ Lane: [E3](lane_status/E3.md) (`lane/E3`).
 
 ### WP4. Unify T-SQL discovery and verify endpoint behavior
 
+Lane: [E4](lane_status/E4.md) (`lane/E4`).
+
 - **Scope.** Expose the shared SQL catalog as a schema-only operation through the selected
   engine path for SQL Server, Azure SQL Database, Warehouse and Fabric SQL database. Pair
   their common reader with the correct sink and DDL dialect. Preserve enforced SQL keys

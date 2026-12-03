@@ -316,7 +316,8 @@ def render_table(
     indexed = set(key) | constraints.unique_columns
     for field in schema:
         info = meta.get(field.name, {})
-        nullable = bool(info.get("nullable", True)) and field.name not in key
+        default_nullable = field.nullable if dialect in ("tsql", FABRIC_WAREHOUSE) else True
+        nullable = bool(info.get("nullable", default_nullable)) and field.name not in key
         sql_type = _column_type(field, info, dialect, key=field.name in indexed)
         if legacy_design_types:
             # Presentation only: canonical validation above must always run first.
@@ -329,11 +330,21 @@ def render_table(
             )
         if field.name in constraints.defaults:
             sql_type += f" DEFAULT {constraints.defaults[field.name]}"
-        if info.get("identity") and dialect == "tsql":
+        if info.get("identity") and (dialect == "tsql" or fabric):
             spec = info["identity"] if isinstance(info["identity"], Mapping) else {}
             seed = _identity_number(spec.get("start", 1), "identity start")
             step = _identity_number(spec.get("step", 1), "identity step")
-            sql_type = f"BIGINT IDENTITY({seed}, {step})"
+            if fabric:
+                if (seed, step) != (1, 1):
+                    raise ValueError(
+                        "Fabric Warehouse does not support a custom identity seed or increment"
+                    )
+                if not pat.is_int64(field.type):
+                    raise ValueError("Fabric Warehouse IDENTITY requires a bigint column")
+                sql_type = "BIGINT IDENTITY"
+                nullable = False
+            else:
+                sql_type = f"BIGINT IDENTITY({seed}, {step})"
         defs.append(f"    {q(field.name):<30} {sql_type:<20} {'NULL' if nullable else 'NOT NULL'}")
     if key and not fabric:
         cols = ", ".join(q(c) for c in key)

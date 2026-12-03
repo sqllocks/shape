@@ -237,9 +237,10 @@ class FakeConnection:
         if not m:
             raise RuntimeError(f"FakeConnection cannot run: {text}")
         name = m["table"].replace("]]", "]")
-        table = next((t for t in self.tables if t.name == name and t.schema == m["schema"]), None)
+        schema = m["schema"].replace("]]", "]")
+        table = next((t for t in self.tables if t.name == name and t.schema == schema), None)
         if table is None:
-            raise RuntimeError(f"Invalid object name '{m['schema']}.{name}'.")
+            raise RuntimeError(f"Invalid object name '{schema}.{name}'.")
         if name in self.fail_reads:
             raise RuntimeError(f"The SELECT permission was denied on the object '{name}'.")
         index = {c.name: i for i, c in enumerate(table.columns)}

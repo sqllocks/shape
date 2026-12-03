@@ -33,6 +33,19 @@ DDL batch. SQL Server and Azure SQL keep their enforced inline keys. Staging upl
 cleanup use one cached filesystem with the same credential, including after a failed load;
 an unrelated ambient storage key cannot replace an explicit identity.
 
+Use the dedicated `sql-database://` sink for the writable Fabric SQL database
+endpoint. Fabric SQL database enforces primary and foreign keys and supports
+Microsoft Entra authentication. Write to one database per connection and use
+the database endpoint for DDL and DML. See [Fabric SQL database limits](https://learn.microsoft.com/en-us/fabric/database/sql/limitations).
+
+The `warehouse://` sink renders keys with `NOT ENFORCED` and omits `DEFAULT`
+clauses. Identity columns use `BIGINT IDENTITY` with service-assigned ranges and
+no custom seed or increment. The batch writer can preserve supplied identity
+values using the Warehouse `COPY INTO` identity option. A configured staging
+path is required. Empty table creation makes no OneLake calls. Staging data and
+cleanup use the storage audience separately from SQL sign-in.
+[Warehouse identity columns](https://learn.microsoft.com/en-us/fabric/data-warehouse/identity)
+
 ## `mssql://`: a live SQL Server, Azure SQL or Fabric SQL sink
 
 The `sqlserver` sink handles `mssql://` and `sqlserver://` through bulk insert.
@@ -74,7 +87,7 @@ sink.write(
   `identity=server` leaves the column out so the server numbers the rows, and raises a `ShapeError`
   (`identity=server would break the foreign key <child>.<column> -> <table>.<column>`) before any
   connection is made when `identity_references` lists a key that points at the column; a table whose
-  columns are all identity columns is refused too. Fabric Warehouse ignores identity.
+  columns are all identity columns is refused too.
 * **Constraints.** `constraints=disable` runs `ALTER TABLE ... NOCHECK CONSTRAINT ALL` on a table that
   already exists, loads and commits, then `ALTER TABLE ... WITH CHECK CHECK CONSTRAINT ALL`. If
   that fails, `ConstraintError` (a `WriteError` with `exit_code = 1`; `shape` exits 1) names each
