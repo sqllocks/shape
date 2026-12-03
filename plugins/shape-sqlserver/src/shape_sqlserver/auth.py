@@ -14,9 +14,8 @@ from typing import Any
 
 from .sql import (
     SqlServerError,
-    connection_secrets,
     normalize_connection_string,
-    redact_connection_string,
+    redact_login_error,
     register_converters,
 )
 
@@ -184,8 +183,8 @@ def connect(connection_string: str, creds: Credentials | None = None, *, timeout
             "pyodbc is not available. Install it and the Microsoft ODBC Driver 18 for SQL Server "
             "(on Linux also unixODBC)."
         ) from exc
-    secrets = connection_secrets(connection_string)
-    message = ""
+    bearer = ""
+    message = None
     try:
         if creds.method == "sql":
             conn = pyodbc.connect(connection_string, timeout=timeout, autocommit=True)
@@ -202,7 +201,7 @@ def connect(connection_string: str, creds: Credentials | None = None, *, timeout
                 raise SqlServerError(
                     "could not obtain an Entra token for Azure SQL; check the configured identity"
                 ) from None
-            secrets.append(raw_token.decode("utf-16-le"))
+            bearer = raw_token.decode("utf-16-le")
             conn = pyodbc.connect(
                 connection_string,
                 attrs_before={ACCESS_TOKEN_ATTR: token_struct(raw_token)},
@@ -210,11 +209,8 @@ def connect(connection_string: str, creds: Credentials | None = None, *, timeout
                 autocommit=True,
             )
     except pyodbc.Error as exc:
-        message = "could not connect: " + redact_connection_string(str(exc))
-        for secret in sorted(set(secrets), key=len, reverse=True):
-            if secret:
-                message = message.replace(secret, "***")
-    if message:
-        raise SqlServerError(message)
+        message = redact_login_error(str(exc), connection_string, bearer)
+    if message is not None:
+        raise SqlServerError(f"could not connect: {message}")
     register_converters(conn)
     return conn

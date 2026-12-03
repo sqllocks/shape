@@ -252,3 +252,19 @@ def test_warehouse_copy_scopes_cleanup_and_identity_are_independent(monkeypatch)
     assert any("BIGINT IDENTITY NOT NULL" in sql for sql in server.statements)
     assert server.files.files == {}
     assert ("dbo", "load") not in server.tables
+
+
+def test_warehouse_driver_diagnostic_masks_credential_token(monkeypatch):
+    from shape_fabric._tsql import connect
+
+    class DriverError(Exception):
+        pass
+
+    def login(*args, **kwargs):
+        raise DriverError("rejected short-lived-bearer")
+
+    monkeypatch.setitem(sys.modules, "pyodbc", SimpleNamespace(Error=DriverError, connect=login))
+    with pytest.raises(ShapeError, match="could not connect: rejected") as failure:
+        connect("Server=warehouse.example.test", lambda scope: "short-lived-bearer", retries=1)
+    assert "short-lived-bearer" not in str(failure.value)
+    assert failure.value.__context__ is None

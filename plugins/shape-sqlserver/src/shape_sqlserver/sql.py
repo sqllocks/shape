@@ -188,7 +188,7 @@ def redact_connection_string(text: str) -> str:
     return _PAIR.sub(hide, text)
 
 
-def connection_secrets(text: str) -> list[str]:
+def _connection_secrets(text: str) -> list[str]:
     """Read connection secrets so a driver diagnostic can mask bare values as well."""
     values = []
     for match in _PAIR.finditer(text):
@@ -202,6 +202,17 @@ def connection_secrets(text: str) -> list[str]:
         if value:
             values.append(value)
     return values
+
+
+def redact_login_error(text: str, connection_string: str, *secrets: str) -> str:
+    """Mask both named credentials and bare values echoed by the driver."""
+    result = redact_connection_string(text)
+    for secret in sorted(
+        set([*_connection_secrets(connection_string), *secrets]), key=len, reverse=True
+    ):
+        if secret:
+            result = result.replace(secret, "***")
+    return result
 
 
 # --- catalog queries ---------------------------------------------------------------------
