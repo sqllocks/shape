@@ -26,6 +26,7 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Iterable, Mapping
+from itertools import chain
 from typing import Any
 
 import pyarrow as pa  # type: ignore[import-untyped]
@@ -109,7 +110,7 @@ class EventhouseWriter:
 
                 def lines() -> Iterable[bytes]:
                     nonlocal rows
-                    for batch in [first, *stream]:
+                    for batch in chain((first,), stream):
                         rows += batch.num_rows
                         yield from (_line(r) for r in rows_of(batch))
 

@@ -13,6 +13,8 @@
   (``mssql://`` and ``sqlserver://`` URIs, bulk insert) and ``warehouse`` to a Fabric Warehouse
   (``warehouse://``, Parquet staged in OneLake then ``COPY INTO``), ``synapse`` to a Synapse
   dedicated SQL pool (``synapse://``, Parquet staged in ADLS Gen2 then ``COPY INTO``).
+  ``sql-database``, ``lakehouse`` and ``eventhouse`` handle Fabric SQL database,
+  concrete OneLake Files folders and Eventhouse batch writes respectively.
 * Writers (a Python API; the scale router's sinks are built on it): ``LakehouseWriter`` (files
   in OneLake or a folder), ``SqlDatabaseWriter`` (Fabric SQL database, Azure SQL, SQL Server),
   ``WarehouseWriter`` (Parquet staged in OneLake, then ``COPY INTO``), ``SynapseWriter``
@@ -39,6 +41,9 @@ if TYPE_CHECKING:
     from .eventstream import EventstreamEmitter as EventstreamEmitter
     from .eventstream_writer import EventstreamWriter as EventstreamWriter
     from .lakehouse import LakehouseWriter as LakehouseWriter
+    from .sinks import EventhouseSink as EventhouseSink
+    from .sinks import LakehouseSink as LakehouseSink
+    from .sinks import SqlDatabaseSink as SqlDatabaseSink
     from .sinks import SqlServerSink as SqlServerSink
     from .sinks import SynapseSink as SynapseSink
     from .sinks import WarehouseSink as WarehouseSink
@@ -52,11 +57,14 @@ SHAPE_API = "1.0"
 _EXPORTS = {
     "AuthError": "errors",
     "EventhouseEmitter": "eventhouse",
+    "EventhouseSink": "sinks",
     "EventhouseWriter": "eventhouse_writer",
     "EventstreamEmitter": "eventstream",
     "EventstreamWriter": "eventstream_writer",
     "LakehouseSource": "source",
+    "LakehouseSink": "sinks",
     "LakehouseWriter": "lakehouse",
+    "SqlDatabaseSink": "sinks",
     "SqlDatabaseWriter": "sqldb",
     "SqlServerSink": "sinks",
     "SynapseSink": "sinks",

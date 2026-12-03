@@ -38,6 +38,8 @@ from shape_fabric.kusto import urllib_transport
 from shape_fabric.recording import Tape, TapeConnection, TapeTransport, save
 from shape_fabric.testing import sample_batches
 
+from shape.io.targets import sink_for_target
+
 pytestmark = pytest.mark.live
 RECORD = os.environ.get("SHAPE_RECORD_DIR")
 
@@ -76,18 +78,23 @@ def test_lakehouse_files_round_trip_and_profile_source():
 
     folder = f"{need('FABRIC_STAGING_PATH').rstrip('/')}/{unique('shape_live')}"
     cred = credential()
+    place = onelake.parse(folder)
+    target = f"onelake://{place.workspace}/{place.item}/{place.path}"
+    _, sink = sink_for_target(target)
     writer = LakehouseWriter(folder, credential=cred)
     storage = Storage(credential=cred)
     try:
-        assert writer.write_table("customer", sample_batches()) == 7
+        assert sink.write(target, "customer", sample_batches(), credential=cred) == 7
         writer.write_manifest(f"{folder}/_control/manifest.json", {"rows": 7})
         assert storage.exists(f"{folder}/customer/part-0001.parquet")
         assert storage.read_bytes(f"{folder}/_control/manifest.json")
         # the same place through the onelake:// source that profiling uses
-        place = onelake.parse(folder)
-        short = f"onelake://{place.workspace}/{place.item}/{place.path}/customer"
-        table = pa.Table.from_batches(list(LakehouseSource().read(short, credential=cred)))
-        assert table.num_rows == 7
+        table = pa.Table.from_batches(
+            list(LakehouseSource().read(f"{target}/customer", credential=cred))
+        )
+        assert table.column("id").to_pylist() == [
+            row for batch in sample_batches() for row in batch.column("id").to_pylist()
+        ]
     finally:
         storage.remove(folder, recursive=True)
 
@@ -107,10 +114,18 @@ def test_sql_database_round_trip():
         need("FABRIC_SQL_CONNECTION_STRING"), credential=credential(), connect=connect
     )
     try:
-        assert w.write_table(table, sample_batches(), primary_key=["id"]) == 7
+        # The injected connection carries the live endpoint and preserves the existing tape.
+        target = "sql-database://registered/dbo"
+        _, sink = sink_for_target(target)
+        assert (
+            sink.write(target, table, sample_batches(), primary_key=["id"], connection=w.db.get())
+            == 7
+        )
         assert w.write_table(table, sample_batches(), write_mode="truncate") == 7
-        cursor = w.db.execute(f"SELECT COUNT(*) FROM {_tsql.qualified('dbo', table)}")
-        assert cursor.fetchone()[0] == 7
+        cursor = w.db.execute(f"SELECT id FROM {_tsql.qualified('dbo', table)} ORDER BY id")
+        assert [row[0] for row in cursor.fetchall()] == sorted(
+            row for batch in sample_batches() for row in batch.column("id").to_pylist()
+        )
     finally:
         try:
             w.db.execute(f"DROP TABLE IF EXISTS {_tsql.qualified('dbo', table)}")
@@ -162,14 +177,23 @@ def test_eventhouse_writer_lands_a_table():
         tape = Tape(channel="http", scenario="live_eventhouse")
         transport = TapeTransport(tape, urllib_transport)
     w = EventhouseWriter(uri, token=token, transport=transport)
+    _, sink = sink_for_target(uri)
     try:
-        assert w.write_table("customer", sample_batches(), kql_table=table) == 7
+        assert (
+            sink.write(
+                uri, "customer", sample_batches(), kql_table=table, token=token, transport=transport
+            )
+            == 7
+        )
         import time
 
         deadline = time.monotonic() + 300
         while w.row_count(table) < 7 and time.monotonic() < deadline:
             time.sleep(10)
         assert w.row_count(table) == 7
+        assert [
+            int(row[0]) for row in w.client.query(f"['{table}'] | project id | order by id asc")
+        ] == sorted(row for batch in sample_batches() for row in batch.column("id").to_pylist())
         assert dedupe_query(
             table
         )  # (the writer's rows carry no key columns; the query is the emitter's)

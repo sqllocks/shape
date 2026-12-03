@@ -247,6 +247,23 @@ class ResolvedSink:
     event_format: str
 
 
+def emitter_for_scheme(scheme: str) -> Any | None:
+    """The installed emitter that owns this event URI scheme."""
+    if not scheme:
+        return None
+    from shape.plugins.host import default_host
+
+    host = default_host()
+    # The emitter named after the scheme comes first: a plugin that also writes ``file://``
+    # (FHIR NDJSON, say) must not take over the built-in ``file`` emitter by sorting before it.
+    names = host.names("shape.emitters")
+    for name in sorted(names, key=lambda n: n != scheme):
+        emitter = host.try_get("shape.emitters", name)
+        if emitter is not None and scheme in getattr(emitter, "schemes", ()):
+            return emitter
+    return None
+
+
 def open_sink(
     sink: str,
     *,
@@ -297,44 +314,36 @@ def open_sink(
             return ResolvedSink("file", "file", None, event_format)
         return FileSink(output, envelope=envelope, append=resuming)
     scheme = sink.split("://", 1)[0] if "://" in sink else ""
-    from shape.plugins.host import default_host
-
-    host = default_host()
-    # The emitter named after the scheme comes first: a plugin that also writes ``file://``
-    # (FHIR NDJSON, say) must not take over the built-in ``file`` emitter by sorting before it.
-    names = host.names("shape.emitters")
-    for name in sorted(names, key=lambda n: n != scheme):
-        emitter = host.try_get("shape.emitters", name)
-        if emitter is not None and scheme and scheme in getattr(emitter, "schemes", ()):
-            if event_format != "json":
-                if event_format not in getattr(emitter, "event_formats", ()):
-                    raise not_for(f"{scheme}://")
-                options["event_format"] = event_format
-            for key in getattr(emitter, "sink_config_keys", ()):
-                given = (sink_config or {}).get(emitter.name, {})
-                if key in given:
-                    options[key] = given[key]
-            if dry:
-                return ResolvedSink("emitter", scheme, str(emitter.name), event_format)
-            return EmitterSink(
-                emitter,
-                sink,
-                envelope=envelope,
-                resuming=resuming,
-                synthetic=synthetic,
-                **options,
-            )
+    emitter = emitter_for_scheme(scheme)
+    if emitter is not None:
+        if event_format != "json":
+            if event_format not in getattr(emitter, "event_formats", ()):
+                raise not_for(f"{scheme}://")
+            options["event_format"] = event_format
+        for key in getattr(emitter, "sink_config_keys", ()):
+            given = (sink_config or {}).get(emitter.name, {})
+            if key in given:
+                options[key] = given[key]
+        if dry:
+            return ResolvedSink("emitter", scheme, str(emitter.name), event_format)
+        return EmitterSink(
+            emitter,
+            sink,
+            envelope=envelope,
+            resuming=resuming,
+            synthetic=synthetic,
+            **options,
+        )
     if scheme:
         from shape.io.targets import sink_names_by_scheme
 
         if scheme in sink_names_by_scheme():
             if event_format != "json":
                 raise not_for(f"{scheme}://")
-            if dry:
-                from shape.io.targets import sink_for_target
+            from shape.streaming.emit.tables import TableEventSink, table_sink_for_target
 
-                return ResolvedSink("table", scheme, sink_for_target(sink)[0], event_format)
-            from shape.streaming.emit.tables import TableEventSink
+            if dry:
+                return ResolvedSink("table", scheme, table_sink_for_target(sink)[0], event_format)
 
             return TableEventSink(
                 sink, synthetic=synthetic, resuming=resuming, **dict(table_options or {})

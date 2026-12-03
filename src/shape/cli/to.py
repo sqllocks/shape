@@ -144,8 +144,8 @@ def sink_config(items: list[str] | None, *, offline: bool = False) -> dict[str, 
     }
 
 
-_SIGN_IN_SINKS = ("abfss", "delta", "sqlserver", "warehouse", "synapse")
-_SQL_SINKS = ("sqlserver", "warehouse", "synapse")
+_SQL_SINKS = ("sqlserver", "warehouse", "synapse", "sql-database")
+_SIGN_IN_SINKS = ("abfss", "delta", "lakehouse", "eventhouse", *_SQL_SINKS)
 
 
 def sign_in_options(a: argparse.Namespace, name: str, *, offline: bool = False) -> dict[str, Any]:
@@ -163,6 +163,8 @@ def sign_in_options(a: argparse.Namespace, name: str, *, offline: bool = False) 
             f"warehouse:// and synapse:// targets, not the {name} sink (it signs in with its own "
             "environment variables or a password reference)"
         )
+    if conn and name in {"lakehouse", "eventhouse"}:
+        raise ValueError(f"--connection-string is not supported by the {name} sink")
     options: dict[str, Any] = {}
     if offline:  # --dry-run: the credential is made, and the string looked up, when the run starts
         if conn and credrefs.is_reference(conn):
@@ -237,6 +239,7 @@ def target_options(
                     "synapse",
                     "sql-database",
                     "lakehouse",
+                    "eventhouse",
                     "kql",
                 }
                 if name not in supported:

@@ -1,13 +1,9 @@
 """``Sink`` adapters over the writers, for code that works with the ``shape.sinks`` Protocol.
 
 Each class has the Protocol's ``write(uri, table, batches, **options) -> int``: one table per call,
-the writer built from the URI and the options and closed afterwards. Three are registered as
-``shape.sinks`` entry points: ``sqlserver`` (:class:`SqlServerSink`, schemes ``mssql`` and
-``sqlserver``), ``warehouse`` (:class:`WarehouseSink`) and ``synapse`` (:class:`SynapseSink`).
-The others are not; the scale router's
-sinks (and ``shape generate``) choose the names under which they appear. Use the writers
-directly (``LakehouseWriter``, ``SqlDatabaseWriter``, ``WarehouseWriter``, ``EventhouseWriter``,
-``EventstreamWriter``) when you write several tables over one connection.
+the writer built from the URI and the options and closed afterwards. The SQL Server, Warehouse,
+Synapse, SQL database, Lakehouse Files and Eventhouse batch sinks are entry points.
+Use the writers directly when writing several tables over one connection.
 
 =================  =============================================  =============================
 class              URI                                            options
@@ -39,24 +35,29 @@ EventstreamSink    ``eventstream://<name>[/<entity>]``            connection_str
 from __future__ import annotations
 
 import logging
+import os
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from typing import Any
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import SplitResult, parse_qsl, unquote, urlsplit
 
 import pyarrow as pa  # type: ignore[import-untyped]
 
 from shape.errors import ShapeError
+from shape.plugins.schemes import local_path, uri_scheme
+from shape.security.redact import redact_text
 
-from . import _tsql
+from . import _tsql, onelake
 from ._storage import Storage
 from ._tsql import build_connection_string
 from .errors import WriteError
+from .eventhouse import ENV_TOKEN, EventhouseTarget, parse_uri
 from .eventhouse_writer import EventhouseWriter
 from .eventstream_writer import EventstreamWriter
-from .lakehouse import LakehouseWriter
-from .sqldb import SqlDatabaseWriter, plan_write, prepare_constraint_tables
+from .kusto import q as kql_identifier
+from .lakehouse import LakehouseWriter, _check_format
+from .sqldb import SqlDatabaseWriter, check_mode, plan_write, prepare_constraint_tables
 from .synapse import SYNAPSE_HOST, SynapseWriter
 from .warehouse import WarehouseWriter
 
@@ -82,6 +83,58 @@ def _supplied_token(opts: dict[str, Any]) -> Any:
         raise ShapeError("the token option requires auth='token'")
     opts.pop("auth", None)
     return _tsql.token_credential(opts.pop("token", None))
+
+
+def _target_parts(uri: str, scheme: str) -> SplitResult:
+    """Validate routing inputs without echoing an untrusted URI."""
+    try:
+        parts = urlsplit(uri)
+        port = parts.port if scheme != "onelake" else None
+    except ValueError:
+        raise ShapeError(f"invalid {scheme}:// target") from None
+    if (
+        parts.scheme != scheme
+        or not parts.hostname
+        or parts.fragment
+        or "@" in parts.netloc
+        or (port is not None and not port)
+        or any(ord(ch) < 32 for ch in uri)
+    ):
+        raise ShapeError(f"invalid {scheme}:// target; pass credentials separately")
+    return parts
+
+
+@contextmanager
+def _redacted_errors(*secrets: Any) -> Iterator[None]:
+    """Keep the owning writer's failure type and progress when masking secrets."""
+    masked: Exception | None = None
+    try:
+        yield
+    except Exception as exc:
+        values = sorted(
+            {value for value in secrets if isinstance(value, str) and value}, key=len, reverse=True
+        )
+
+        def clean(message: str) -> str:
+            for value in values:
+                message = message.replace(value, "***")
+            return redact_text(message)
+
+        chain: BaseException | None = exc
+        seen: set[int] = set()
+        while chain is not None and id(chain) not in seen:
+            seen.add(id(chain))
+            if clean(str(chain)) != str(chain):
+                if isinstance(exc, WriteError):
+                    masked = type(exc)(clean(str(exc)), exc.result, exc.rows_committed)
+                else:
+                    masked = ShapeError(clean(str(exc)))
+                break
+            chain = chain.__cause__ or chain.__context__
+        if masked is None:
+            raise
+    if masked is not None:
+        raise masked from None
 
 
 def connection_string_for(uri: str, options: dict[str, Any], scheme: str) -> str | None:
@@ -115,19 +168,94 @@ def connection_string_for(uri: str, options: dict[str, Any], scheme: str) -> str
 class LakehouseSink:
     name = "lakehouse"
     schemes = ("abfss", "onelake", "file")
+    # Direct and scale calls still accept local directories and ABFSS. Generic ABFSS
+    # routing keeps its existing landing options and remains owned by the core sink.
+    uri_schemes = ("onelake",)
+    streaming_error = "the lakehouse sink writes batches; use abfss:// for a OneLake Files stream"
+
+    @staticmethod
+    def validate_target(uri: str) -> None:
+        path = LakehouseSink._files_path(uri)
+        if path.path == "Files":
+            raise ShapeError("choose a concrete onelake:// workspace/item/Files/<folder> target")
+
+    @staticmethod
+    def _files_path(uri: str) -> onelake.OneLakePath:
+        parts = _target_parts(uri, "onelake")
+        try:
+            if parts.query or "?" in uri or "#" in uri:
+                raise ShapeError("query and fragment are not accepted")
+            path = onelake.parse(uri)
+            for segment in path.path.split("/"):
+                if segment:
+                    onelake.segment(segment)
+        except (ShapeError, ValueError):
+            raise ShapeError("invalid onelake:// workspace/item/Files/<folder> target") from None
+        if path.section != "Files":
+            raise ShapeError(
+                "choose a onelake:// workspace/item/Files/<folder> target for files; "
+                "for Tables/ use delta+abfss:// and the Delta sink"
+            )
+        return path
+
+    def _options(self, uri: str, table: str, opts: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+        keys = _take(opts, ("file_name", "directory", "schema"))
+        directory = keys.get("directory")
+        if uri_scheme(uri) == "onelake":
+            root = self._files_path(uri)
+            if directory:
+                try:
+                    if uri_scheme(str(directory)) == "onelake":
+                        dest = self._files_path(str(directory))
+                    else:
+                        # Direct callers can supply a long-form path in the same folder.
+                        dest = onelake.parse(str(directory))
+                        for part in dest.path.split("/"):
+                            onelake.segment(part)
+                except ShapeError:
+                    raise ShapeError(
+                        "directory must stay within the OneLake Files target"
+                    ) from None
+                prefix = root.path.rstrip("/") + "/"
+                if (root.workspace, root.item) != (dest.workspace, dest.item) or (
+                    dest.path != root.path and not dest.path.startswith(prefix)
+                ):
+                    raise ShapeError("directory must stay within the OneLake Files target")
+                keys["directory"] = dest.abfss()
+            uri = root.abfss()
+        elif uri_scheme(uri) == "file":
+            uri = str(local_path(uri))
+        onelake.join(uri, table)
+        if file_name := keys.get("file_name"):
+            onelake.segment(file_name, "file name")
+        if opts.pop("write_mode", "overwrite") != "overwrite":
+            raise ShapeError("the lakehouse sink accepts only write_mode=overwrite")
+        opts["format"] = _check_format(opts.get("format", "parquet"))
+        unknown = {key: None for key in opts if key not in {"format", "credential", "filesystem"}}
+        _unknown(self.name, unknown)
+        return uri, keys
+
+    def preflight(self, uri: str, tables: Mapping[str, Mapping[str, Any]]) -> None:
+        destinations: set[str] = set()
+        for table, options in tables.items():
+            opts = dict(options)
+            physical = _prefixed_table(table, opts)
+            root, keys = self._options(uri, physical, opts)
+            folder = keys.get("directory") or onelake.join(root, physical)
+            filename = keys.get("file_name") or f"part-0001.{opts['format']}"
+            destination = onelake.join(folder, filename)
+            if destination in destinations:
+                raise ShapeError("multiple input tables select the same Lakehouse file")
+            destinations.add(destination)
 
     def write(self, uri: str, table: str, batches: Iterable[pa.RecordBatch], **options: Any) -> int:
         opts = dict(options)
         table = _prefixed_table(table, opts)
-        writer = LakehouseWriter(
-            uri,
-            format=opts.pop("format", "parquet"),
-            credential=opts.pop("credential", None),
-            filesystem=opts.pop("filesystem", None),
-        )
-        keys = _take(opts, ("file_name", "directory", "schema"))
-        _unknown(self.name, opts)
-        return writer.write_table(table, batches, **keys)
+        with _redacted_errors(uri if "?" in uri or "@" in uri and "://" in uri else None):
+            root, keys = self._options(uri, table, opts)
+            writer = LakehouseWriter(root, **opts)
+            return writer.write_table(table, batches, **keys)
+        raise AssertionError("unreachable")
 
 
 def _prepare_constraints(sink: Any, uri: str, tables: Mapping[str, Mapping[str, Any]]) -> Any:
@@ -166,6 +294,24 @@ class SqlDatabaseSink:
 
     prepare_constraints = _prepare_constraints
 
+    @staticmethod
+    def validate_target(uri: str) -> None:
+        parts = _target_parts(uri, "sql-database")
+        database = unquote(parts.path.strip("/"))
+        if not database or "/" in database or parts.query or "?" in uri or "#" in uri:
+            raise ShapeError("use sql-database://<host>[:port]/<database> and sink options")
+
+    def preflight(self, uri: str, tables: Mapping[str, Mapping[str, Any]]) -> None:
+        for table, options in tables.items():
+            opts = dict(options)
+            physical = _prefixed_table(table, opts)
+            connection_string = str(opts.get("connection_string") or "")
+            with _redacted_errors(
+                connection_string, *_pwd_values(connection_string), opts.get("token")
+            ):
+                with self._constraint_writer(uri, opts, physical):
+                    pass
+
     def ddl(self, uri: str, table: str, schema: pa.Schema, **options: Any) -> str:
         """CREATE TABLE without sign-in or a connection."""
         from urllib.parse import parse_qs, urlsplit
@@ -183,38 +329,64 @@ class SqlDatabaseSink:
 
     def write(self, uri: str, table: str, batches: Iterable[pa.RecordBatch], **options: Any) -> int:
         opts = dict(options)
-        table = _prefixed_table(table, opts)
-        with self._constraint_writer(uri, opts) as (writer, keys):
-            return writer.write_table(table, batches, **keys)
+        connection_string = str(opts.get("connection_string") or "")
+        with _redacted_errors(
+            connection_string, *_pwd_values(connection_string), opts.get("token")
+        ):
+            table = _prefixed_table(table, opts)
+            with self._constraint_writer(uri, opts, table) as (writer, keys):
+                return writer.write_table(table, batches, **keys)
+        raise AssertionError("unreachable")
 
     @contextmanager
     def _constraint_writer(
-        self, uri: str, opts: dict[str, Any]
+        self, uri: str, opts: dict[str, Any], table: str | None = None
     ) -> Iterator[tuple[SqlDatabaseWriter, dict[str, Any]]]:
+        if not opts.get("connection_string") and opts.get("connection") is None:
+            self.validate_target(uri)
         conn = connection_string_for(uri, opts, "sql-database")
+        credential = opts.pop("credential", None)
+        if token := _supplied_token(opts):
+            if credential is not None:
+                raise ShapeError("supply either credential or token")
+            credential = token
+        connection = opts.pop("connection", None)
+        schema_name = opts.pop("schema_name", "dbo")
+        keys = _take(
+            opts,
+            (
+                "write_mode",
+                "batch_size",
+                "commit_rows",
+                "columns",
+                "primary_key",
+                "schema",
+                "foreign_keys",
+                "unique",
+                "checks",
+                "defaults",
+                "prepared_constraints",
+                "_constraint_transaction",
+            ),
+        )
+        _unknown(self.name, opts)
+        for name in ("commit_rows", "batch_size"):
+            if name in keys:
+                keys[name] = _whole(name, keys[name])
+        _tsql.ident(schema_name)
+        if table is not None:
+            plan_write(
+                table,
+                mode=keys.get("write_mode", "create"),
+                columns=keys.get("columns"),
+                primary_key=keys.get("primary_key") or (),
+            )
         with SqlDatabaseWriter(
             conn,
-            credential=opts.pop("credential", None),
-            connection=opts.pop("connection", None),
-            schema_name=opts.pop("schema_name", "dbo"),
+            credential=credential,
+            connection=connection,
+            schema_name=schema_name,
         ) as writer:
-            keys = _take(
-                opts,
-                (
-                    "write_mode",
-                    "batch_size",
-                    "commit_rows",
-                    "columns",
-                    "primary_key",
-                    "schema",
-                    "foreign_keys",
-                    "unique",
-                    "checks",
-                    "defaults",
-                    "prepared_constraints",
-                ),
-            )
-            _unknown(self.name, opts)
             yield writer, keys
 
 
@@ -763,16 +935,65 @@ class SqlServerSink:
 class EventhouseSink:
     name = "eventhouse"
     schemes = ("eventhouse",)
+    streaming_error = "enable the eventhouse emitter to stream to this Eventhouse destination"
+
+    @staticmethod
+    def validate_target(uri: str) -> None:
+        EventhouseSink._target(uri)
+
+    @staticmethod
+    def _target(uri: str) -> EventhouseTarget:
+        parts = _target_parts(uri, "eventhouse")
+        query = parse_qsl(parts.query, keep_blank_values=True)
+        if query and (
+            len(query) != 1
+            or query[0][0] != "tls"
+            or query[0][1].lower() not in {"true", "false", "1", "0", "yes", "no"}
+        ):
+            raise ShapeError("the eventhouse:// target accepts only the tls query option")
+        try:
+            target = parse_uri(uri)
+            kql_identifier(target.database)
+            if target.table is not None:
+                kql_identifier(target.table)
+        except (ValueError, ShapeError):
+            raise ShapeError("use eventhouse://<query-host>/<database>[/<table>]") from None
+        return target
+
+    def _options(self, opts: dict[str, Any]) -> dict[str, Any]:
+        keys = _take(opts, ("write_mode", "kql_table", "max_request_bytes", "schema"))
+        _unknown(self.name, opts)
+        check_mode(keys.get("write_mode", "create"))
+        if name := keys.get("kql_table"):
+            kql_identifier(name)
+        if "max_request_bytes" in keys:
+            keys["max_request_bytes"] = _whole("max_request_bytes", keys["max_request_bytes"])
+        return keys
+
+    def preflight(self, uri: str, tables: Mapping[str, Mapping[str, Any]]) -> None:
+        target = self._target(uri)
+        destinations: set[str] = set()
+        for table, options in tables.items():
+            opts = dict(options)
+            table = _prefixed_table(table, opts)
+            _take(opts, ("token", "credential", "transport"))
+            keys = self._options(opts)
+            physical = keys.get("kql_table") or target.table or table
+            kql_identifier(physical)
+            if physical in destinations:
+                raise ShapeError("multiple input tables select the same Eventhouse table")
+            destinations.add(physical)
 
     def write(self, uri: str, table: str, batches: Iterable[pa.RecordBatch], **options: Any) -> int:
         opts = dict(options)
+        self.validate_target(uri)
         table = _prefixed_table(table, opts)
-        writer = EventhouseWriter(
-            uri, token=opts.pop("token", None), credential=opts.pop("credential", None)
-        )
-        keys = _take(opts, ("write_mode", "kql_table", "max_request_bytes", "schema"))
-        _unknown(self.name, opts)
-        return writer.write_table(table, batches, **keys)
+        auth = _take(opts, ("token", "credential", "transport"))
+        with _redacted_errors(auth.get("token"), os.environ.get(ENV_TOKEN)):
+            keys = self._options(opts)
+            writer = EventhouseWriter(uri, **auth)
+            return writer.write_table(table, batches, **keys)
+        raise AssertionError("unreachable")
 
 
 class EventstreamSink:

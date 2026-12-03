@@ -335,7 +335,7 @@ shape plugins doctor
       shape.detectors:presidio   unloaded [sqllocks-shape-integrations]
       shape.detectors:us_ssn     unloaded [sqllocks-shape]
     shape: error: no plugin 'shape.detectors:iban' (see `shape plugins list`)
-    plugin API 1.0: 191 plugin(s)
+    plugin API 1.0: 194 plugin(s)
       ok    shape.behaviors:entity_lifecycle [sqllocks-shape-behavior]
       ok    shape.behaviors:equipment_maintenance [sqllocks-shape-behavior]
       ok    shape.behaviors:event_sequence [sqllocks-shape-behavior]
@@ -439,6 +439,7 @@ shape plugins doctor
       ok    shape.sinks:dbt-seeds [sqllocks-shape-dbt]
       ok    shape.sinks:delta [sqllocks-shape]
       ok    shape.sinks:duckdb [sqllocks-shape-databases]
+      ok    shape.sinks:eventhouse [sqllocks-shape-fabric]
       ok    shape.sinks:excel [sqllocks-shape]
       ok    shape.sinks:fabric-mirror [sqllocks-shape]
       ok    shape.sinks:fhir-bundle [sqllocks-shape-healthcare-standards]
@@ -446,6 +447,7 @@ shape plugins doctor
       ok    shape.sinks:iceberg [sqllocks-shape]
       ok    shape.sinks:ipc [sqllocks-shape]
       ok    shape.sinks:jsonl [sqllocks-shape]
+      ok    shape.sinks:lakehouse [sqllocks-shape-fabric]
       ok    shape.sinks:mysql [sqllocks-shape-databases]
       ok    shape.sinks:ncpdp [sqllocks-shape-healthcare-standards]
       ok    shape.sinks:omop [sqllocks-shape-healthcare-standards]
@@ -454,6 +456,7 @@ shape plugins doctor
       ok    shape.sinks:postgres [sqllocks-shape-databases]
       ok    shape.sinks:snowflake [sqllocks-shape-databases]
       ok    shape.sinks:sql [sqllocks-shape]
+      ok    shape.sinks:sql-database [sqllocks-shape-fabric]
       ok    shape.sinks:sqlserver [sqllocks-shape-fabric]
       ok    shape.sinks:synapse [sqllocks-shape-fabric]
       ok    shape.sinks:tsv [sqllocks-shape]

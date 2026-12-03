@@ -35,10 +35,10 @@ an unrelated ambient storage key cannot replace an explicit identity.
 
 ## `mssql://`: a live SQL Server, Azure SQL or Fabric SQL sink
 
-`shape-fabric` registers three `shape.sinks` entries: `sqlserver` (URI schemes `mssql` and
-`sqlserver`, bulk insert into a live database), `warehouse` (`warehouse://`, `COPY INTO`) and
-`synapse` (`synapse://`, below). The
-`sql` sink of core is different: it writes a script file and never connects.
+The `sqlserver` sink handles `mssql://` and `sqlserver://` through bulk insert.
+The batch registry also includes `warehouse`, `synapse`, `sql-database`, `lakehouse` and
+`eventhouse`. See the [sink guide](../SINKS.md) for URI routing, authentication and write
+permissions. Core's `sql` sink writes a local script.
 
 ```python
 from shape.plugins.host import PluginHost

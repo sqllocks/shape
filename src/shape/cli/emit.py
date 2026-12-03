@@ -563,13 +563,25 @@ def _live_finish(a: argparse.Namespace, live: Any) -> tuple[dict[str, Any], int]
     return summary, (1 if a.live_fail and failures else 0)
 
 
+def _table_targets(targets: list[str]) -> list[str]:
+    """Batch targets in an emit run, after giving installed emitters precedence."""
+    from shape.io.targets import scheme_of, sink_names_by_scheme
+    from shape.streaming.emit.sinks import emitter_for_scheme
+
+    sinks = sink_names_by_scheme()
+    return [
+        target
+        for target in targets
+        if (scheme := scheme_of(target)) is not None
+        and scheme in sinks
+        and emitter_for_scheme(scheme) is None
+    ]
+
+
 def _checkpoint_seconds(a: argparse.Namespace, targets: list[str]) -> float:
     if a.checkpoint_seconds is not None:
         return float(a.checkpoint_seconds)
-    from shape.io.targets import scheme_of, sink_names_by_scheme
-
-    table_targets = {t for t in targets if (scheme_of(t) or "") in sink_names_by_scheme()}
-    return 30.0 if table_targets else 1.0
+    return 30.0 if _table_targets(targets) else 1.0
 
 
 def plan_digest(path: str) -> str:
@@ -784,21 +796,29 @@ def _sink(
     what they resolve to, nothing opened."""
     from shape.cli.to import confirm_targets, target_options
     from shape.generation.output import preflight
-    from shape.io.targets import scheme_of, sink_for_target, sink_names_by_scheme
     from shape.streaming.emit import FanOutSink
+    from shape.streaming.emit.tables import table_sink_for_target
 
     targets = _targets(a)
     if not dry:
         confirm_targets(a, targets, confirm_remote=confirm_remote)  # before any sign-in
-    options = target_options(a, a.format, targets, offline=dry)  # --auth for the table sinks
+    table_targets = _table_targets(targets)
+    table_sinks = [(t, *table_sink_for_target(t)) for t in table_targets]
+    options = target_options(a, a.format, table_targets, offline=dry)
     options.schema_hint = schema  # a SQL Server target reads identity columns and keys from it
     if schema is not None and not dry:
-        table_targets = [t for t in targets if (scheme_of(t) or "") in sink_names_by_scheme()]
-        preflight(
-            [(t, *sink_for_target(t)) for t in table_targets], options, None, list(schema.tables)
-        )
+        preflight(table_sinks, options, None, list(schema.tables))
     sinks = [
-        _open_target(a, t, envelope, resuming, options, event_format=a.event_format, dry=dry)
+        _open_target(
+            a,
+            t,
+            envelope,
+            resuming,
+            options,
+            event_format=a.event_format,
+            table_target=t in table_targets,
+            dry=dry,
+        )
         for t in targets
     ]
     if dry:
@@ -814,9 +834,10 @@ def _open_target(
     options: Any,
     *,
     event_format: str,
+    table_target: bool,
     dry: bool = False,
 ) -> Any:
-    from shape.io.targets import scheme_of, sink_names_by_scheme
+    from shape.io.targets import scheme_of
     from shape.streaming.emit import open_sink
 
     scheme = scheme_of(target) or ""
@@ -843,7 +864,7 @@ def _open_target(
             if scheme in ("kafka", "eventhubs", "eventstream")
             else {}
         ),
-        **(_auth_options(a, scheme, offline=dry) if scheme not in sink_names_by_scheme() else {}),
+        **(_auth_options(a, scheme, offline=dry) if not table_target else {}),
     )
 
 
@@ -855,7 +876,6 @@ def _dead_letter(
     destination resolves to, nothing opened."""
     from shape.cli.to import target_options
     from shape.errors import ShapeError
-    from shape.io.targets import scheme_of, sink_names_by_scheme
     from shape.streaming.emit import DeadLetterSink
 
     if a.max_dead_letter is not None and not a.dead_letter:
@@ -866,8 +886,18 @@ def _dead_letter(
         return None
     if a.dead_letter in targets:
         raise ShapeError("--dead-letter must differ from --sink and --to")
-    options = target_options(a, a.format, [a.dead_letter], offline=dry)
-    dlq = _open_target(a, a.dead_letter, "flat", resuming, options, event_format="json", dry=dry)
+    table_targets = _table_targets([a.dead_letter])
+    options = target_options(a, a.format, table_targets, offline=dry)
+    dlq = _open_target(
+        a,
+        a.dead_letter,
+        "flat",
+        resuming,
+        options,
+        event_format="json",
+        table_target=bool(table_targets),
+        dry=dry,
+    )
     if dry:
         return dlq
     return DeadLetterSink(
@@ -875,7 +905,7 @@ def _dead_letter(
         dlq,
         destination=targets[0],
         max_dead_letter=a.max_dead_letter,
-        table_target=(scheme_of(a.dead_letter) or "") in sink_names_by_scheme(),
+        table_target=bool(table_targets),
     )
 
 

@@ -34,7 +34,8 @@ writers = shape.engine_capabilities(
 ```
 
 Each record exposes `platform`, `name`, plugin `group`, owning `distribution`,
-Python `target`, `registration`, and accepted URI `schemes`. A direct workflow has no
+Python `target`, `registration`, and accepted URI `schemes`. When present,
+`uri_schemes` lists the subset owned by the normal URI router. A direct workflow has no
 plugin group. A `file` scheme can accept a local path or file URI and still require a format
 or table selection. A shared scheme such as `mssql` can serve several explicitly selected
 platforms. Use the platform ID to distinguish them. Resolve the selected adapter by name
@@ -52,7 +53,8 @@ with `PluginHost.get(group, name)` when executing the operation.
 
 The operation filter selects records and preserves their full `operations` tuple.
 Each operation identifies its `evidence_kind`, existing `entry_point`, auth inputs,
-required access, local dependency metadata and applicable notes. Connection-free
+required access, local dependency metadata and applicable notes. Fabric batch writes
+also report `write_modes` and `partial_write` behavior. Connection-free
 `Sink.ddl` can be usable even when the adapter's database driver is missing. Fabric SQL
 DDL still requires the SQL Server plugin.
 Adapter availability is `dependencies_present`, `missing_dependencies`, `conditional`,
