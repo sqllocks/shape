@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import base64
 import binascii
+import re
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import replace
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -21,6 +23,7 @@ from .semantic_source import ColumnInfo, arrow_type, to_schema
 SHAPE_API = "1.0"
 _MAX_PARTS = 5_000
 _MAX_ENCODED_BYTES = 32 * 1024 * 1024
+_QUOTED_PROPERTY = re.compile(r'"(?:[^"]|"")*"')
 
 
 def _fail(node: Node, message: str) -> ImportFormatError:
@@ -40,6 +43,38 @@ def _named(nodes: Iterable[Node], kind: str) -> dict[str, Node]:
     return found
 
 
+def _declarations(nodes: Iterable[Node], kind: str) -> dict[str, Node]:
+    """Combine declarations of a model object split across TMDL documents."""
+    by_name: dict[str, Node] = {}
+    seen_files: dict[str, set[str]] = {}
+    for node in nodes:
+        if node.keyword != kind:
+            continue
+        key = node.name.casefold()
+        files = seen_files.setdefault(key, set())
+        if not key or node.file in files:
+            raise _fail(node, f"missing or duplicate {kind} name")
+        files.add(node.file)
+        prior = by_name.get(key)
+        if prior is not None:
+            children = {(c.keyword.casefold(), c.name.casefold()) for c in prior.children}
+            for child in node.children:
+                if (child.keyword.casefold(), child.name.casefold()) in children:
+                    raise _fail(child, f"duplicate {child.keyword} in partial {kind} declaration")
+            node = replace(prior, children=[*prior.children, *node.children])
+        by_name[key] = node
+    return {node.name: node for node in by_name.values()}
+
+
+def _text_property(node: Node, key: str) -> str | None:
+    value = node.prop(key)
+    if value is None or not value.startswith('"'):
+        return value
+    if not _QUOTED_PROPERTY.fullmatch(value):
+        raise _fail(node, f"invalid quoted {key}")
+    return value[1:-1].replace('""', '"')
+
+
 def _property_flag(node: Node, key: str, *, default: bool = False) -> bool:
     value = node.prop(key)
     if value is not None:
@@ -53,7 +88,7 @@ def _columns(table: Node, omissions: list[dict[str, str]]) -> dict[str, dict[str
     result = {}
     for name, node in _named(table.children, "column").items():
         data_type = node.prop("dataType") or ""
-        fmt = node.prop("formatString") or ""
+        fmt = _text_property(node, "formatString") or ""
         if arrow_type(data_type) is None:
             omissions.append(
                 {
@@ -106,8 +141,8 @@ def _table(table: Node, omissions: list[dict[str, str]]) -> dict[str, Any]:
         "measures": {
             name: {
                 "expression": node.expr,
-                "format_string": node.prop("formatString"),
-                "display_folder": node.prop("displayFolder"),
+                "format_string": _text_property(node, "formatString"),
+                "display_folder": _text_property(node, "displayFolder"),
                 "hidden": _property_flag(node, "isHidden"),
             }
             for name, node in _named(table.children, "measure").items()
@@ -201,7 +236,9 @@ def catalog_from_tmdl(files: Mapping[str, str], name: str) -> dict[str, Any]:
                                 "reason": "model metadata is outside the catalog surface",
                             }
                         )
-        tables = {name: _table(node, omissions) for name, node in _named(nodes, "table").items()}
+        tables = {
+            name: _table(node, omissions) for name, node in _declarations(nodes, "table").items()
+        }
         if not tables:
             raise ShapeError("the TMDL definition contains no tables")
         return {
@@ -209,9 +246,11 @@ def catalog_from_tmdl(files: Mapping[str, str], name: str) -> dict[str, Any]:
             "tables": tables,
             "relationships": {
                 name: _relationship(node, tables)
-                for name, node in _named(nodes, "relationship").items()
+                for name, node in _declarations(nodes, "relationship").items()
             },
-            "roles": {name: _role(node, omissions) for name, node in _named(nodes, "role").items()},
+            "roles": {
+                name: _role(node, omissions) for name, node in _declarations(nodes, "role").items()
+            },
             "omissions": omissions,
         }
     except ImportFormatError as exc:

@@ -11,6 +11,7 @@ perspectives, cultures, expressions) are not imported and are listed in the repo
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -114,11 +115,22 @@ class _Line:
     number: int
 
 
-def _lines(text: str, file: str) -> list[_Line]:
+_FENCE = "```"
+_OPEN_FENCE = re.compile(r"^\w+(?:\s+(?:'(?:[^']|'')*'|[^'=\s]+))?\s*=\s*```$")
+
+
+def _lines(text: str, file: str, *, preserve_expressions: bool = False) -> list[_Line]:
     out: list[_Line] = []
     unit = 0
+    fenced = False
     for number, raw in enumerate(text.splitlines(), 1):
         body = raw.lstrip(" \t")
+        if fenced:
+            # An explicitly fenced body is opaque to the TMDL indentation tokenizer.
+            if body.rstrip() == _FENCE:
+                out.append(_Line(0, _FENCE, number))
+                fenced = False
+            continue
         if not body or body.startswith("///"):
             continue
         indent = raw[: len(raw) - len(body)]
@@ -141,6 +153,8 @@ def _lines(text: str, file: str) -> list[_Line]:
         else:
             level = 0
         out.append(_Line(level, body.rstrip(), number))
+        if preserve_expressions:
+            fenced = bool(_OPEN_FENCE.fullmatch(body.strip()))
     return out
 
 
@@ -152,7 +166,7 @@ def _is_property(text: str) -> bool:
 class _Parser:
     def __init__(self, text: str, file: str, *, preserve_expressions: bool = False) -> None:
         self.file = file
-        self.lines = _lines(text, file)
+        self.lines = _lines(text, file, preserve_expressions=preserve_expressions)
         self._raw_lines = text.splitlines() if preserve_expressions else None
         self.i = 0
 
@@ -210,21 +224,21 @@ class _Parser:
         ``` fences) onto the node."""
         start = self.i
         parts = [first] if first else []
-        fenced = first.startswith("```")
+        fenced = first.startswith(_FENCE)
         if (
             not fenced
             and self.i < len(self.lines)
-            and self.lines[self.i].text.startswith("```")
+            and self.lines[self.i].text.startswith(_FENCE)
             and self.lines[self.i].level >= depth
         ):
             fenced = True
         if fenced:
-            closed = first.startswith("```") and first.count("```") > 1
+            closed = first.startswith(_FENCE) and first.count(_FENCE) > 1
             while not closed and self.i < len(self.lines):
                 line = self.lines[self.i]
                 self.i += 1
                 parts.append(line.text)
-                closed = line.text.strip() == "```" and len(parts) > 1
+                closed = line.text.strip() == _FENCE and len(parts) > 1
             if not closed and self._raw_lines is not None:
                 raise ImportFormatError(
                     "unterminated expression fence", file=self.file, line=node.line
@@ -233,7 +247,16 @@ class _Parser:
             while self.i < len(self.lines) and self.lines[self.i].level >= depth:
                 parts.append(self.lines[self.i].text)
                 self.i += 1
-        if self._raw_lines is not None and self.i > start:
+        if self._raw_lines is not None and fenced:
+            if self.i == start:
+                parts = [first.removeprefix(_FENCE).removesuffix(_FENCE)]
+            else:
+                opening = node.line if first else self.lines[start].number
+                closing = self.lines[self.i - 1].number - 1
+                delimiter = self._raw_lines[closing]
+                prefix = delimiter[: len(delimiter) - len(delimiter.lstrip(" \t"))]
+                parts = [line.removeprefix(prefix) for line in self._raw_lines[opening:closing]]
+        elif self._raw_lines is not None and self.i > start:
             # The parsed lines locate the expression. Read its text back from the original
             # lines, removing only the TMDL block indentation.
             leading = self.lines[start]

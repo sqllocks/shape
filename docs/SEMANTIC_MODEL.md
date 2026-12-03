@@ -25,6 +25,10 @@ unknown column types whose Arrow schema uses strings. The catalog captures role
 permissions and filters. It omits member assignments. Generation imports continue
 to use the existing `import-schema` workflow.
 
+The catalog combines object declarations split across TMDL files and reports
+conflicting declarations. Fenced expression bodies retain their whitespace, and
+quoted text properties are decoded to their declared values.
+
 The workspace adapter accepts a workspace name or ID and an optional semantic model
 name or item ID. Percent-encode names containing URI delimiters. A workspace URI
 returns visible models with IDs. A model URI returns the same catalog as a TMDL
