@@ -6713,6 +6713,11 @@ plugin group. A <code>file</code> scheme can accept a local path or file URI and
 or table selection. A shared scheme such as <code>mssql</code> can serve several explicitly selected
 platforms. Use the platform ID to distinguish them. Resolve the selected adapter by name
 with <code>PluginHost.get(group, name)</code> when executing the operation.</p>
+<p>Eventhouse reports two planning operations under <code>platform="eventhouse"</code>.
+<code>read_catalog</code> resolves to <code>Source.read_catalog(uri, **options)</code> and returns an ordered
+catalog of tables with declared Arrow schemas and service row counts where available.
+<code>schema_artifact</code> resolves to <code>Sink.ddl(uri, table, schema, **options)</code> and returns
+offline KQL. See <a href="../plugins/fabric-writers/#browse-and-export-eventhouse-schemas">Eventhouse catalog and export</a>.</p>
 <table>
 <thead>
 <tr>

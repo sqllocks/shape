@@ -906,3 +906,13 @@ requirements:
   verify: [conformance]
   tests: [plugins/shape-fabric/tests/test_batch_routing.py]
   owner: integrations
+
+- id: SHAPE-FABRIC-002
+  title: Eventhouse catalog and KQL schema artifacts
+  level: L1
+  milestone: E3
+  priority: MUST
+  text: Eventhouse catalog reads use management calls only and keep table row counts separate from sampled rows. Offline KQL artifacts preserve declared table schemas, identify unsupported relational constraints and omit ingestion configuration.
+  verify: [conformance]
+  tests: [plugins/shape-fabric/tests/test_eventhouse_catalog.py]
+  owner: integrations

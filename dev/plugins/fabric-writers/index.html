@@ -4064,6 +4064,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#browse-and-export-eventhouse-schemas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Browse and export Eventhouse schemas
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6625,6 +6636,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#browse-and-export-eventhouse-schemas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Browse and export Eventhouse schemas
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7067,6 +7089,36 @@ both key columns are read unchanged.</p>
 and <code>string</code>/<code>guid</code> → string. <code>dynamic</code> becomes JSON text. Unknown types fail
 explicitly; nulls stay null. Decimal values exceeding the fixed precision or
 scale fail rather than round silently.</p>
+<h3 id="browse-and-export-eventhouse-schemas">Browse and export Eventhouse schemas<a class="headerlink" href="#browse-and-export-eventhouse-schemas" title="Permanent link">&para;</a></h3>
+<p>With the Fabric plugin installed, discover these operations with
+<code>shape.engine_capabilities(platform="eventhouse")</code> and resolve their adapters through
+the plugin host.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">shape.plugins.host</span><span class="w"> </span><span class="kn">import</span> <span class="n">default_host</span>
+
+<span class="n">host</span> <span class="o">=</span> <span class="n">default_host</span><span class="p">()</span>
+<span class="n">source</span> <span class="o">=</span> <span class="n">host</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"shape.sources"</span><span class="p">,</span> <span class="s2">"eventhouse"</span><span class="p">)</span>
+<span class="n">sink</span> <span class="o">=</span> <span class="n">host</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"shape.sinks"</span><span class="p">,</span> <span class="s2">"eventhouse"</span><span class="p">)</span>
+<span class="n">uri</span> <span class="o">=</span> <span class="s2">"eventhouse://query.example.com/database"</span>
+<span class="n">catalog</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">read_catalog</span><span class="p">(</span><span class="n">uri</span><span class="p">,</span> <span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">table</span> <span class="ow">in</span> <span class="n">catalog</span><span class="o">.</span><span class="n">tables</span><span class="p">:</span>
+    <span class="n">kql</span> <span class="o">=</span> <span class="n">sink</span><span class="o">.</span><span class="n">ddl</span><span class="p">(</span>
+        <span class="n">uri</span><span class="p">,</span> <span class="n">table</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">table</span><span class="o">.</span><span class="n">schema</span><span class="p">,</span> <span class="n">docstring</span><span class="o">=</span><span class="n">table</span><span class="o">.</span><span class="n">docstring</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="n">table</span><span class="o">.</span><span class="n">folder</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">kql</span><span class="p">)</span>
+</code></pre></div>
+<p>Catalog capture uses KQL management commands and requires permission to view the
+selected database or table. A URI with <code>?table=T</code> scopes the read to that table.
+Each catalog table contains <code>name</code>, <code>schema</code>, <code>catalog_rows</code>, <code>docstring</code> and
+<code>folder</code>. The row count comes from table details and can be absent. It is
+independent of the rows a profile samples. Catalog capture issues no data queries.
+Field metadata preserves declared KQL types such as <code>guid</code> and <code>dynamic</code> through
+the Arrow schema.</p>
+<p>The offline artifact contains one <code>.create-merge table</code> command, with optional
+<code>docstring</code> and <code>folder</code> properties. KQL <code>decimal</code> has no precision or scale.
+Eventhouse tables have no keys. Supplied keys and other relational constraints
+produce KQL comments that identify the unsupported features. Apply the command
+with a suitably authorized identity. Configure ingestion mappings and policies
+separately if the deployment needs them.</p>
 <p><a class="docs-problem" href="https://github.com/sqllocks/shape/issues/new?template=docs-problem.yml&amp;title=Docs+problem%3A+Fabric+writers&amp;page-url=https%3A%2F%2Fdocs.shapedata.ai%2Fdev%2Fplugins%2Ffabric-writers%2F">Report a problem with this page</a></p>
 
 
