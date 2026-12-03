@@ -212,7 +212,7 @@ def test_fabric_sql_database_uses_enforced_keys_on_its_registered_route():
     sink = default_host().get("shape.sinks", "sql-database")
     uri = "sql-database://database.example.test/test"
     text = "Server=endpoint.datawarehouse.fabric.microsoft.com;Database=test"
-    with closing(server.connect(text)) as conn:
+    with closing(server.connect("Server=sql-test")) as conn:
         assert (
             sink.write(
                 uri,
