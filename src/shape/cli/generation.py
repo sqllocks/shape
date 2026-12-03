@@ -1117,6 +1117,7 @@ def _target_ddl(a: argparse.Namespace, schema: GenSchema) -> list[dict[str, str]
     import pyarrow as pa
 
     from shape.cli.to import target_options
+    from shape.generation.output import sql_options
     from shape.io.targets import scheme_of, sink_for_target, sink_names_by_scheme
     from shape.plugins.schemes import redact
 
@@ -1170,6 +1171,16 @@ def _target_ddl(a: argparse.Namespace, schema: GenSchema) -> list[dict[str, str]
                     arrow = types.get(str(typ), pa.string())
                 fields.append(pa.field(col.name, arrow))
             options = opts.for_sink(name, schema, table.name)
+            if name == "eventhouse":
+                # Report constraints from the input schema in the artifact's KQL comments.
+                options.update(
+                    sql_options(
+                        schema,
+                        table.name,
+                        constraints=opts.constraints or "keys",
+                        contract=opts.contract,
+                    )
+                )
             if opts.write_mode:
                 options["write_mode"] = opts.write_mode
             result.append(

@@ -1389,8 +1389,9 @@ def remove_item(
 class FakeKustoReadTransport:
     """Offline KQL read transport: declared columns and positional rows by table."""
 
-    def __init__(self, tables: Any):
+    def __init__(self, tables: Any, *, properties: dict[str, dict[str, str]] | None = None):
         self.tables = tables
+        self.properties = properties or {}
         self.queries: list[str] = []
 
     def __call__(self, method: str, url: str, headers: Any, body: bytes, timeout: float) -> Any:
@@ -1400,7 +1401,15 @@ class FakeKustoReadTransport:
         self.queries.append(query)
         columns: list[dict[str, str]] = []
         if query == ".show tables":
-            rows = [[name] for name in self.tables]
+            columns = [{"ColumnName": key} for key in ("TableName", "DocString", "Folder")]
+            rows = [
+                [
+                    name,
+                    self.properties.get(name, {}).get("DocString"),
+                    self.properties.get(name, {}).get("Folder"),
+                ]
+                for name in self.tables
+            ]
         else:
             match = re.search(r"\['((?:\\.|[^'])*)'\]", query)
             name = match[1].replace("\\'", "'").replace("\\\\", "\\") if match else ""
@@ -1418,8 +1427,9 @@ class FakeKustoReadTransport:
                     ]
                 ]
             elif query.endswith(" details"):
-                columns = [{"ColumnName": "TotalRowCount"}]
-                rows = [[len(rows)]]
+                columns = [{"ColumnName": key} for key in ("TotalRowCount", "DocString", "Folder")]
+                properties = self.properties.get(name, {})
+                rows = [[len(rows), properties.get("DocString"), properties.get("Folder")]]
             else:
                 if "summarize take_any(*)" in query:
                     indices = [

@@ -55,6 +55,7 @@ from .errors import WriteError
 from .eventhouse import ENV_TOKEN, EventhouseTarget, parse_uri
 from .eventhouse_writer import EventhouseWriter
 from .eventstream_writer import EventstreamWriter
+from .kusto import create_table_command
 from .kusto import q as kql_identifier
 from .lakehouse import LakehouseWriter, _check_format
 from .sqldb import SqlDatabaseWriter, check_mode, plan_write, prepare_constraint_tables
@@ -969,6 +970,41 @@ class EventhouseSink:
         if "max_request_bytes" in keys:
             keys["max_request_bytes"] = _whole("max_request_bytes", keys["max_request_bytes"])
         return keys
+
+    def ddl(self, uri: str, table: str, schema: pa.Schema, **options: Any) -> str:
+        """Render an offline KQL table artifact, including diagnostics as KQL comments."""
+        target = self._target(uri)
+        table = _prefixed_table(table, options)
+        if not len(schema):
+            raise ShapeError("an Eventhouse table needs at least one column")
+        properties = {}
+        for key in ("docstring", "folder"):
+            value = options.get(key)
+            if value is not None and not isinstance(value, str):
+                raise ShapeError(f"Eventhouse {key} must be a string")
+            properties[key] = value
+        unsupported = [
+            key
+            for key in ("primary_key", "foreign_keys", "unique", "checks", "defaults")
+            if options.get(key)
+        ]
+        columns = (options.get("columns") or {}).values()
+        if any(not field.nullable for field in schema) or any(
+            col.get("nullable") is False for col in columns
+        ):
+            unsupported.append("not_null")
+        if any(col.get("identity") for col in columns):
+            unsupported.append("identity")
+        command = create_table_command(
+            options.get("kql_table") or target.table or table,
+            schema,
+            artifact=True,
+            docstring=properties["docstring"],
+            folder=properties["folder"],
+        )
+        return "\n".join(
+            [f"// Eventhouse tables do not support {key}." for key in unsupported] + [command]
+        )
 
     def preflight(self, uri: str, tables: Mapping[str, Mapping[str, Any]]) -> None:
         target = self._target(uri)
