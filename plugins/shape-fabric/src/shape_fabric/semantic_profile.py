@@ -117,6 +117,7 @@ def profile_model(
     *,
     tables: list[str] | None = None,
     max_rows: int | None = None,
+    as_role: str | None = None,
 ) -> Any:
     """The dataset profile of a semantic model (a ``shape.profile.reference.Profile``).
 
@@ -134,7 +135,9 @@ def profile_model(
                 f"semantic model {model} in workspace {workspace} has no columns in table {table}"
             )
         ss.warn_unknown(workspace, model, table, infos)
-        data[table] = ss.read_table(workspace, model, table, infos, max_rows=max_rows)
+        data[table] = ss.read_table(
+            workspace, model, table, infos, max_rows=max_rows, as_role=as_role
+        )
         hidden[table] = {c.name for c in infos if c.hidden}
     relationships = read_relationships(workspace, model)
 
@@ -160,6 +163,7 @@ def profile_model(
             "workspace": workspace,
             "model": model,
             "max_rows": max_rows,
+            **({"as_role": as_role} if as_role is not None else {}),
         },
     )
 

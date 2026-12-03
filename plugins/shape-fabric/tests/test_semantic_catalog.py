@@ -89,7 +89,8 @@ def test_folder_preserves_quoted_names_hierarchy_and_role_filter(tmp_path):
         encoding="utf-8",
     )
     (tmp_path / "roles.tmdl").write_text(
-        "role Reader\n\tmodelPermission: read\n\ttablePermission 'O''Brien' = TRUE()\n",
+        "role Reader\n\tmodelPermission: read\n\ttablePermission 'O''Brien' = TRUE()\n"
+        "\tmember LocalFixtureUser\n",
         encoding="utf-8",
     )
     catalog = folder_source().read_catalog(tmp_path)
@@ -97,6 +98,7 @@ def test_folder_preserves_quoted_names_hierarchy_and_role_filter(tmp_path):
         {"name": "First level", "column": "City.Name"}
     ]
     assert catalog["roles"]["Reader"]["table_permissions"] == {"O'Brien": "TRUE()"}
+    assert any(item["element"] == "role Reader" for item in catalog["omissions"])
 
 
 def parts():
@@ -144,6 +146,19 @@ def test_workspace_listing_and_async_definition_decode():
     out = source.read_catalog(f"semantic-model://{WS}/Model%20%2F%20Sales", credential=credential)
     assert (out["workspace_id"], out["model_id"]) == (WS, MODEL)
     assert "Net Amount" in out["tables"]["Sales"]["columns"]
+    assert replies == []
+
+
+def test_workspace_listing_checks_all_pages_before_resolving_a_name():
+    url = f"{API}/workspaces/{WS}/items?type=SemanticModel"
+    models = {"value": [{"displayName": "Sales", "id": MODEL, "type": "SemanticModel"}]}
+    later = {"value": [{"displayName": "Sales", "id": OP, "type": "SemanticModel"}]}
+    replies = [
+        (("GET", url), 200, {}, {**models, "continuationToken": "next"}),
+        (("GET", url + "&continuationToken=next"), 200, {}, later),
+    ]
+    with pytest.raises(ShapeError, match="unambiguous semantic model"):
+        source_from(replies).read_catalog(f"semantic-model://{WS}/Sales", credential=credential)
     assert replies == []
 
 
@@ -221,11 +236,21 @@ def test_external_profile_and_rows_use_explicit_semantic_link_identity(monkeypat
     rows = list(source.read(uri, max_rows=2, batch_rows=1, **SPN))
     assert [batch.num_rows for batch in rows] == [1, 1]
     assert "TOPN(2" in fab.called("evaluate_dax")[-1]["dax"]
-    profile = source.profile_source(uri, max_rows=1, **SPN)
+    assert sum(batch.num_rows for batch in source.read(uri, **SPN)) == 4
+    assert "TOPN(1000" in fab.called("evaluate_dax")[-1]["dax"]
+    profile = source.profile_model(uri, max_rows=1, **SPN)
     assert profile.tables["Customer"]["row_count"] == 1
     assert fab.called("read_table") == [] and active == []
     with pytest.raises(ShapeError, match="as_role.*service principal"):
         list(source.read(uri, as_role="Reader", **SPN))
+
+    def too_many(**kwargs):
+        kwargs["dax_string"] = kwargs["dax_string"].replace("TOPN(2,", "TOPN(4,")
+        return evaluate(**kwargs)
+
+    monkeypatch.setattr(fab, "evaluate_dax", too_many)
+    with pytest.raises(ShapeError, match="more rows than max_rows"):
+        list(source.read(uri, max_rows=2, **SPN))
 
     def deny(**kwargs):
         raise RuntimeError("403 rejected offline-spn-secret")
