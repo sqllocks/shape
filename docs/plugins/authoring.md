@@ -335,7 +335,7 @@ shape plugins doctor
       shape.detectors:presidio   unloaded [sqllocks-shape-integrations]
       shape.detectors:us_ssn     unloaded [sqllocks-shape]
     shape: error: no plugin 'shape.detectors:iban' (see `shape plugins list`)
-    plugin API 1.0: 194 plugin(s)
+    plugin API 1.0: 195 plugin(s)
       ok    shape.behaviors:entity_lifecycle [sqllocks-shape-behavior]
       ok    shape.behaviors:equipment_maintenance [sqllocks-shape-behavior]
       ok    shape.behaviors:event_sequence [sqllocks-shape-behavior]
@@ -487,6 +487,7 @@ shape plugins doctor
       ok    shape.sources:postgresql [sqllocks-shape-databases]
       ok    shape.sources:semantic-model [sqllocks-shape-fabric]
       ok    shape.sources:snowflake [sqllocks-shape-databases]
+      ok    shape.sources:tmdl [sqllocks-shape-fabric]
       ok    shape.sources:x12 [sqllocks-shape-healthcare-standards]
       ok    shape.sources:xml [sqllocks-shape]
       ok    shape.strategies:address [sqllocks-shape]
