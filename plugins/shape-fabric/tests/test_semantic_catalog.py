@@ -331,3 +331,59 @@ def test_shape_profile_enriches_metadata_under_the_explicit_identity(monkeypatch
         profile = shape.profile("semantic-model://Sales/Retail/Customer")
     assert profile.to_dict()["row_count"] == 1
     assert not active
+
+
+def test_catalog_decodes_fenced_expression_body(tmp_path):
+    fence = "`" * 3
+    (tmp_path / "Model.tmdl").write_text(
+        "table Sales\n"
+        "\tcolumn Amount\n"
+        "\t\tdataType: decimal\n"
+        f"\tmeasure 'Total Sales' = {fence}\n"
+        "\t\t\t  VAR Total = SUM(Sales[Amount])  \n"
+        "\n"
+        "\t\t\t  RETURN Total\n"
+        "\t\t\t\n"
+        f"\t\t\t{fence}\n",
+        encoding="utf-8",
+    )
+    catalog = folder_source().read_catalog(tmp_path)
+    measure = catalog["tables"]["Sales"]["measures"]["Total Sales"]
+    assert measure["expression"] == "  VAR Total = SUM(Sales[Amount])  \n\n  RETURN Total\n"
+
+
+def test_partial_table_declarations_combine_and_reject_conflicts(tmp_path):
+    (tmp_path / "Sales.tmdl").write_text(
+        "table Sales\n\tisHidden\n\tcolumn Amount\n\t\tdataType: decimal\n", encoding="utf-8"
+    )
+    measures = tmp_path / "measures.tmdl"
+    measure = "\tmeasure 'Total Sales' = SUM(Sales[Amount])\n"
+    measures.write_text("table Sales\n" + measure, encoding="utf-8")
+    table = folder_source().read_catalog(tmp_path)["tables"]["Sales"]
+    assert table["hidden"] is True
+    assert "Amount" in table["columns"] and "Total Sales" in table["measures"]
+
+    conflict = tmp_path / "conflict.tmdl"
+    conflict.write_text("table Sales\n" + measure, encoding="utf-8")
+    with pytest.raises(ShapeError, match="duplicate.*measure"):
+        folder_source().read_catalog(tmp_path)
+    conflict.write_text("table Sales\n\tisHidden: false\n", encoding="utf-8")
+    with pytest.raises(ShapeError, match="duplicate.*isHidden"):
+        folder_source().read_catalog(tmp_path)
+
+
+def test_catalog_decodes_quoted_measure_and_column_properties(tmp_path):
+    (tmp_path / "Sales.tmdl").write_text(
+        "table Sales\n"
+        "\tcolumn Amount\n"
+        "\t\tdataType: decimal\n"
+        '\t\tformatString: "0.00"\n'
+        "\tmeasure 'Total Sales' = SUM(Sales[Amount])\n"
+        '\t\tdisplayFolder: " My ""Amazing"" Measures"\n'
+        '\t\tformatString: " 0.00 " \n',
+        encoding="utf-8",
+    )
+    table = folder_source().read_catalog(tmp_path)["tables"]["Sales"]
+    assert table["columns"]["Amount"]["format_string"] == "0.00"
+    assert table["measures"]["Total Sales"]["display_folder"] == ' My "Amazing" Measures'
+    assert table["measures"]["Total Sales"]["format_string"] == " 0.00 "
