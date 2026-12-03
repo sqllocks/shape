@@ -205,6 +205,31 @@ def test_warehouse_schema_only_create_leaves_staging_unopened(monkeypatch):
     assert server.rows("dbo", "empty") == []
 
 
+def test_fabric_sql_database_uses_enforced_keys_on_its_registered_route():
+    from shape_fabric.testing import FakeSqlServer
+
+    server = FakeSqlServer()
+    sink = default_host().get("shape.sinks", "sql-database")
+    uri = "sql-database://database.example.test/test"
+    text = "Server=endpoint.datawarehouse.fabric.microsoft.com;Database=test"
+    with closing(server.connect(text)) as conn:
+        assert (
+            sink.write(
+                uri,
+                "empty",
+                [],
+                connection=conn,
+                connection_string=text,
+                schema=TSQL_SCHEMA,
+                primary_key=KEY,
+            )
+            == 0
+        )
+    (ddl,) = [sql for sql in server.statements if sql.startswith("CREATE TABLE")]
+    assert "PRIMARY KEY ([tenant]]], [id])" in ddl
+    assert "NOT ENFORCED" not in ddl
+
+
 def test_warehouse_copy_scopes_cleanup_and_identity_are_independent(monkeypatch):
     from shape_fabric import WriteError
     from shape_fabric.testing import FakeSqlServer, MemoryFS

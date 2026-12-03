@@ -409,6 +409,7 @@ class SqlDatabaseSink:
             conn,
             credential=credential,
             connection=connection,
+            warehouse=False,
             schema_name=schema_name,
         ) as writer:
             yield writer, keys
