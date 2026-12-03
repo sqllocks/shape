@@ -321,7 +321,13 @@ _SOURCES = {
             ("eventhouse",),
             evidence="declared_metadata",
             auth=("token", "credential", "SHAPE_EVENTHOUSE_TOKEN", "Entra identity"),
+            dependency_options=(
+                ("supplied token or credential", ()),
+                ("default Entra credential", ("azure-identity",)),
+            ),
             profile_notes="Pass an Eventhouse URI naming a database or table.",
+            catalog="Source.read_catalog",
+            catalog_notes="Read table definitions and row counts through KQL management commands.",
         ),
         "semantic-model": _source(
             ("semantic-model",),
@@ -426,6 +432,7 @@ _SINKS = {
                 ("default Entra credential", ("azure-identity",)),
             ),
             permission="Manage table schema and ingestion policy, then ingest into the table.",
+            ddl=True,
             apply=True,
             schema_permission="Create or change the table schema, mapping and ingestion policy.",
             write_modes=("create", "append", "truncate", "replace"),

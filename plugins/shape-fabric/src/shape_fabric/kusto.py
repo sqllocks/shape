@@ -95,7 +95,45 @@ def q(name: str) -> str:
 
 def string_literal(text: str) -> str:
     """``text`` as a single-quoted KQL string literal."""
-    return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
+    escaped = text.replace("\\", "\\\\").replace("'", "\\'")
+    escaped = escaped.replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+    return "'" + "".join(f"\\u{ord(ch):04x}" if ord(ch) < 32 else ch for ch in escaped) + "'"
+
+
+KQL_TYPES = {
+    "long": pa.int64(),
+    "int": pa.int32(),
+    "real": pa.float64(),
+    "decimal": pa.decimal256(57, 28),
+    "datetime": pa.timestamp("us", tz="UTC"),
+    "timespan": pa.duration("ns"),
+    "bool": pa.bool_(),
+    "string": pa.string(),
+    "guid": pa.string(),
+    "dynamic": pa.string(),
+}
+KQL_TYPE = b"shape.kql_type"
+
+
+def catalog_field(name: str, kind: str) -> pa.Field:
+    check_name(name)
+    if kind not in KQL_TYPES:
+        raise ShapeError("eventhouse schema contains an unsupported KQL type")
+    return pa.field(name, KQL_TYPES[kind], metadata={KQL_TYPE: kind.encode("ascii")})
+
+
+def field_kusto_type(field: pa.Field) -> str:
+    """Recover the declared KQL type when a field came from a catalog."""
+    declared = (field.metadata or {}).get(KQL_TYPE)
+    if declared is None:
+        return kusto_type(field.type)
+    try:
+        kind = declared.decode("ascii")
+    except UnicodeError:
+        raise ShapeError("invalid declared Eventhouse field type") from None
+    if KQL_TYPES.get(kind) != field.type:
+        raise ShapeError("invalid declared Eventhouse field type")
+    return kind
 
 
 def kusto_type(t: pa.DataType) -> str:
@@ -125,12 +163,18 @@ def column_name(name: str) -> str:
     return "".join(ch if ch.isalnum() or ch in "_ .-" else "_" for ch in name)
 
 
-def column_names(schema: pa.Schema) -> list[str]:
+def column_names(schema: pa.Schema, *, artifact: bool = False) -> list[str]:
     """The column of each field of ``schema``: :func:`column_name`, made distinct by a numeric
     suffix when two names map to the same column (``a'b`` and ``a"b``)."""
-    taken: set[str] = set()
+    declared = [f.name for f in schema if artifact and KQL_TYPE in (f.metadata or {})]
+    taken = set(declared)
+    if len(taken) != len(declared):
+        raise ShapeError("eventhouse schema contains duplicate declared column names")
     out: list[str] = []
     for f in schema:
+        if artifact and KQL_TYPE in (f.metadata or {}):
+            out.append(f.name)
+            continue
         base = name = column_name(f.name)
         n = 1
         while name in taken:
@@ -141,15 +185,28 @@ def column_names(schema: pa.Schema) -> list[str]:
     return out
 
 
-def _column_list(schema: pa.Schema) -> str:
+def _column_list(schema: pa.Schema, *, artifact: bool = False) -> str:
     return ", ".join(
-        f"{q(col)}:{kusto_type(f.type)}"
-        for col, f in zip(column_names(schema), schema, strict=True)
+        f"{q(col)}:{field_kusto_type(f) if artifact else kusto_type(f.type)}"
+        for col, f in zip(column_names(schema, artifact=artifact), schema, strict=True)
     )
 
 
-def create_table_command(table: str, schema: pa.Schema) -> str:
-    return f".create-merge table {q(table)} ({_column_list(schema)})"
+def create_table_command(
+    table: str,
+    schema: pa.Schema,
+    *,
+    artifact: bool = False,
+    docstring: str | None = None,
+    folder: str | None = None,
+) -> str:
+    command = f".create-merge table {q(table)} ({_column_list(schema, artifact=artifact)})"
+    properties = [
+        f"{key} = {string_literal(value)}"
+        for key, value in (("docstring", docstring), ("folder", folder))
+        if value is not None
+    ]
+    return command + (" with (" + ", ".join(properties) + ")" if properties else "")
 
 
 def create_strict_table_command(table: str, schema: pa.Schema) -> str:

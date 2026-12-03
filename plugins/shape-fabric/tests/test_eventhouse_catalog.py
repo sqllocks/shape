@@ -32,7 +32,13 @@ def test_catalog_preserves_declared_types_and_counts_without_queries():
         },
         properties={"z table's": {"Folder": "sales/reporting", "DocString": "Owner's data"}},
     )
-    source = EventhouseSource(transport=fake)
+    endpoints = []
+
+    def transport(method, url, headers, body, timeout):
+        endpoints.append(url.rsplit("/", 1)[1])
+        return fake(method, url, headers, body, timeout)
+
+    source = EventhouseSource(transport=transport)
     catalog = source.read_catalog(URI)
     assert tuple(table.name for table in catalog.tables) == ("a table", "z table's")
     first, last = catalog.tables
@@ -43,6 +49,12 @@ def test_catalog_preserves_declared_types_and_counts_without_queries():
     assert last.catalog_rows == 2
     assert last.schema.field("net amount").type == pa.decimal256(57, 28)
     assert all(command.startswith(".show ") for command in fake.queries)
+    assert endpoints and set(endpoints) == {"mgmt"}
+
+    fake.queries.clear()
+    (selected,) = source.read_catalog(URI + "&table=z+table%27s").tables
+    assert selected == last
+    assert ".show tables" not in fake.queries
 
     _, metadata = source.profile_tables(URI, sample_rows=1)
     assert metadata["z table's"]["sampled_rows"] == 1
@@ -67,6 +79,38 @@ def test_catalog_rejects_restricted_and_malformed_responses(status, doc):
     with pytest.raises(ShapeError) as raised:
         EventhouseSource(transport=respond).read_catalog(URI)
     assert "private-data" not in str(raised.value)
+
+
+@pytest.mark.parametrize(
+    "columns",
+    [
+        [{"Name": "secret-data", "CslType": 1}],
+        [{"Name": "a", "CslType": "int"}, {"Name": "a", "CslType": "int"}],
+        [{"Name": "secret-data\n", "CslType": "int"}],
+    ],
+)
+def test_catalog_rejects_malformed_table_schemas(columns):
+    def respond(method, url, headers, body, timeout):
+        assert url.endswith("/mgmt")
+        assert json.loads(body)["csl"].endswith("schema as json")
+        return (
+            200,
+            {},
+            json.dumps(
+                {
+                    "Tables": [
+                        {
+                            "Columns": [{"ColumnName": "Schema"}],
+                            "Rows": [[json.dumps({"OrderedColumns": columns})]],
+                        }
+                    ],
+                }
+            ).encode(),
+        )
+
+    with pytest.raises(ShapeError, match="schema is missing or malformed") as raised:
+        EventhouseSource(transport=respond).read_catalog(URI + "&table=T")
+    assert "secret-data" not in str(raised.value)
 
 
 def test_artifact_uses_shared_kql_types_and_round_trips():
@@ -129,3 +173,12 @@ def test_capabilities_expose_eventhouse_catalog_and_offline_artifact():
     (ddl,) = [op for op in artifact.operations if op.name == "schema_artifact"]
     assert ddl.entry_point == "Sink.ddl"
     assert ddl.auth_inputs == () and ddl.dependencies == () and ddl.dependency_options == ()
+
+
+def test_generate_dry_run_reports_eventhouse_schema_and_keys(capsys):
+    from shape.cli.main import main
+
+    assert main(["generate", "retail", "--dry-run", "--to", URI]) == 0
+    output = capsys.readouterr().out
+    assert ".create-merge table" in output
+    assert "Eventhouse tables do not support primary_key" in output

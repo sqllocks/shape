@@ -333,3 +333,39 @@ Schema comes from `.show table T schema as json`. KQL maps to Arrow as follows:
 and `string`/`guid` → string. `dynamic` becomes JSON text. Unknown types fail
 explicitly; nulls stay null. Decimal values exceeding the fixed precision or
 scale fail rather than round silently.
+
+### Browse and export Eventhouse schemas
+
+With the Fabric plugin installed, discover these operations with
+`shape.engine_capabilities(platform="eventhouse")` and resolve their adapters through
+the plugin host.
+
+```python
+from shape.plugins.host import default_host
+
+host = default_host()
+source = host.get("shape.sources", "eventhouse")
+sink = host.get("shape.sinks", "eventhouse")
+uri = "eventhouse://query.example.com/database"
+catalog = source.read_catalog(uri, token=token)
+for table in catalog.tables:
+    kql = sink.ddl(
+        uri, table.name, table.schema, docstring=table.docstring, folder=table.folder
+    )
+    print(kql)
+```
+
+Catalog capture uses KQL management commands and requires permission to view the
+selected database or table. A URI with `?table=T` scopes the read to that table.
+Each catalog table contains `name`, `schema`, `catalog_rows`, `docstring` and
+`folder`. The row count comes from table details and can be absent. It is
+independent of the rows a profile samples. Catalog capture issues no data queries.
+Field metadata preserves declared KQL types such as `guid` and `dynamic` through
+the Arrow schema.
+
+The offline artifact contains one `.create-merge table` command, with optional
+`docstring` and `folder` properties. KQL `decimal` has no precision or scale.
+Eventhouse tables have no keys. Supplied keys and other relational constraints
+produce KQL comments that identify the unsupported features. Apply the command
+with a suitably authorized identity. Configure ingestion mappings and policies
+separately if the deployment needs them.

@@ -1,10 +1,11 @@
-"""Paged Fabric Eventhouse tables through the KQL query endpoint."""
+"""Fabric Eventhouse catalog metadata and paged KQL table reads."""
 
 from __future__ import annotations
 
 import json
 import re
 from collections.abc import Iterator
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
@@ -15,22 +16,56 @@ import pyarrow as pa  # type: ignore[import-untyped]
 from shape.errors import ShapeError
 
 from .eventhouse import token_source
-from .kusto import KustoClient, KustoTarget, Transport, dedupe_query, q
+from .kusto import (
+    KustoClient,
+    KustoTarget,
+    Transport,
+    catalog_field,
+    check_name,
+    dedupe_query,
+    field_kusto_type,
+    q,
+    show_table_schema_command,
+)
 
 SHAPE_API = "1.0"
-TYPE_MAP = {
-    "long": pa.int64(),
-    "int": pa.int32(),
-    "real": pa.float64(),
-    "decimal": pa.decimal256(57, 28),
-    "datetime": pa.timestamp("us", tz="UTC"),
-    "timespan": pa.duration("ns"),
-    "bool": pa.bool_(),
-    "string": pa.string(),
-    "guid": pa.string(),
-    "dynamic": pa.string(),
-}
 _INTERNAL = {"_shape_table", "_shape_seq"}
+
+
+@dataclass(frozen=True)
+class EventhouseTable:
+    name: str
+    schema: pa.Schema
+    catalog_rows: int | None
+    docstring: str | None
+    folder: str | None
+
+
+@dataclass(frozen=True)
+class EventhouseCatalog:
+    database: str
+    tables: tuple[EventhouseTable, ...]
+
+
+def _records(table: dict[str, Any], required: str = "") -> list[dict[str, Any]]:
+    try:
+        names = [column["ColumnName"] for column in table["Columns"]]
+        if (
+            any(not isinstance(name, str) for name in names)
+            or len(set(names)) != len(names)
+            or (required and required not in names)
+        ):
+            raise ValueError
+        return [dict(zip(names, row, strict=True)) for row in table["Rows"]]
+    except (KeyError, TypeError, ValueError):
+        raise ShapeError("eventhouse metadata response is malformed") from None
+
+
+def _property(metadata: dict[str, Any], name: str) -> str | None:
+    value = metadata.get(name)
+    if value is not None and not isinstance(value, str):
+        raise ShapeError("eventhouse table properties are malformed")
+    return value
 
 
 def parse(uri: str) -> tuple[KustoTarget, str | None, bool]:
@@ -40,8 +75,8 @@ def parse(uri: str) -> tuple[KustoTarget, str | None, bool]:
         if (
             parts.scheme != "eventhouse"
             or not parts.hostname
-            or parts.username
-            or parts.password
+            or parts.username is not None
+            or parts.password is not None
             or parts.fragment
             or len(parts.path.strip("/").split("/")) != 1
             or not parts.path.strip("/")
@@ -53,18 +88,21 @@ def parse(uri: str) -> tuple[KustoTarget, str | None, bool]:
             if key in query and query[key][0].lower() not in ("true", "false"):
                 raise ValueError
         table = query.get("table", [None])[0]
-        if table == "":
+        if parts.port == 0:
             raise ValueError
+        database = check_name(unquote(parts.path.strip("/")))
+        if table is not None:
+            check_name(table)
         return (
             KustoTarget(
                 parts.netloc,
-                unquote(parts.path.strip("/")),
+                database,
                 query.get("tls", ["true"])[0].lower() == "true",
             ),
             table,
             query.get("dedupe", ["false"])[0].lower() == "true",
         )
-    except ValueError:
+    except (ValueError, ShapeError):
         raise ShapeError(
             "eventhouse source URI must be eventhouse://<host>/<database>?table=T"
             "[&tls=false][&dedupe=true]; credentials belong in options or the environment"
@@ -124,19 +162,26 @@ class _ReadClient(KustoClient):
             raise ShapeError("eventhouse read request failed or table not found") from None
         if not isinstance(doc, dict) or doc.get("error") or doc.get("Exceptions"):
             raise ShapeError("eventhouse read failed; no partial result is used")
-        tables = doc.get("Tables", [])
-        if not tables or any(
-            t.get("TableKind") == "QueryCompletionInformation"
-            and any("error" in str(r).lower() for r in t.get("Rows", []))
-            for t in tables
+        tables = doc.get("Tables")
+        if (
+            not isinstance(tables, list)
+            or not tables
+            or any(
+                not isinstance(table, dict)
+                or not isinstance(table.get("Rows"), list)
+                or any(not isinstance(row, list) for row in table["Rows"])
+                for table in tables
+            )
         ):
-            raise ShapeError("eventhouse read failed; no partial result is used")
+            raise ShapeError("eventhouse read response is malformed")
         for table in tables:
+            if table.get("TableKind") == "QueryCompletionInformation" and any(
+                "error" in str(row).lower() for row in table["Rows"]
+            ):
+                raise ShapeError("eventhouse read failed; no partial result is used")
             if table.get("TableName") != "QueryStatus":
                 continue
-            names = [c.get("ColumnName") for c in table.get("Columns", [])]
-            for row in table.get("Rows", []):
-                status = dict(zip(names, row, strict=True))
+            for status in _records(table, "StatusCode"):
                 if status.get("StatusCode") not in (None, 0, "0") or str(
                     status.get("SeverityName", "")
                 ).lower() in ("error", "fatal", "critical"):
@@ -169,22 +214,68 @@ class EventhouseSource:
             dedupe,
         )
 
-    def _schema(self, client: KustoClient, table: str) -> tuple[pa.Schema, list[str]]:
-        doc = client.mgmt(f".show table {q(table)} schema as json")
+    def _schema(self, client: KustoClient, table: str) -> pa.Schema:
+        doc = client.mgmt(show_table_schema_command(table))
         try:
-            response = doc["Tables"][0]
-            index = next(
-                i for i, c in enumerate(response["Columns"]) if c["ColumnName"] == "Schema"
-            )
-            cols = json.loads(response["Rows"][0][index])["OrderedColumns"]
-            kinds = [c["CslType"].lower() for c in cols]
-            if any(k not in TYPE_MAP for k in kinds):
-                raise ShapeError("eventhouse schema contains an unsupported KQL type")
-            return pa.schema(
-                [pa.field(c["Name"], TYPE_MAP[k]) for c, k in zip(cols, kinds, strict=True)]
-            ), kinds
-        except (KeyError, IndexError, TypeError, ValueError, StopIteration):
+            (record,) = _records(doc["Tables"][0], "Schema")
+            cols = json.loads(record["Schema"])["OrderedColumns"]
+            if not isinstance(cols, list) or not cols:
+                raise ValueError
+            names = [column["Name"] for column in cols]
+            for name in names:
+                check_name(name)
+            kinds = [column["CslType"].lower() for column in cols]
+            if len(set(names)) != len(names):
+                raise ValueError
+        except (AttributeError, KeyError, TypeError, ValueError, ShapeError):
             raise ShapeError("eventhouse table schema is missing or malformed") from None
+        return pa.schema(
+            [catalog_field(name, kind) for name, kind in zip(names, kinds, strict=True)]
+        )
+
+    def _catalog(self, client: KustoClient, table: str | None) -> EventhouseCatalog:
+        entries: dict[str, dict[str, Any]] = {}
+        if table is not None:
+            entries[table] = {}
+        else:
+            doc = client.mgmt(".show tables")
+            for record in _records(doc["Tables"][0], "TableName"):
+                name = record["TableName"]
+                try:
+                    check_name(name)
+                except ShapeError:
+                    raise ShapeError("eventhouse catalog contains an invalid table name") from None
+                if name in entries:
+                    raise ShapeError("eventhouse catalog contains duplicate table names")
+                entries[name] = record
+
+        tables = []
+        for name, record in sorted(entries.items()):
+            schema = self._schema(client, name)
+            doc = client.mgmt(f".show table {q(name)} details")
+            details = _records(doc["Tables"][0])
+            if len(details) > 1:
+                raise ShapeError("eventhouse table details are malformed")
+            info = details[0] if details else {}
+            count = info.get("TotalRowCount", info.get("RowCount"))
+            if count is not None and (type(count) is not int or count < 0):
+                raise ShapeError("eventhouse catalog row count is malformed")
+            properties = {**info, **record}
+            tables.append(
+                EventhouseTable(
+                    name,
+                    schema,
+                    count,
+                    _property(properties, "DocString"),
+                    _property(properties, "Folder"),
+                )
+            )
+        return EventhouseCatalog(client.target.database, tuple(tables))
+
+    def read_catalog(self, uri: str, **options: Any) -> EventhouseCatalog:
+        """Read declared schemas and table metadata without querying table rows."""
+        client, table, _ = self._client(uri, options)
+        return self._catalog(client, table)
 
     def schema(self, uri: str, **options: Any) -> pa.Schema:
         client, table, _ = self._client(uri, options)
@@ -192,14 +283,21 @@ class EventhouseSource:
             raise ShapeError(
                 "eventhouse schema needs table=; profiling without table reads every table"
             )
-        return self._schema(client, table)[0]
+        return self._schema(client, table)
 
     def _read(
-        self, client: KustoClient, table: str, dedupe: bool, options: dict[str, Any]
+        self,
+        client: KustoClient,
+        table: str,
+        dedupe: bool,
+        options: dict[str, Any],
+        schema: pa.Schema | None = None,
     ) -> Iterator[pa.RecordBatch]:
         size = _limit(options, "batch_size", 65536, 1, 500000)
         sample = _limit(options, "sample_rows", 1000, 0)
-        schema, kinds = self._schema(client, table)
+        if schema is None:
+            schema = self._schema(client, table)
+        kinds = [field_kusto_type(field) for field in schema]
         base = dedupe_query(table) if dedupe and _INTERNAL <= set(schema.names) else q(table)
         if dedupe and _INTERNAL <= set(schema.names):
             base += " | project " + ", ".join(q(n) for n in schema.names)
@@ -265,37 +363,19 @@ class EventhouseSource:
         self, uri: str, **options: Any
     ) -> tuple[dict[str, pa.Table], dict[str, dict[str, Any]]]:
         client, table, dedupe = self._client(uri, options)
-        names = (
-            [table]
-            if table
-            else [row[0] for row in client.mgmt(".show tables")["Tables"][0]["Rows"]]
-        )
-        if not names:
+        catalog = self._catalog(client, table)
+        if not catalog.tables:
             raise ShapeError("eventhouse database has no tables")
         tables, metadata = {}, {}
-        for name in names:
-            schema, _ = self._schema(client, name)
+        for record in catalog.tables:
             data = pa.Table.from_batches(
-                list(self._read(client, name, dedupe, options)), schema=schema
+                self._read(client, record.name, dedupe, options, record.schema),
+                schema=record.schema,
             )
-            details = client.mgmt(f".show table {q(name)} details")["Tables"][0]
-            count_index = next(
-                (
-                    i
-                    for i, c in enumerate(details["Columns"])
-                    if c["ColumnName"] in ("TotalRowCount", "RowCount")
-                ),
-                None,
-            )
-            count = (
-                details["Rows"][0][count_index]
-                if count_index is not None and details["Rows"]
-                else None
-            )
-            metadata[name] = {
+            metadata[record.name] = {
                 "sampled_rows": data.num_rows,
                 "sample_method": "sample" if options.get("sample_rows", 1000) else "none",
-                "catalog_rows": count,
+                "catalog_rows": record.catalog_rows,
             }
-            tables[name] = data.drop([n for n in data.column_names if n in _INTERNAL])
+            tables[record.name] = data.drop([n for n in data.column_names if n in _INTERNAL])
         return tables, metadata

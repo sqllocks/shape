@@ -41,6 +41,12 @@ or table selection. A shared scheme such as `mssql` can serve several explicitly
 platforms. Use the platform ID to distinguish them. Resolve the selected adapter by name
 with `PluginHost.get(group, name)` when executing the operation.
 
+Eventhouse reports two planning operations under `platform="eventhouse"`.
+`read_catalog` resolves to `Source.read_catalog(uri, **options)` and returns an ordered
+catalog of tables with declared Arrow schemas and service row counts where available.
+`schema_artifact` resolves to `Sink.ddl(uri, table, schema, **options)` and returns
+offline KQL. See [Eventhouse catalog and export](plugins/fabric-writers.md#browse-and-export-eventhouse-schemas).
+
 | Operation | What it exposes |
 |---|---|
 | `read_table` | Rows from a selected table or file |
