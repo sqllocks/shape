@@ -274,3 +274,60 @@ def test_capabilities_distinguish_offline_and_workspace_catalogs():
     (read,) = [op for op in remote.operations if op.name == "read_table"]
     assert catalog.entry_point == "Source.read_catalog" and not catalog.dependencies
     assert "semantic-link-sempy" in read.dependencies
+
+
+def test_catalog_keeps_whitespace_inside_multiline_expressions(tmp_path):
+    (tmp_path / "Sales.tmdl").write_text(
+        "table Sales\n"
+        "\tcolumn 'Calculated Amount' =\n"
+        '\t\t\tVAR Label = "first\n'
+        "\n"
+        '\t\t\t  second  "\n'
+        "\t\t\tRETURN Label\n"
+        "\t\tdataType: string\n"
+        "\tpartition Sales = m\n"
+        "\t\tsource =\n"
+        "\t\t\t\tlet\n"
+        '\t\t\t\t    Label = "first\n'
+        "\t\t\t\t\n"
+        '\t\t\t\t      second  "\n'
+        "\t\t\t\tin Label\n",
+        encoding="utf-8",
+    )
+    table = folder_source().read_catalog(tmp_path)["tables"]["Sales"]
+    assert table["columns"]["Calculated Amount"]["expression"] == (
+        'VAR Label = "first\n\n  second  "\nRETURN Label'
+    )
+    assert table["partitions"]["Sales"]["expression"] == (
+        'let\n    Label = "first\n\n      second  "\nin Label'
+    )
+
+
+def test_shape_profile_enriches_metadata_under_the_explicit_identity(monkeypatch):
+    from shape.profile.reference.sources import source_options
+
+    fab = FakeFabric(retail())
+    install(monkeypatch, fab)
+    active = []
+
+    @contextmanager
+    def spn(*args, **kwargs):
+        active.append(True)
+        try:
+            yield
+        finally:
+            active.pop()
+
+    monkeypatch.setattr(fab, "set_service_principal", spn, raising=False)
+    original = fab.list_columns
+
+    def require_identity(**kwargs):
+        if not active:
+            raise RuntimeError("wrong identity for model metadata")
+        return original(**kwargs)
+
+    monkeypatch.setattr(fab, "list_columns", require_identity)
+    with source_options(max_rows=1, **SPN):
+        profile = shape.profile("semantic-model://Sales/Retail/Customer")
+    assert profile.to_dict()["row_count"] == 1
+    assert not active
