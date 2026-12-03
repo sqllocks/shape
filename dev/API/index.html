@@ -6713,6 +6713,53 @@ plugin group. A <code>file</code> scheme can accept a local path or file URI and
 or table selection. A shared scheme such as <code>mssql</code> can serve several explicitly selected
 platforms. Use the platform ID to distinguish them. Resolve the selected adapter by name
 with <code>PluginHost.get(group, name)</code> when executing the operation.</p>
+<p>The T-SQL platforms share the <code>mssql</code> source. Select the platform explicitly and
+pass its ID as <code>platform=</code> to <code>Source.read_catalog(uri, **options)</code>. Omit the
+<code>table</code> query parameter to browse the selected schema. Each table in the result
+has declared columns, an <code>arrow_schema</code>, a primary key and a catalog row count.
+The catalog also includes declared foreign keys. The reader uses catalog views
+and does not sample rows. Use <code>Source.profile_source</code> with <code>sample_rows=</code> for
+bounded row evidence.</p>
+<table>
+<thead>
+<tr>
+<th>Platform ID</th>
+<th>Registered writer</th>
+<th>DDL dialect</th>
+<th>Key evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sql-server</code></td>
+<td><code>sqlserver</code></td>
+<td><code>tsql</code></td>
+<td><code>enforced</code></td>
+</tr>
+<tr>
+<td><code>azure-sql-database</code></td>
+<td><code>sqlserver</code></td>
+<td><code>tsql</code></td>
+<td><code>enforced</code></td>
+</tr>
+<tr>
+<td><code>fabric-warehouse</code></td>
+<td><code>warehouse</code></td>
+<td><code>tsql-fabric-warehouse</code></td>
+<td><code>declared_not_enforced</code></td>
+</tr>
+<tr>
+<td><code>fabric-sql-database</code></td>
+<td><code>sql-database</code></td>
+<td><code>tsql</code></td>
+<td><code>enforced</code></td>
+</tr>
+</tbody>
+</table>
+<p>The applicable operations expose <code>key_enforcement</code>, and schema artifacts expose
+<code>ddl_dialect</code>. Use the registered writer's <code>Sink.ddl</code> for the target's table
+artifact. The capability describes the endpoint's constraint model. A declared key
+does not certify sampled uniqueness or the state of a disabled constraint.</p>
 <p>Eventhouse reports two planning operations under <code>platform="eventhouse"</code>.
 <code>read_catalog</code> resolves to <code>Source.read_catalog(uri, **options)</code> and returns an ordered
 catalog of tables with declared Arrow schemas and service row counts where available.

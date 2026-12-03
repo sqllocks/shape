@@ -6701,6 +6701,17 @@ written: put the schema in it (<code>.../Tables/dbo</code>).</p>
 DDL batch. SQL Server and Azure SQL keep their enforced inline keys. Staging upload and
 cleanup use one cached filesystem with the same credential, including after a failed load;
 an unrelated ambient storage key cannot replace an explicit identity.</p>
+<p>Use the dedicated <code>sql-database://</code> sink for the writable Fabric SQL database
+endpoint. Fabric SQL database enforces primary and foreign keys and supports
+Microsoft Entra authentication. Write to one database per connection and use
+the database endpoint for DDL and DML. See <a href="https://learn.microsoft.com/en-us/fabric/database/sql/limitations">Fabric SQL database limits</a>.</p>
+<p>The <code>warehouse://</code> sink renders keys with <code>NOT ENFORCED</code> and omits <code>DEFAULT</code>
+clauses. Identity columns use <code>BIGINT IDENTITY</code> with service-assigned ranges and
+no custom seed or increment. The batch writer can preserve supplied identity
+values using the Warehouse <code>COPY INTO</code> identity option. A configured staging
+path is required. Empty table creation makes no OneLake calls. Staging data and
+cleanup use the storage audience separately from SQL sign-in.
+<a href="https://learn.microsoft.com/en-us/fabric/data-warehouse/identity">Warehouse identity columns</a></p>
 <h2 id="mssql-a-live-sql-server-azure-sql-or-fabric-sql-sink"><code>mssql://</code>: a live SQL Server, Azure SQL or Fabric SQL sink<a class="headerlink" href="#mssql-a-live-sql-server-azure-sql-or-fabric-sql-sink" title="Permanent link">&para;</a></h2>
 <p>The <code>sqlserver</code> sink handles <code>mssql://</code> and <code>sqlserver://</code> through bulk insert.
 The batch registry also includes <code>warehouse</code>, <code>synapse</code>, <code>sql-database</code>, <code>lakehouse</code> and
@@ -6778,7 +6789,7 @@ permissions. Core's <code>sql</code> sink writes a local script.</p>
   <code>identity=server</code> leaves the column out so the server numbers the rows, and raises a <code>ShapeError</code>
   (<code>identity=server would break the foreign key &lt;child&gt;.&lt;column&gt; -&gt; &lt;table&gt;.&lt;column&gt;</code>) before any
   connection is made when <code>identity_references</code> lists a key that points at the column; a table whose
-  columns are all identity columns is refused too. Fabric Warehouse ignores identity.</li>
+  columns are all identity columns is refused too.</li>
 <li><strong>Constraints.</strong> <code>constraints=disable</code> runs <code>ALTER TABLE ... NOCHECK CONSTRAINT ALL</code> on a table that
   already exists, loads and commits, then <code>ALTER TABLE ... WITH CHECK CHECK CONSTRAINT ALL</code>. If
   that fails, <code>ConstraintError</code> (a <code>WriteError</code> with <code>exit_code = 1</code>; <code>shape</code> exits 1) names each

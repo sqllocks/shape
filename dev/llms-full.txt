@@ -294,6 +294,55 @@ platforms. Use the platform ID to distinguish them. Resolve the selected adapter
 with
 PluginHost.get(group, name)
 when executing the operation.
+The T-SQL platforms share the
+mssql
+source. Select the platform explicitly and
+pass its ID as
+platform=
+to
+Source.read_catalog(uri, **options)
+. Omit the
+table
+query parameter to browse the selected schema. Each table in the result
+has declared columns, an
+arrow_schema
+, a primary key and a catalog row count.
+The catalog also includes declared foreign keys. The reader uses catalog views
+and does not sample rows. Use
+Source.profile_source
+with
+sample_rows=
+for
+bounded row evidence.
+Platform ID
+Registered writer
+DDL dialect
+Key evidence
+sql-server
+sqlserver
+tsql
+enforced
+azure-sql-database
+sqlserver
+tsql
+enforced
+fabric-warehouse
+warehouse
+tsql-fabric-warehouse
+declared_not_enforced
+fabric-sql-database
+sql-database
+tsql
+enforced
+The applicable operations expose
+key_enforcement
+, and schema artifacts expose
+ddl_dialect
+. Use the registered writer's
+Sink.ddl
+for the target's table
+artifact. The capability describes the endpoint's constraint model. A declared key
+does not certify sampled uniqueness or the state of a disabled constraint.
 Eventhouse reports two planning operations under
 platform="eventhouse"
 .
@@ -70575,7 +70624,9 @@ AUTO_INCREMENT
 columns. A schema with no
 identity
 produces the DDL and
-  scripts it always did. Fabric Warehouse has no identity semantics: it ignores the key.
+  scripts it always did. The dedicated Warehouse sink uses
+BIGINT IDENTITY
+with a service-managed seed and increment.
 Constraints.
 Generation supports
 --sql-constraints keys|all|none
@@ -85195,6 +85246,30 @@ in the same
 DDL batch. SQL Server and Azure SQL keep their enforced inline keys. Staging upload and
 cleanup use one cached filesystem with the same credential, including after a failed load;
 an unrelated ambient storage key cannot replace an explicit identity.
+Use the dedicated
+sql-database://
+sink for the writable Fabric SQL database
+endpoint. Fabric SQL database enforces primary and foreign keys and supports
+Microsoft Entra authentication. Write to one database per connection and use
+the database endpoint for DDL and DML. See
+Fabric SQL database limits
+.
+The
+warehouse://
+sink renders keys with
+NOT ENFORCED
+and omits
+DEFAULT
+clauses. Identity columns use
+BIGINT IDENTITY
+with service-assigned ranges and
+no custom seed or increment. The batch writer can preserve supplied identity
+values using the Warehouse
+COPY INTO
+identity option. A configured staging
+path is required. Empty table creation makes no OneLake calls. Staging data and
+cleanup use the storage audience separately from SQL sign-in.
+Warehouse identity columns
 mssql://
 : a live SQL Server, Azure SQL or Fabric SQL sink
 ¶
@@ -85378,7 +85453,7 @@ identity=server would break the foreign key <child>.<column> -> <table>.<column>
   connection is made when
 identity_references
 lists a key that points at the column; a table whose
-  columns are all identity columns is refused too. Fabric Warehouse ignores identity.
+  columns are all identity columns is refused too.
 Constraints.
 constraints=disable
 runs
