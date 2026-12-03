@@ -6707,7 +6707,8 @@ and adapter IDs returned by the inventory. For example, Fabric Warehouse uses th
 <span class="p">)</span>
 </code></pre></div>
 <p>Each record exposes <code>platform</code>, <code>name</code>, plugin <code>group</code>, owning <code>distribution</code>,
-Python <code>target</code>, <code>registration</code>, and accepted URI <code>schemes</code>. A direct workflow has no
+Python <code>target</code>, <code>registration</code>, and accepted URI <code>schemes</code>. When present,
+<code>uri_schemes</code> lists the subset owned by the normal URI router. A direct workflow has no
 plugin group. A <code>file</code> scheme can accept a local path or file URI and still require a format
 or table selection. A shared scheme such as <code>mssql</code> can serve several explicitly selected
 platforms. Use the platform ID to distinguish them. Resolve the selected adapter by name
@@ -6752,7 +6753,8 @@ with <code>PluginHost.get(group, name)</code> when executing the operation.</p>
 </table>
 <p>The operation filter selects records and preserves their full <code>operations</code> tuple.
 Each operation identifies its <code>evidence_kind</code>, existing <code>entry_point</code>, auth inputs,
-required access, local dependency metadata and applicable notes. Connection-free
+required access, local dependency metadata and applicable notes. Fabric batch writes
+also report <code>write_modes</code> and <code>partial_write</code> behavior. Connection-free
 <code>Sink.ddl</code> can be usable even when the adapter's database driver is missing. Fabric SQL
 DDL still requires the SQL Server plugin.
 Adapter availability is <code>dependencies_present</code>, <code>missing_dependencies</code>, <code>conditional</code>,

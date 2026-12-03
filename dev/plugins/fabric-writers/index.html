@@ -6680,10 +6680,10 @@ DDL batch. SQL Server and Azure SQL keep their enforced inline keys. Staging upl
 cleanup use one cached filesystem with the same credential, including after a failed load;
 an unrelated ambient storage key cannot replace an explicit identity.</p>
 <h2 id="mssql-a-live-sql-server-azure-sql-or-fabric-sql-sink"><code>mssql://</code>: a live SQL Server, Azure SQL or Fabric SQL sink<a class="headerlink" href="#mssql-a-live-sql-server-azure-sql-or-fabric-sql-sink" title="Permanent link">&para;</a></h2>
-<p><code>shape-fabric</code> registers three <code>shape.sinks</code> entries: <code>sqlserver</code> (URI schemes <code>mssql</code> and
-<code>sqlserver</code>, bulk insert into a live database), <code>warehouse</code> (<code>warehouse://</code>, <code>COPY INTO</code>) and
-<code>synapse</code> (<code>synapse://</code>, below). The
-<code>sql</code> sink of core is different: it writes a script file and never connects.</p>
+<p>The <code>sqlserver</code> sink handles <code>mssql://</code> and <code>sqlserver://</code> through bulk insert.
+The batch registry also includes <code>warehouse</code>, <code>synapse</code>, <code>sql-database</code>, <code>lakehouse</code> and
+<code>eventhouse</code>. See the <a href="../../SINKS/">sink guide</a> for URI routing, authentication and write
+permissions. Core's <code>sql</code> sink writes a local script.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">shape.plugins.host</span><span class="w"> </span><span class="kn">import</span> <span class="n">PluginHost</span>
 
 <span class="n">sink</span> <span class="o">=</span> <span class="n">PluginHost</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"shape.sinks"</span><span class="p">,</span> <span class="s2">"sqlserver"</span><span class="p">)</span>

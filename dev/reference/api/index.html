@@ -68126,8 +68126,9 @@ folder or a loopback URI; <code>warehouse</code>, <code>sql_database</code> and 
 
     <div class="doc doc-contents ">
 
-        <p><code>(name, sink)</code> of the sink that writes <code>target</code>; a <code>ShapeError</code> that lists the
-schemes in use when none does.</p>
+        <p>Resolve a batch destination to its <code>(name, sink)</code> pair.</p>
+<p>A sink's optional <code>validate_target(uri)</code> hook checks the destination without signing in.
+A missing route raises <code>ShapeError</code> listing the installed schemes.</p>
 
 
     </div>
@@ -72171,8 +72172,9 @@ is not handled, and which installed sinks handle which scheme.</p>
 
     <div class="doc doc-contents ">
 
-        <p><code>{scheme: [sink name, ...]}</code> for every sink that loads (sinks that fail to load are
-left out; <code>shape plugins doctor</code> reports them).</p>
+        <p>Return registered URI routes for sinks that load.</p>
+<p>A sink can declare <code>uri_schemes</code> when its direct calls accept additional schemes.
+<code>shape plugins doctor</code> reports entries that fail to load.</p>
 
 
     </div>

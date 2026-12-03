@@ -281,7 +281,9 @@ target
 registration
 , and accepted URI
 schemes
-. A direct workflow has no
+. When present,
+uri_schemes
+lists the subset owned by the normal URI router. A direct workflow has no
 plugin group. A
 file
 scheme can accept a local path or file URI and still require a format
@@ -316,7 +318,12 @@ evidence_kind
 , existing
 entry_point
 , auth inputs,
-required access, local dependency metadata and applicable notes. Connection-free
+required access, local dependency metadata and applicable notes. Fabric batch writes
+also report
+write_modes
+and
+partial_write
+behavior. Connection-free
 Sink.ddl
 can be usable even when the adapter's database driver is missing. Fabric SQL
 DDL still requires the SQL Server plugin.
@@ -22430,7 +22437,7 @@ shape
 plugins
 list
 Output (exit 0)
-191 plugin(s)
+194 plugin(s)
   shape.behaviors:entity_lifecycle        unloaded [sqllocks-shape-behavior]
   shape.behaviors:equipment_maintenance   unloaded [sqllocks-shape-behavior]
   shape.behaviors:event_sequence          unloaded [sqllocks-shape-behavior]
@@ -22534,6 +22541,7 @@ Output (exit 0)
   shape.sinks:dbt-seeds                   unloaded [sqllocks-shape-dbt]
   shape.sinks:delta                       unloaded [sqllocks-shape]
   shape.sinks:duckdb                      unloaded [sqllocks-shape-databases]
+  shape.sinks:eventhouse                  unloaded [sqllocks-shape-fabric]
   shape.sinks:excel                       unloaded [sqllocks-shape]
   shape.sinks:fabric-mirror               unloaded [sqllocks-shape]
   shape.sinks:fhir-bundle                 unloaded [sqllocks-shape-healthcare-standards]
@@ -22541,6 +22549,7 @@ Output (exit 0)
   shape.sinks:iceberg                     unloaded [sqllocks-shape]
   shape.sinks:ipc                         unloaded [sqllocks-shape]
   shape.sinks:jsonl                       unloaded [sqllocks-shape]
+  shape.sinks:lakehouse                   unloaded [sqllocks-shape-fabric]
   shape.sinks:mysql                       unloaded [sqllocks-shape-databases]
   shape.sinks:ncpdp                       unloaded [sqllocks-shape-healthcare-standards]
   shape.sinks:omop                        unloaded [sqllocks-shape-healthcare-standards]
@@ -22549,6 +22558,7 @@ Output (exit 0)
   shape.sinks:postgres                    unloaded [sqllocks-shape-databases]
   shape.sinks:snowflake                   unloaded [sqllocks-shape-databases]
   shape.sinks:sql                         unloaded [sqllocks-shape]
+  shape.sinks:sql-database                unloaded [sqllocks-shape-fabric]
   shape.sinks:sqlserver                   unloaded [sqllocks-shape-fabric]
   shape.sinks:synapse                     unloaded [sqllocks-shape-fabric]
   shape.sinks:tsv                         unloaded [sqllocks-shape]
@@ -69728,6 +69738,18 @@ mssql://host/db
 sqlserver
 sqllocks-shape-fabric[sqlserver]
 SQL Server, Azure SQL, Fabric SQL database
+sql-database://<host>/<database>
+sql-database
+sqllocks-shape-fabric[sqlserver]
+Fabric SQL database, parameterized inserts
+onelake://<workspace>/<lakehouse>/Files/<folder>
+lakehouse
+sqllocks-shape-fabric[onelake]
+OneLake Files, one file per input table
+eventhouse://<query-host>/<database>[/<table>]
+eventhouse
+sqllocks-shape-fabric
+Batch ingestion using only the table's columns
 warehouse://...
 warehouse
 sqllocks-shape-fabric[sqlserver]
@@ -69844,6 +69866,94 @@ ssl-mode=DISABLED
 plugins/shape-databases/README.md
 .
 An unknown scheme is an error that lists the schemes installed.
+Fabric batch targets
+¶
+Pass the target to
+shape generate --to
+or use
+shape.io.targets.sink_for_target
+to select
+its Python sink. CLI writes to remote targets require
+--yes
+or
+SHAPE_CONFIRM_REMOTE=1
+.
+Use
+--sink-config
+with the sink name and credential references for adapter options.
+SQL database.
+sql-database://<host>/<database>
+selects the dedicated writer. Its
+connection_string
+, open
+connection
+, Entra
+credential
+and explicit
+token
+are
+  supplied separately from the URI. The modes are
+create
+,
+append
+,
+truncate
+,
+replace
+and
+upsert
+with a primary key. Grant table creation and DML permissions as
+  needed by the mode. The default table transaction rolls back after a failed write.
+  With
+commit_rows
+, previously committed chunks remain.
+OneLake Files.
+Use
+onelake://workspace/lakehouse/Files/folder
+with a concrete folder.
+  The writer accepts an Entra
+credential
+or a supplied
+filesystem
+and writes Parquet,
+  CSV or JSONL. The default file name is
+<table>/part-0001.<format>
+below the destination.
+  A repeated write overwrites that file. An unsuccessful remote write attempts to remove
+  the failed file. A failed overwrite can remove the previous file at that path. Earlier
+  files at other paths remain. Use
+abfss://
+for general storage landing and
+  OneLake Files streams, and
+delta+abfss://
+for OneLake Tables.
+Eventhouse.
+A supplied
+token
+or
+SHAPE_EVENTHOUSE_TOKEN
+supplies the bearer.
+  Otherwise use a Kusto-scoped
+credential
+or default Entra sign-in through
+azure-identity
+. The modes are
+create
+,
+append
+,
+truncate
+and
+replace
+. Grant permissions to manage schema,
+  mappings and ingestion policies, and to ingest rows. Accepted requests and schema
+  changes remain if a later request fails.
+shape emit
+uses the separate Eventhouse
+  emitter with event metadata.
+Pass an Arrow schema and no batches to create an empty SQL or KQL table or an empty
+Lakehouse file. Parquet preserves supported physical types, CSV preserves headers, and
+JSONL stores no schema in a zero-row file.
 OneLake and ADLS Gen2 (
 abfss://
 ,
@@ -80510,7 +80620,7 @@ Output (exit 0)
   shape.detectors:presidio   unloaded [sqllocks-shape-integrations]
   shape.detectors:us_ssn     unloaded [sqllocks-shape]
 shape: error: no plugin 'shape.detectors:iban' (see `shape plugins list`)
-plugin API 1.0: 191 plugin(s)
+plugin API 1.0: 194 plugin(s)
   ok    shape.behaviors:entity_lifecycle [sqllocks-shape-behavior]
   ok    shape.behaviors:equipment_maintenance [sqllocks-shape-behavior]
   ok    shape.behaviors:event_sequence [sqllocks-shape-behavior]
@@ -80614,6 +80724,7 @@ plugin API 1.0: 191 plugin(s)
   ok    shape.sinks:dbt-seeds [sqllocks-shape-dbt]
   ok    shape.sinks:delta [sqllocks-shape]
   ok    shape.sinks:duckdb [sqllocks-shape-databases]
+  ok    shape.sinks:eventhouse [sqllocks-shape-fabric]
   ok    shape.sinks:excel [sqllocks-shape]
   ok    shape.sinks:fabric-mirror [sqllocks-shape]
   ok    shape.sinks:fhir-bundle [sqllocks-shape-healthcare-standards]
@@ -80621,6 +80732,7 @@ plugin API 1.0: 191 plugin(s)
   ok    shape.sinks:iceberg [sqllocks-shape]
   ok    shape.sinks:ipc [sqllocks-shape]
   ok    shape.sinks:jsonl [sqllocks-shape]
+  ok    shape.sinks:lakehouse [sqllocks-shape-fabric]
   ok    shape.sinks:mysql [sqllocks-shape-databases]
   ok    shape.sinks:ncpdp [sqllocks-shape-healthcare-standards]
   ok    shape.sinks:omop [sqllocks-shape-healthcare-standards]
@@ -80629,6 +80741,7 @@ plugin API 1.0: 191 plugin(s)
   ok    shape.sinks:postgres [sqllocks-shape-databases]
   ok    shape.sinks:snowflake [sqllocks-shape-databases]
   ok    shape.sinks:sql [sqllocks-shape]
+  ok    shape.sinks:sql-database [sqllocks-shape-fabric]
   ok    shape.sinks:sqlserver [sqllocks-shape-fabric]
   ok    shape.sinks:synapse [sqllocks-shape-fabric]
   ok    shape.sinks:tsv [sqllocks-shape]
@@ -85070,28 +85183,29 @@ an unrelated ambient storage key cannot replace an explicit identity.
 mssql://
 : a live SQL Server, Azure SQL or Fabric SQL sink
 ¶
-shape-fabric
-registers three
-shape.sinks
-entries:
+The
 sqlserver
-(URI schemes
-mssql
+sink handles
+mssql://
 and
-sqlserver
-, bulk insert into a live database),
+sqlserver://
+through bulk insert.
+The batch registry also includes
 warehouse
-(
-warehouse://
 ,
-COPY INTO
-) and
 synapse
-(
-synapse://
-, below). The
+,
+sql-database
+,
+lakehouse
+and
+eventhouse
+. See the
+sink guide
+for URI routing, authentication and write
+permissions. Core's
 sql
-sink of core is different: it writes a script file and never connects.
+sink writes a local script.
 from
 shape.plugins.host
 import
@@ -106724,13 +106838,15 @@ sink_for_target
 target
 )
 ¶
+Resolve a batch destination to its
 (name, sink)
-of the sink that writes
-target
-; a
+pair.
+A sink's optional
+validate_target(uri)
+hook checks the destination without signing in.
+A missing route raises
 ShapeError
-that lists the
-schemes in use when none does.
+listing the installed schemes.
 sink_names_by_scheme
 ()
 ¶
@@ -108671,11 +108787,12 @@ host
 None
 )
 ¶
-{scheme: [sink name, ...]}
-for every sink that loads (sinks that fail to load are
-left out;
+Return registered URI routes for sinks that load.
+A sink can declare
+uri_schemes
+when its direct calls accept additional schemes.
 shape plugins doctor
-reports them).
+reports entries that fail to load.
 uri_scheme
 (
 uri

@@ -2790,6 +2790,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#fabric-batch-targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fabric batch targets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#onelake-and-adls-gen2-abfss-deltaabfss" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6670,6 +6681,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#fabric-batch-targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fabric batch targets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#onelake-and-adls-gen2-abfss-deltaabfss" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6968,6 +6990,24 @@ once.</p>
 <td>SQL Server, Azure SQL, Fabric SQL database</td>
 </tr>
 <tr>
+<td><code>sql-database://&lt;host&gt;/&lt;database&gt;</code></td>
+<td><code>sql-database</code></td>
+<td><code>sqllocks-shape-fabric[sqlserver]</code></td>
+<td>Fabric SQL database, parameterized inserts</td>
+</tr>
+<tr>
+<td><code>onelake://&lt;workspace&gt;/&lt;lakehouse&gt;/Files/&lt;folder&gt;</code></td>
+<td><code>lakehouse</code></td>
+<td><code>sqllocks-shape-fabric[onelake]</code></td>
+<td>OneLake Files, one file per input table</td>
+</tr>
+<tr>
+<td><code>eventhouse://&lt;query-host&gt;/&lt;database&gt;[/&lt;table&gt;]</code></td>
+<td><code>eventhouse</code></td>
+<td><code>sqllocks-shape-fabric</code></td>
+<td>Batch ingestion using only the table's columns</td>
+</tr>
+<tr>
 <td><code>warehouse://...</code></td>
 <td><code>warehouse</code></td>
 <td><code>sqllocks-shape-fabric[sqlserver]</code></td>
@@ -7057,6 +7097,35 @@ once.</p>
 MySQL with the system CA store or <code>ssl_ca</code>). Opt out in the URI with <code>sslmode=disable</code>/<code>prefer</code>
 (PostgreSQL) or <code>ssl=false</code>/<code>ssl-mode=DISABLED</code> (MySQL); see <code>plugins/shape-databases/README.md</code>.</p>
 <p>An unknown scheme is an error that lists the schemes installed.</p>
+<h2 id="fabric-batch-targets">Fabric batch targets<a class="headerlink" href="#fabric-batch-targets" title="Permanent link">&para;</a></h2>
+<p>Pass the target to <code>shape generate --to</code> or use <code>shape.io.targets.sink_for_target</code> to select
+its Python sink. CLI writes to remote targets require <code>--yes</code> or <code>SHAPE_CONFIRM_REMOTE=1</code>.
+Use <code>--sink-config</code> with the sink name and credential references for adapter options.</p>
+<ul>
+<li><strong>SQL database.</strong> <code>sql-database://&lt;host&gt;/&lt;database&gt;</code> selects the dedicated writer. Its
+  <code>connection_string</code>, open <code>connection</code>, Entra <code>credential</code> and explicit <code>token</code> are
+  supplied separately from the URI. The modes are <code>create</code>, <code>append</code>, <code>truncate</code>,
+  <code>replace</code> and <code>upsert</code> with a primary key. Grant table creation and DML permissions as
+  needed by the mode. The default table transaction rolls back after a failed write.
+  With <code>commit_rows</code>, previously committed chunks remain.</li>
+<li><strong>OneLake Files.</strong> Use <code>onelake://workspace/lakehouse/Files/folder</code> with a concrete folder.
+  The writer accepts an Entra <code>credential</code> or a supplied <code>filesystem</code> and writes Parquet,
+  CSV or JSONL. The default file name is <code>&lt;table&gt;/part-0001.&lt;format&gt;</code> below the destination.
+  A repeated write overwrites that file. An unsuccessful remote write attempts to remove
+  the failed file. A failed overwrite can remove the previous file at that path. Earlier
+  files at other paths remain. Use <code>abfss://</code> for general storage landing and
+  OneLake Files streams, and <code>delta+abfss://</code> for OneLake Tables.</li>
+<li><strong>Eventhouse.</strong> A supplied <code>token</code> or <code>SHAPE_EVENTHOUSE_TOKEN</code> supplies the bearer.
+  Otherwise use a Kusto-scoped <code>credential</code> or default Entra sign-in through
+  <code>azure-identity</code>. The modes are
+  <code>create</code>, <code>append</code>, <code>truncate</code> and <code>replace</code>. Grant permissions to manage schema,
+  mappings and ingestion policies, and to ingest rows. Accepted requests and schema
+  changes remain if a later request fails. <code>shape emit</code> uses the separate Eventhouse
+  emitter with event metadata.</li>
+</ul>
+<p>Pass an Arrow schema and no batches to create an empty SQL or KQL table or an empty
+Lakehouse file. Parquet preserves supported physical types, CSV preserves headers, and
+JSONL stores no schema in a zero-row file.</p>
 <h2 id="onelake-and-adls-gen2-abfss-deltaabfss">OneLake and ADLS Gen2 (<code>abfss://</code>, <code>delta+abfss://</code>)<a class="headerlink" href="#onelake-and-adls-gen2-abfss-deltaabfss" title="Permanent link">&para;</a></h2>
 <!-- example: 0 -->
 
