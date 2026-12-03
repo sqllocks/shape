@@ -172,7 +172,9 @@ def catalog_from_tmdl(files: Mapping[str, str], name: str) -> dict[str, Any]:
     """Build a metadata catalog without cleaning names or evaluating expressions."""
     try:
         nodes = [
-            node for file, source in sorted(files.items()) for node in parse_tmdl(source, file)
+            node
+            for file, source in sorted(files.items())
+            for node in parse_tmdl(source, file, preserve_expressions=True)
         ]
         omissions: list[dict[str, str]] = []
         for node in nodes:

@@ -599,8 +599,10 @@ class SemanticModelSource:
     def profile_metadata(self, uri: str, profile: Any) -> Any:
         """Attach hidden metadata outside the unchanged reference profiler (T-03)."""
         from shape.profile.reference import Profile
+        from shape.profile.reference.sources import _SOURCE_OPTIONS
 
-        infos = column_infos(*parse(uri))
+        with _reader_identity(_SOURCE_OPTIONS.get() or {}):
+            infos = column_infos(*parse(uri))
         doc = profile.to_dict()
         for column in infos:
             if column.hidden and column.name in doc["columns"]:

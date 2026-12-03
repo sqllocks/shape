@@ -150,9 +150,10 @@ def _is_property(text: str) -> bool:
 
 
 class _Parser:
-    def __init__(self, text: str, file: str) -> None:
+    def __init__(self, text: str, file: str, *, preserve_expressions: bool = False) -> None:
         self.file = file
         self.lines = _lines(text, file)
+        self._raw_lines = text.splitlines() if preserve_expressions else None
         self.i = 0
 
     def parse(self) -> list[Node]:
@@ -207,6 +208,7 @@ class _Parser:
     def _expression(self, node: Node, level: int, depth: int, first: str) -> None:
         """Collect the lines of a multi-line expression (indented ``depth`` or deeper, or between
         ``` fences) onto the node."""
+        start = self.i
         parts = [first] if first else []
         fenced = first.startswith("```")
         if (
@@ -223,21 +225,40 @@ class _Parser:
                 self.i += 1
                 parts.append(line.text)
                 closed = line.text.strip() == "```" and len(parts) > 1
-            text = "\n".join(parts)
+            if not closed and self._raw_lines is not None:
+                raise ImportFormatError(
+                    "unterminated expression fence", file=self.file, line=node.line
+                )
         else:
             while self.i < len(self.lines) and self.lines[self.i].level >= depth:
                 parts.append(self.lines[self.i].text)
                 self.i += 1
-            text = "\n".join(parts)
+        if self._raw_lines is not None and self.i > start:
+            # The parsed lines locate the expression. Read its text back from the original
+            # lines, removing only the TMDL block indentation.
+            leading = self.lines[start]
+            raw = self._raw_lines[leading.number - 1]
+            margin = min(line.level for line in self.lines[start : self.i])
+            if leading.level == 0:
+                prefix = ""
+            elif raw.startswith("\t"):
+                prefix = "\t" * margin
+            else:
+                width = len(raw) - len(raw.lstrip(" "))
+                prefix = " " * (margin * width // leading.level)
+            end = self.lines[self.i - 1].number
+            body = [line.removeprefix(prefix) for line in self._raw_lines[node.line : end]]
+            parts = [first, *body] if first else body
+        text = "\n".join(parts)
         if node.value is not None and parts:
             node.value = text
         elif node.expr is not None or parts:
             node.expr = text
 
 
-def parse_tmdl(text: str, file: str) -> list[Node]:
-    """The top-level objects of one TMDL file."""
-    return _Parser(text, file).parse()
+def parse_tmdl(text: str, file: str, *, preserve_expressions: bool = False) -> list[Node]:
+    """The top-level objects of one TMDL file, with optional verbatim expression bodies."""
+    return _Parser(text, file, preserve_expressions=preserve_expressions).parse()
 
 
 # ---- the importer ----------------------------------------------------------------------------
