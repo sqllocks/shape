@@ -171,6 +171,7 @@ class LakehouseSink:
     # Direct and scale calls still accept local directories and ABFSS. Generic ABFSS
     # routing keeps its existing landing options and remains owned by the core sink.
     uri_schemes = ("onelake",)
+    streaming_error = "the lakehouse sink writes batches; use abfss:// for a OneLake Files stream"
 
     @staticmethod
     def validate_target(uri: str) -> None:
@@ -365,6 +366,7 @@ class SqlDatabaseSink:
                 "checks",
                 "defaults",
                 "prepared_constraints",
+                "_constraint_transaction",
             ),
         )
         _unknown(self.name, opts)
@@ -933,6 +935,7 @@ class SqlServerSink:
 class EventhouseSink:
     name = "eventhouse"
     schemes = ("eventhouse",)
+    streaming_error = "enable the eventhouse emitter to stream to this Eventhouse destination"
 
     @staticmethod
     def validate_target(uri: str) -> None:

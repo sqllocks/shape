@@ -796,19 +796,18 @@ def _sink(
     what they resolve to, nothing opened."""
     from shape.cli.to import confirm_targets, target_options
     from shape.generation.output import preflight
-    from shape.io.targets import sink_for_target
     from shape.streaming.emit import FanOutSink
+    from shape.streaming.emit.tables import table_sink_for_target
 
     targets = _targets(a)
     if not dry:
         confirm_targets(a, targets, confirm_remote=confirm_remote)  # before any sign-in
     table_targets = _table_targets(targets)
+    table_sinks = [(t, *table_sink_for_target(t)) for t in table_targets]
     options = target_options(a, a.format, table_targets, offline=dry)
     options.schema_hint = schema  # a SQL Server target reads identity columns and keys from it
     if schema is not None and not dry:
-        preflight(
-            [(t, *sink_for_target(t)) for t in table_targets], options, None, list(schema.tables)
-        )
+        preflight(table_sinks, options, None, list(schema.tables))
     sinks = [
         _open_target(
             a,

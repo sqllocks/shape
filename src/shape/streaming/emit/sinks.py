@@ -340,11 +340,10 @@ def open_sink(
         if scheme in sink_names_by_scheme():
             if event_format != "json":
                 raise not_for(f"{scheme}://")
-            if dry:
-                from shape.io.targets import sink_for_target
+            from shape.streaming.emit.tables import TableEventSink, table_sink_for_target
 
-                return ResolvedSink("table", scheme, sink_for_target(sink)[0], event_format)
-            from shape.streaming.emit.tables import TableEventSink
+            if dry:
+                return ResolvedSink("table", scheme, table_sink_for_target(sink)[0], event_format)
 
             return TableEventSink(
                 sink, synthetic=synthetic, resuming=resuming, **dict(table_options or {})

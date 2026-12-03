@@ -99,6 +99,16 @@ class _ThreadedWriter:
         self._thread.join(timeout=5)
 
 
+def table_sink_for_target(uri: str) -> tuple[str, Any]:
+    """Resolve a batch target usable as a table stream."""
+    from shape.io.targets import sink_for_target
+
+    name, sink = sink_for_target(uri)
+    if message := getattr(sink, "streaming_error", None):
+        raise ShapeError(message)
+    return name, sink
+
+
 class TableEventSink:
     """Stream events into the sink of ``uri`` (see the module docstring)."""
 
@@ -110,12 +120,10 @@ class TableEventSink:
         resuming: bool = False,
         options: Any = None,
     ) -> None:
-        from shape.io.targets import sink_for_target
-
         self.uri = uri
         self.synthetic = synthetic
         self.resuming = resuming
-        self._name, self._sink = sink_for_target(uri)
+        self._name, self._sink = table_sink_for_target(uri)
         self._options = options
         self._writers: dict[str, Any] = {}
         self.rows: dict[str, int] = {}

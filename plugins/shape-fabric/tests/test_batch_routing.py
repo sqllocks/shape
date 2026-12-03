@@ -204,3 +204,37 @@ def test_batch_preflight_refuses_colliding_table_destinations(target):
     options = {"directory": FILES} if target == FILES else {"kql_table": "one"}
     with pytest.raises(ShapeError, match="multiple input tables select the same"):
         sink.preflight(target, {"customer": options, "order": options})
+
+
+def test_sql_database_uses_the_prepared_transaction():
+    from shape.generation.write_constraints import _PREPARED_CONSTRAINTS, _PreparedTransaction
+
+    _, sink = sink_for_target(SQL)
+    server = FakeSqlServer()
+    connection = server.connect("injected")
+    batch = pa.record_batch({"id": [1, 2]})
+    assert sink.write(SQL, "customer", (), schema=batch.schema, connection=connection) == 0
+    transaction = _PreparedTransaction(connection, owns_connection=False)
+    try:
+        assert (
+            sink.write(
+                SQL,
+                "customer",
+                [batch],
+                connection=connection,
+                write_mode="replace",
+                prepared_constraints=_PREPARED_CONSTRAINTS,
+                _constraint_transaction=transaction,
+            )
+            == batch.num_rows
+        )
+        transaction.finish(True)
+    finally:
+        transaction.finish(False)
+    assert server.rows("dbo", "customer") == [(1,), (2,)]
+
+
+@pytest.mark.parametrize("dry", [False, True])
+def test_emit_rejects_the_batch_only_onelake_route(dry):
+    with pytest.raises(ShapeError, match="abfss://"):
+        open_sink(FILES, dry=dry)

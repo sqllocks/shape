@@ -79,7 +79,7 @@ Use `--sink-config` with the sink name and credential references for adapter opt
   A repeated write overwrites that file. An unsuccessful remote write attempts to remove
   the failed file. A failed overwrite can remove the previous file at that path. Earlier
   files at other paths remain. Use `abfss://` for general storage landing and
-  `delta+abfss://` for OneLake Tables.
+  OneLake Files streams, and `delta+abfss://` for OneLake Tables.
 - **Eventhouse.** A supplied `token` or `SHAPE_EVENTHOUSE_TOKEN` supplies the bearer.
   Otherwise use a Kusto-scoped `credential` or default Entra sign-in through
   `azure-identity`. The modes are
