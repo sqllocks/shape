@@ -82,7 +82,8 @@ produce supported controls. Both use the same explicit subject and field vocabul
 
 Each UTF-8 JSONL line contains `id`, `claim`, `evidence`, `label`, `changed_field`, `kind`,
 `difficulty`, `template_id`, `split`, `seed`, `source` and `generator_version`. The source is
-`shape-log`. Additional fields are `validation`, `model_id`, `fact` and `log` (null for controls).
+`shape-log`. Each item declares `format: "shape-claim-item"` and integer `version: 1`.
+Additional fields are `validation`, `model_id`, `fact` and `log` (null for controls).
 The initial split is dev; deterministic partitioning is a separate feature. Item ids are hashes
 of generator version, seed, table, key and field. Output is sorted by id with canonical JSON keys.
 
