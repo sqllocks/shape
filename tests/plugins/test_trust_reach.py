@@ -33,6 +33,7 @@ def sources(plugin: str):
 def test_every_plugin_has_a_row():
     assert PLUGINS == [
         "shape-behavior",
+        "shape-claims",
         "shape-databases",
         "shape-dbt",
         "shape-domains",
