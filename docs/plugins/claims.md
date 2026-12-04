@@ -138,6 +138,51 @@ synthetic items; dependencies between generated examples limit their statistical
 They never establish public accuracy. The paired comparison reports the second file's complete
 metrics and the exact ids, labels and verdicts that changed, against the same dataset fingerprint.
 
+## Experimental scoring acceptance example
+
+From the repository checkout with the claims workspace package installed, run:
+
+```bash
+uv run --locked python plugins/shape-claims/examples/scoring_acceptance.py --output /tmp/claims-acceptance
+```
+
+```text
+{"experimental": true, "items": 2000, "seed": 42}
+```
+
+The example uses shipped generation APIs, including the difficulty dial, and invokes the shipped
+`shape claims score` command. It writes `items.jsonl`, four verdict files (`always_supported`,
+`oracle`, `inverted`, `noisy_oracle`), their `.score.json` reports, and `comparison.json`.
+All inputs are invented. No model or source-data download is used.
+
+The offline acceptance tests are in `plugins/shape-claims/tests/test_scoring_acceptance.py`:
+
+```bash
+uv run --locked pytest -q -s plugins/shape-claims/tests/test_scoring_acceptance.py
+```
+
+Expectations are calculated independently using [the scoring definitions](#experimental-verdict-scoring).
+Supported-control recall is `correct_controls / supported_controls`; the reported `recall` field
+uses attacks only. Buckets without attacks have null attack metrics. The rule-of-three denominator
+is the number of attacks, not the total count including controls, and the bound is capped at 1.
+Every eligible oracle bucket in this fixture has at least 30 attacks, so its bound equals `3 / n`.
+
+The fixed hash seed 1729 selects exactly 200 of 2,000 ids for wrong noisy-oracle verdicts,
+independent of input order. Exactly 1,800 labels are recovered. Bucket counts need not be exactly
+90%: for seed 42, the distractor bucket has 171/200 correct, and its Wilson interval is
+[0.7995133, 0.8971065]. The overlapping difficulty-0 attack bucket has the same observations.
+Both intervals exclude 90%; the diagnostic test lists these without failing. It also lists buckets
+below 30 items. The fixture has no such buckets.
+
+Coverage is incomplete: all seven corruption kinds are generated, plus controls, partial support
+and distractors, but `unsupported` has no shipped generation path. The strict
+`test_all_shipped_labels_are_generated` assertion fails with
+`generator cannot produce shipped labels: ['unsupported']`. Do not treat this suite as a complete
+acceptance pass until that generator gap is resolved. Do not manufacture labels to hide the gap.
+
+Synthetic data tunes and stress-tests a verification engine. It is not human-labelled gold and
+must never back a public accuracy claim.
+
 ## Experimental evidence structures
 
 The generate input's optional `evidence` object accepts `relationship` (the existing Shape
