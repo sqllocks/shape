@@ -63,6 +63,7 @@ These are owner actions O-08 and O-01 of the build plan. They are done once, not
      | Project | PyPI environment | TestPyPI environment |
      |---|---|---|
      | `sqllocks-shape-behavior` | `pypi-behavior` | `testpypi-behavior` |
+     | `sqllocks-shape-claims` (experimental) | `pypi-claims` | `testpypi-claims` |
      | `sqllocks-shape-databases` | `pypi-databases` | `testpypi-databases` |
      | `sqllocks-shape-dbt` | `pypi-dbt` | `testpypi-dbt` |
      | `sqllocks-shape-domains` | `pypi-domains` | `testpypi-domains` |
@@ -262,7 +263,7 @@ Run these commands in order after preparing the fixtures above.
 <!-- example: 0 -->
 
 ```bash {.runnable-reference}
-python scripts/set_version.py 1.0.0 --dry-run   # the 16 files it will change
+python scripts/set_version.py 1.0.0 --dry-run   # the 17 files it will change
    python scripts/set_version.py 1.0.0
 ```
 
@@ -270,6 +271,7 @@ python scripts/set_version.py 1.0.0 --dry-run   # the 16 files it will change
 
     ```text {.expected}
     plugins/shape-behavior/pyproject.toml
+    plugins/shape-claims/pyproject.toml
     plugins/shape-databases/pyproject.toml
     plugins/shape-dbt/pyproject.toml
     plugins/shape-domains/pyproject.toml
@@ -285,8 +287,9 @@ python scripts/set_version.py 1.0.0 --dry-run   # the 16 files it will change
     rust/shape-kernel/Cargo.lock
     rust/shape-kernel/Cargo.toml
     src/shape/__init__.py
-    would change 16 files to version 1.0.0
+    would change 17 files to version 1.0.0
     plugins/shape-behavior/pyproject.toml
+    plugins/shape-claims/pyproject.toml
     plugins/shape-databases/pyproject.toml
     plugins/shape-dbt/pyproject.toml
     plugins/shape-domains/pyproject.toml
@@ -302,7 +305,7 @@ python scripts/set_version.py 1.0.0 --dry-run   # the 16 files it will change
     rust/shape-kernel/Cargo.lock
     rust/shape-kernel/Cargo.toml
     src/shape/__init__.py
-    changed 16 files to version 1.0.0
+    changed 17 files to version 1.0.0
     ```
 
 <a id="local-example-1"></a>
