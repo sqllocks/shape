@@ -124,3 +124,13 @@ def test_main_legacy_log_digest(tmp_path):
     assert hashlib.sha256(data).hexdigest() == (
         "5802e3c6430f445befc1dfe52cada4ba91e72a5a57576363ac93b4826a581260"
     )
+
+
+def test_row_identity_cannot_be_corrupted():
+    with pytest.raises(ValueError, match="immutable row key"):
+        corrupt_tables(
+            facts(),
+            [],
+            seed=42,
+            claim_corruptor=ClaimPlan((ClaimCorruption("value_swap", "facts", "id"),)),
+        )
