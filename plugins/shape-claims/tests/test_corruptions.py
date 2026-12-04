@@ -141,3 +141,21 @@ def test_row_identity_cannot_be_corrupted():
 def test_boolean_is_not_a_numeric_control(field):
     with pytest.raises(ValueError, match="finite"):
         ClaimCorruption("negation", "facts", "active", **{field: True})
+
+
+def test_log_records_arrow_precision_and_rejects_rounded_no_op():
+    source = {"facts": pa.table({"id": [1, 2], "amount": pa.array([1, 2], type=pa.float32())})}
+    plan = ClaimPlan((ClaimCorruption("unit_or_magnitude", "facts", "amount", difficulty=1.03),))
+    outcome = corrupt_tables(source, [], seed=42, claim_corruptor=plan)
+    for record in outcome.records:
+        assert record["after"] == outcome.tables["facts"]["amount"][record["row"]].as_py()
+    large = {"facts": pa.table({"id": [1], "amount": pa.array([1e10], type=pa.float32())})}
+    with pytest.raises(ValueError, match="Arrow conversion would not change"):
+        corrupt_tables(
+            large,
+            [],
+            seed=42,
+            claim_corruptor=ClaimPlan(
+                (ClaimCorruption("off_by_one_or_rounding", "facts", "amount"),)
+            ),
+        )

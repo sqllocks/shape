@@ -148,9 +148,16 @@ class ClaimPlan:
                         raise ValueError("claim corruption would not change the fact")
                     changes[row] = (new, None)
             new_values = list(values)
-            for row in sorted(changes):
-                new, donor = changes[row]
+            for row, (new, _) in changes.items():
                 new_values[row] = new
+            converted = pa.array(new_values, type=table[spec.column].type)
+            for row in sorted(changes):
+                _, donor = changes[row]
+                new = converted[row].as_py()
+                if new == values[row]:
+                    raise ValueError("Arrow conversion would not change the fact")
+                if isinstance(new, float) and not math.isfinite(new):
+                    raise ValueError("corrupted numeric facts must be finite")
                 label = (
                     "outdated"
                     if spec.kind == "stale_value"
@@ -181,7 +188,7 @@ class ClaimPlan:
             tables[spec.table] = table.set_column(
                 table.column_names.index(spec.column),
                 spec.column,
-                pa.array(new_values, type=table[spec.column].type),
+                converted,
             )
             applied.append(
                 {
