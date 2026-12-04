@@ -423,6 +423,7 @@ dev = [
   "packaging",
   "pip",
   "wheel",
+  "sqllocks-shape-claims==0.9.5",
   "sqllocks-shape-behavior==0.9.5",
   "sqllocks-shape-databases==0.9.5",
   "sqllocks-shape-dbt==0.9.5",
