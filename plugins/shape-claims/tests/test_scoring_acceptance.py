@@ -202,11 +202,54 @@ def test_claim_labels_follow_recorded_facts(run):
     for item in items:
         log = item["log"]
         evidence = item.get("structure")
+        key = item["fact"]["key"]
+        original = {
+            "swapped": 10 + key,
+            "magnitude": float(20 + key),
+            "offset": 30 + key,
+            "quantifier": ("all", "some", "none")[key % 3] if key < 198 else "all",
+            "enabled": bool(key % 2),
+            "as_of": (dt.date(2025, 1, 1) + dt.timedelta(days=key)).isoformat(),
+        }
+        field = item["fact"]["field"]
+        value = original[field]
+        assert item["fact"]["value"] == str(value)
+        subject = f"synthetic-subject-{key} [record {key}]"
+        assert item["fact"]["subject"] == subject
+        claim_subject = subject
+        claim_value = value
+        if log:
+            if log["kind"] == "entity_swap":
+                donor = log["source_key"]
+                claim_subject = f"synthetic-subject-{donor} [record {donor}]"
+            else:
+                claim_value = log["after"]
+        if item["template_id"] == "register-v1":
+            claim_prefix = f"The {field} for {claim_subject} is {claim_value}"
+            evidence_prefix = f"The synthetic register records {subject}. Its {field} is {value}"
+        else:
+            assert item["template_id"] == "fact-v1"
+            claim_prefix = f"For {claim_subject}, {field} is {claim_value}"
+            evidence_prefix = (
+                f"This synthetic fact concerns {subject}. The recorded {field} is {value}"
+            )
+        assert item["claim"].startswith(claim_prefix)
+        assert item["claim"][len(claim_prefix) :].startswith((".", " and "))
+        if evidence and evidence["distractor"]:
+            other = evidence["distractor"]
+            evidence_prefix = (
+                f"The synthetic register identifies record {other['evidence_key']}. "
+                f"Its {field} is {30 + other['evidence_key']}"
+            )
+        assert item["evidence"].startswith(evidence_prefix)
+        assert item["evidence"][len(evidence_prefix) :].startswith((".", " and "))
         if evidence and evidence["partial_support"]:
             partial = evidence["partial_support"]
             assert partial["before"] == 2 + item["fact"]["key"]
             assert partial["after"] == partial["before"] + 1
             assert partial["supported_fact"] == item["fact"]
+            assert item["claim"].endswith(f" and weeks for {subject} is {3 + key}.")
+            assert f"The synthetic weeks for {subject} is {2 + key}." in item["evidence"]
             truth = "contradicted"
         elif evidence and evidence["distractor"]:
             other = evidence["distractor"]
@@ -261,6 +304,12 @@ def test_claim_labels_follow_recorded_facts(run):
             joined = evidence["multi_source"]
             assert joined["child_key"] == joined["parent_fact"]["key"] == [item["fact"]["key"]]
             assert joined["parent_fact"]["value"] == 5 + item["fact"]["key"]
+            assert item["claim"].endswith(f" and its related roles has level {5 + key}.")
+            assert (
+                f"The related roles key [{key}] identifies synthetic-role-{key} "
+                f"with level {5 + key}."
+                in item["evidence"]
+            )
         if evidence:
             assert len(evidence["padding"]) == 1
             assert evidence["padding"][0]["key"] != item["fact"]["key"]
