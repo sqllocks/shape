@@ -187,7 +187,7 @@ class ClaimPlan:
                 )
             tables[spec.table] = table.set_column(
                 table.column_names.index(spec.column),
-                spec.column,
+                table.schema.field(spec.column),
                 converted,
             )
             applied.append(

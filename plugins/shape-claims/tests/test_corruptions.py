@@ -159,3 +159,23 @@ def test_log_records_arrow_precision_and_rejects_rounded_no_op():
                 (ClaimCorruption("off_by_one_or_rounding", "facts", "amount"),)
             ),
         )
+
+
+def test_corruption_preserves_schema_and_provenance_metadata():
+    schema = pa.schema(
+        [
+            pa.field("id", pa.int64(), nullable=False),
+            pa.field(
+                "amount", pa.float64(), nullable=False, metadata={b"unit": b"synthetic-hours"}
+            ),
+        ],
+        metadata={b"provenance": b"synthetic-fixture"},
+    )
+    table = pa.Table.from_pylist([{"id": 1, "amount": 10}], schema=schema)
+    outcome = corrupt_tables(
+        {"facts": table},
+        [],
+        seed=42,
+        claim_corruptor=ClaimPlan((ClaimCorruption("off_by_one_or_rounding", "facts", "amount"),)),
+    )
+    assert outcome.tables["facts"].schema.equals(schema, check_metadata=True)
