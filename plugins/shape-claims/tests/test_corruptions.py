@@ -53,6 +53,7 @@ def test_labels_and_determinism(kind, column, difficulty, label):
     assert len(one.records) == 4
     assert len({(r["table"], r["key"], r["column"]) for r in one.records}) == 4
     for record in one.records:
+        assert record["scope"] == "row"
         assert record["label"] == label
         assert record["difficulty"] == difficulty
         assert record["before"] != record["after"]
@@ -134,3 +135,9 @@ def test_row_identity_cannot_be_corrupted():
             seed=42,
             claim_corruptor=ClaimPlan((ClaimCorruption("value_swap", "facts", "id"),)),
         )
+
+
+@pytest.mark.parametrize("field", ["rate", "difficulty"])
+def test_boolean_is_not_a_numeric_control(field):
+    with pytest.raises(ValueError, match="finite"):
+        ClaimCorruption("negation", "facts", "active", **{field: True})

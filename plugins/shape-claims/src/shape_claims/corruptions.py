@@ -48,9 +48,13 @@ class ClaimCorruption:
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
             raise ValueError(f"unknown claim corruption: {self.kind}")
-        if not math.isfinite(self.rate) or not 0 <= self.rate <= 1:
+        if isinstance(self.rate, bool) or not math.isfinite(self.rate) or not 0 <= self.rate <= 1:
             raise ValueError("claim rate must be finite and between 0 and 1")
-        if not math.isfinite(self.difficulty) or self.difficulty <= 0:
+        if (
+            isinstance(self.difficulty, bool)
+            or not math.isfinite(self.difficulty)
+            or self.difficulty <= 0
+        ):
             raise ValueError("claim difficulty must be finite and positive")
         if self.kind == "unit_or_magnitude" and self.difficulty == 1:
             raise ValueError("unit_or_magnitude needs a multiplier other than 1")
@@ -157,6 +161,7 @@ class ClaimPlan:
                 records.append(
                     {
                         "record": "change",
+                        "scope": "row",
                         "seed": outcome.seed,
                         "batch": outcome.batch,
                         "table": spec.table,
