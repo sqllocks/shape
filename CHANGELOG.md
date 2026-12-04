@@ -6,6 +6,10 @@ Status: available.
 
 ## Unreleased
 
+- Targeting 0.9.6: optional experimental O*NET/ESCO occupation seed-table import
+  with synthetic numeric facts and carried attribution. Downloads require an explicit
+  command and checksum; source datasets are not shipped.
+
 - Targeting 0.9.6: experimental numeric claim difficulty dial, recorded in change
   logs, generated items and scoring groups without changing legacy generation.
 

@@ -9,6 +9,7 @@ from typing import Literal
 from shape.plugins.host import PluginHost, default_host
 
 _Operation = Literal[
+    "ontology_claims",
     "claim_difficulty",
     "partition_claims",
     "structure_claims",
@@ -509,6 +510,14 @@ _REGISTRATIONS = {
                 ("synthetic-claims",),
                 (),
                 (
+                    OperationCapability(
+                        "ontology_claims",
+                        "synthetic_ground_truth",
+                        "shape_claims.ontology.prepare",
+                        (),
+                        "Read explicitly downloaded local occupation tables.",
+                        "Experimental; attributed labels with invented numeric facts.",
+                    ),
                     OperationCapability(
                         "claim_difficulty",
                         "synthetic_ground_truth",

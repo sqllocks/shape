@@ -986,3 +986,13 @@ requirements:
   verify: [conformance]
   tests: [plugins/shape-claims/tests/test_difficulty.py]
   owner: generation
+
+- id: SHAPE-CLAIMS-007
+  title: Experimental optional ontology seed tables
+  level: L1
+  milestone: CL1-S7
+  priority: MUST
+  text: Optional O*NET and ESCO inputs produce clearly synthetic vocational numeric facts with carried source attribution and versions. Downloads require an explicit checksum-verified command and never occur at import or test time. Only tiny attributed synthetic fixtures are bundled in tests.
+  verify: [conformance]
+  tests: [plugins/shape-claims/tests/test_ontology.py]
+  owner: generation

@@ -19,6 +19,19 @@ class ClaimsCommand:
     def configure(self, parser: Any) -> None:
         sub = parser.add_subparsers(dest="claims_command", required=True)
         sub.add_parser("kinds", help="(experimental) list claim corruptions")
+        fetch = sub.add_parser("download", help="(experimental) explicitly download ontology data")
+        fetch.add_argument("--source", choices=["onet", "esco"], required=True)
+        fetch.add_argument("--url", required=True)
+        fetch.add_argument("--sha256", required=True)
+        fetch.add_argument("-o", "--output", required=True, type=Path)
+        prepare = sub.add_parser(
+            "prepare-ontology", help="(experimental) prepare local synthetic facts"
+        )
+        prepare.add_argument("input", type=Path)
+        prepare.add_argument("--source", choices=["onet", "esco"], required=True)
+        prepare.add_argument("--source-version", required=True)
+        prepare.add_argument("--seed", required=True, type=int)
+        prepare.add_argument("-o", "--output", required=True, type=Path)
         markers = sub.add_parser("canaries", help="(experimental) list sealed claim canaries")
         markers.add_argument("items", type=Path)
         scoring = sub.add_parser("score", help="(experimental) score construction labels")
@@ -34,6 +47,27 @@ class ClaimsCommand:
         generate.add_argument("--cache", type=Path)
 
     def run(self, args: Any) -> int:
+        if args.claims_command in {"download", "prepare-ontology"}:
+            try:
+                if args.claims_command == "download":
+                    from shape_claims.fetch_ontology import download
+
+                    download(
+                        source=args.source, url=args.url, sha256=args.sha256, output=args.output
+                    )
+                else:
+                    from shape_claims.ontology import prepare
+
+                    doc = prepare(
+                        args.input, source=args.source, version=args.source_version, seed=args.seed
+                    )
+                    args.output.write_text(
+                        json.dumps(doc, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8"
+                    )
+                return 0
+            except (ValueError, OSError) as exc:
+                print(f"shape claims: {exc}", file=sys.stderr)
+                return 2
         if args.claims_command == "canaries":
             from shape_claims.score import read_jsonl
             from shape_claims.splits import canaries
@@ -131,5 +165,10 @@ class ClaimsCommand:
         from shape_claims.splits import partition
 
         items = partition(items, **doc.get("split", {}))
+        if doc.get("attribution"):
+            for item in items:
+                item["attribution"] = doc["attribution"]
+                item["source_data"] = doc.get("source_data", {})
+                item["synthetic"] = True
         args.output.write_text(dumps(items), encoding="utf-8", newline="\n")
         return 0

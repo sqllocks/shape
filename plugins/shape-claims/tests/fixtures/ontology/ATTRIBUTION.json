@@ -1,0 +1,5 @@
+{
+  "esco": "ESCO, version fixture-version. © European Union, 1995-2026. Source: https://esco.ec.europa.eu/. Reuse with attribution under the European Commission reuse policy: https://commission.europa.eu/legal-notice_en. Shape adds synthetic numeric values; these are not official vocational facts.",
+  "fixture_note": "Entirely synthetic demonstration entries, not raw source dataset extracts.",
+  "onet": "This product includes information from the O*NET 31.0 Database by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Used under the CC BY 4.0 license (https://creativecommons.org/licenses/by/4.0/). O*NET® is a trademark of USDOL/ETA. Shape has modified all or some of this information by adding synthetic values. USDOL/ETA has not approved, endorsed, or tested these modifications. Source: https://www.onetcenter.org/database.html"
+}
