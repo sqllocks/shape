@@ -62,6 +62,7 @@ class ClaimsCommand:
             plan,
             seed=args.seed,
             subject_column=doc["subject_column"],
+            entity_fact_columns=doc.get("entity_fact_columns"),
             strategy=strategy,
         )
         args.output.write_text(dumps(items), encoding="utf-8", newline="\n")

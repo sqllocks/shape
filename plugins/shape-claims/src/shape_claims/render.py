@@ -36,7 +36,13 @@ def digest(value: Any) -> str:
 
 
 def render(
-    tables, plan: ClaimPlan, *, seed: int, subject_column: str, strategy=None
+    tables,
+    plan: ClaimPlan,
+    *,
+    seed: int,
+    subject_column: str,
+    strategy=None,
+    entity_fact_columns=None,
 ) -> list[dict[str, Any]]:
     """Render changed claims and untouched controls against the original synthetic facts.
 
@@ -51,17 +57,29 @@ def render(
         original = tables[spec.table].to_pylist()
         corrupted = outcome.tables[spec.table].to_pylist()
         key_column = plan.keys.get(spec.table, tables[spec.table].column_names[0])
+        render_field = spec.column
+        if spec.kind == "entity_swap":
+            if spec.column != subject_column or spec.table not in (entity_fact_columns or {}):
+                raise ValueError(
+                    "entity_swap needs the subject target and an explicit entity_fact_columns mapping"
+                )
+            render_field = entity_fact_columns[spec.table]
+            if render_field in {subject_column, key_column}:
+                raise ValueError("entity swap companion must be a separate fact column")
         for row, fact in enumerate(original):
             if fact[spec.column] is None:
                 continue
             record = changes.get((spec.table, row, spec.column))
             identity = [GENERATOR_VERSION, seed, spec.table, fact[key_column], spec.column]
+            if spec.kind == "entity_swap":
+                identity.append(render_field)
             item_id = digest(identity)
             template = pack["templates"][int(item_id[:16], 16) % len(pack["templates"])]
             subject = str(fact[subject_column])
-            context = {"subject": subject, "field": spec.column, "value": str(fact[spec.column])}
+            context = {"subject": subject, "field": render_field, "value": str(fact[render_field])}
             evidence = template["evidence"].format(**context)
-            context["value"] = str(corrupted[row][spec.column])
+            context["value"] = str(corrupted[row][render_field])
+            context["subject"] = str(corrupted[row][subject_column])
             claim = template["claim"].format(**context)
             validation = "validated"
             model_id = None
@@ -93,8 +111,8 @@ def render(
                         "table": spec.table,
                         "key": fact[key_column],
                         "subject": subject,
-                        "field": spec.column,
-                        "value": str(fact[spec.column]),
+                        "field": render_field,
+                        "value": str(fact[render_field]),
                     },
                 }
             )
@@ -111,7 +129,11 @@ def dumps(items) -> str:
 
 def validate(item: dict[str, Any]) -> None:
     """Refuse malformed or unsafe experimental item records."""
-    if item.get("format") != "shape-claim-item" or item.get("version") != 1:
+    if (
+        item.get("format") != "shape-claim-item"
+        or type(item.get("version")) is not int
+        or item.get("version") != 1
+    ):
         raise ValueError("expected shape-claim-item version 1")
     if not REQUIRED <= item.keys() or item["label"] not in LABELS:
         raise ValueError("invalid claim item fields or label")
@@ -126,7 +148,11 @@ def validate(item: dict[str, Any]) -> None:
             raise ValueError(f"item needs nonempty {name}")
     if isinstance(item["seed"], bool) or not isinstance(item["seed"], int) or item["seed"] < 0:
         raise ValueError("item seed must be a nonnegative integer")
-    if item["source"] not in {"shape-log", "script"} or item["generator_version"] != 1:
+    if (
+        item["source"] not in {"shape-log", "script"}
+        or type(item["generator_version"]) is not int
+        or item["generator_version"] != 1
+    ):
         raise ValueError("unsupported source or generator version")
     if (
         isinstance(item["difficulty"], bool)

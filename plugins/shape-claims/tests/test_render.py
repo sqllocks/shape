@@ -102,3 +102,21 @@ def test_render_capability_without_loading(monkeypatch):
     monkeypatch.setattr(PluginHost, "get", lambda *args: pytest.fail("loaded plugin"))
     (capability,) = engine_capabilities(platform="synthetic-claims", operation="render_claims")
     assert "shape_claims.render.render" in {op.entry_point for op in capability.operations}
+
+
+def test_entity_swap_renders_retained_fact_for_wrong_subject():
+    tables = {
+        "facts": pa.table(
+            {"id": [1, 2], "subject": ["synthetic-a", "synthetic-b"], "hours": [10, 20]}
+        )
+    }
+    plan = ClaimPlan((ClaimCorruption("entity_swap", "facts", "subject"),))
+    items = render(
+        tables, plan, seed=42, subject_column="subject", entity_fact_columns={"facts": "hours"}
+    )
+    for item in items:
+        original_subject = item["fact"]["subject"]
+        wrong_subject = item["log"]["after"]
+        assert wrong_subject in item["claim"] and original_subject in item["evidence"]
+        assert item["fact"]["value"] in item["claim"]
+        assert item["label"] == "mismatched_evidence"

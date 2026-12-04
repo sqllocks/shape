@@ -95,3 +95,8 @@ model text. Tests replay recorded responses and never call a live model.
 
 Discovery operation: `render_claims` on platform `synthetic-claims`. All rendering, template,
 item-schema and text-strategy surfaces are experimental.
+
+For entity swaps, target the subject column and supply `entity_fact_columns`, a map from table
+name to an unchanged companion fact column. Claims pair the swapped subject with that retained
+fact, while evidence retains the original subject. Missing or identity-column companions fail
+closed. This prevents rendering an identity rename instead of a fact attributed to the wrong subject.
