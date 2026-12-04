@@ -62,3 +62,43 @@ def test_recorded_model_cache_and_validation(tmp_path):
     items[0]["split"] = "sealed"
     with pytest.raises(ValueError, match="unvalidated"):
         validate(items[0])
+
+
+def test_generate_command_default_has_no_model(tmp_path):
+    import argparse
+
+    from shape_claims.cli import ClaimsCommand
+
+    doc = {
+        "format": "shape-claim-input",
+        "version": 1,
+        "tables": {
+            "facts": [
+                {"id": 1, "subject": "synthetic-a", "hours": 10},
+                {"id": 2, "subject": "synthetic-b", "hours": 20},
+            ]
+        },
+        "subject_column": "subject",
+        "corruptions": [{"kind": "off_by_one_or_rounding", "table": "facts", "column": "hours"}],
+    }
+    source = tmp_path / "input.json"
+    source.write_text(json.dumps(doc))
+    output = tmp_path / "items.jsonl"
+    parser = argparse.ArgumentParser()
+    command = ClaimsCommand()
+    command.configure(parser)
+    args = parser.parse_args(["generate", str(source), "-o", str(output), "--seed", "42"])
+    assert command.run(args) == 0
+    first = output.read_bytes()
+    assert command.run(args) == 0
+    assert output.read_bytes() == first
+    assert all(json.loads(line)["model_id"] is None for line in first.splitlines())
+
+
+def test_render_capability_without_loading(monkeypatch):
+    from shape import engine_capabilities
+    from shape.plugins.host import PluginHost
+
+    monkeypatch.setattr(PluginHost, "get", lambda *args: pytest.fail("loaded plugin"))
+    (capability,) = engine_capabilities(platform="synthetic-claims", operation="render_claims")
+    assert "shape_claims.render.render" in {op.entry_point for op in capability.operations}

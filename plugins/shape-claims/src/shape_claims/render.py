@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from importlib.resources import files
 from typing import Any
 
@@ -71,7 +72,9 @@ def render(
                 claim = new_claim
             items.append(
                 {
-                    "format": "shape-claim-item", "version": 1, "id": item_id,
+                    "format": "shape-claim-item",
+                    "version": 1,
+                    "id": item_id,
                     "claim": claim,
                     "evidence": evidence,
                     "label": "supported" if record is None else record["label"],
@@ -108,6 +111,8 @@ def dumps(items) -> str:
 
 def validate(item: dict[str, Any]) -> None:
     """Refuse malformed or unsafe experimental item records."""
+    if item.get("format") != "shape-claim-item" or item.get("version") != 1:
+        raise ValueError("expected shape-claim-item version 1")
     if not REQUIRED <= item.keys() or item["label"] not in LABELS:
         raise ValueError("invalid claim item fields or label")
     if item["split"] not in {"dev", "tune", "sealed"}:
@@ -116,5 +121,17 @@ def validate(item: dict[str, Any]) -> None:
         raise ValueError("item needs validated or unvalidated status")
     if item["split"] == "sealed" and item["validation"] == "unvalidated":
         raise ValueError("unvalidated items cannot enter sealed data")
-    if not isinstance(item["difficulty"], (int, float)) or item["difficulty"] < 0:
+    for name in ("id", "claim", "evidence", "changed_field", "kind", "template_id"):
+        if not isinstance(item[name], str) or not item[name].strip():
+            raise ValueError(f"item needs nonempty {name}")
+    if isinstance(item["seed"], bool) or not isinstance(item["seed"], int) or item["seed"] < 0:
+        raise ValueError("item seed must be a nonnegative integer")
+    if item["source"] not in {"shape-log", "script"} or item["generator_version"] != 1:
+        raise ValueError("unsupported source or generator version")
+    if (
+        isinstance(item["difficulty"], bool)
+        or not isinstance(item["difficulty"], (int, float))
+        or not math.isfinite(item["difficulty"])
+        or item["difficulty"] < 0
+    ):
         raise ValueError("invalid difficulty")
