@@ -174,3 +174,22 @@ def test_duplicate_display_names_are_disambiguated_by_key():
     for item in items:
         marker = f"[record {item['fact']['key']}]"
         assert marker in item["claim"] and marker in item["evidence"]
+
+
+def test_pluggable_identity_strategy_passes_fact_preservation():
+    class IdentityStrategy:
+        def paraphrase(self, claim, *, seed):
+            assert seed == 42
+            return claim, "fixture-identity-model"
+
+    tables = {"facts": pa.table({"id": [1], "subject": ["synthetic-a"], "hours": [10]})}
+    items = render(
+        tables,
+        ClaimPlan((ClaimCorruption("off_by_one_or_rounding", "facts", "hours"),)),
+        seed=42,
+        subject_column="subject",
+        strategy=IdentityStrategy(),
+    )
+    assert items[0]["validation"] == "validated"
+    assert items[0]["model_id"] == "fixture-identity-model"
+    validate(dict(items[0], split="sealed"))
