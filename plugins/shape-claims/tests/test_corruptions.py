@@ -9,10 +9,10 @@ import pytest
 from shape_claims.cli import ClaimsCommand
 from shape_claims.corruptions import ClaimCorruption, ClaimPlan
 
-pytestmark = [pytest.mark.conformance, pytest.mark.zero_network]
-
 from shape.chaos.groundtruth import Corruption, corrupt_tables, write_ground_truth
 from shape.plugins import kit
+
+pytestmark = [pytest.mark.conformance, pytest.mark.zero_network]
 
 
 def facts():

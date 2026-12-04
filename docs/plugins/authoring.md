@@ -190,7 +190,7 @@ tests against it, and checks that `shape plugins list` shows it next to every bu
 ## 5. First-party plugins (monorepo)
 
 Features that ship with Shape but are not part of core live under `plugins/<dist-name>/`, one
-distribution each (decision T-09, with the additions of 2026-10-03): `shape-kafka`,
+distribution each (decision T-09, with the additions of 2026-10-03): `shape-claims`, `shape-kafka`,
 `shape-eventhubs`, `shape-fabric`, `shape-sqlserver`, `shape-databases`, `shape-domains`, `shape-simulation`,
 `shape-dbt`, `shape-behavior`, `shape-healthcare-codes` and `shape-healthcare-standards`. They
 publish as `sqllocks-shape-<name>` and are all MIT licensed. Install them with the extras

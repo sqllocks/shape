@@ -50,7 +50,7 @@ make bootstrap
 ```
 
 Bootstrap runs `uv sync --locked --group docs --group dbt --group benchmark`; core remains the
-maturin root project and the 12 first-party plugins are editable workspace members. No shell
+maturin root project and the 13 first-party plugins are editable workspace members. No shell
 activation is needed. For core-only work on Python 3.11, use `uv sync --locked`.
 Run tools with `uv run --locked`, adding `--group docs` for documentation tools. Never run
 `pip install` in the uv development environment. After changing Rust code, run

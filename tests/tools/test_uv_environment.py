@@ -17,7 +17,7 @@ class UvEnvironmentTests(unittest.TestCase):
         config = tomllib.loads((ROOT / "pyproject.toml").read_text())
         self.assertEqual(config["tool"]["uv"]["required-version"], "==0.8.17")
         self.assertEqual(config["tool"]["uv"]["workspace"]["members"], ["plugins/*"])
-        self.assertEqual(len(list(ROOT.glob("plugins/*/pyproject.toml"))), 12)
+        self.assertEqual(len(list(ROOT.glob("plugins/*/pyproject.toml"))), 13)
         self.assertEqual(config["project"]["requires-python"], ">=3.11")
         self.assertEqual(config["build-system"]["build-backend"], "maturin")
         self.assertIn("dbt-core==1.12.5", config["dependency-groups"]["docs"])
