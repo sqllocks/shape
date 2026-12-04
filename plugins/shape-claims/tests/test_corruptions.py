@@ -141,3 +141,41 @@ def test_row_identity_cannot_be_corrupted():
 def test_boolean_is_not_a_numeric_control(field):
     with pytest.raises(ValueError, match="finite"):
         ClaimCorruption("negation", "facts", "active", **{field: True})
+
+
+def test_log_records_arrow_precision_and_rejects_rounded_no_op():
+    source = {"facts": pa.table({"id": [1, 2], "amount": pa.array([1, 2], type=pa.float32())})}
+    plan = ClaimPlan((ClaimCorruption("unit_or_magnitude", "facts", "amount", difficulty=1.03),))
+    outcome = corrupt_tables(source, [], seed=42, claim_corruptor=plan)
+    for record in outcome.records:
+        assert record["after"] == outcome.tables["facts"]["amount"][record["row"]].as_py()
+    large = {"facts": pa.table({"id": [1], "amount": pa.array([1e10], type=pa.float32())})}
+    with pytest.raises(ValueError, match="Arrow conversion would not change"):
+        corrupt_tables(
+            large,
+            [],
+            seed=42,
+            claim_corruptor=ClaimPlan(
+                (ClaimCorruption("off_by_one_or_rounding", "facts", "amount"),)
+            ),
+        )
+
+
+def test_corruption_preserves_schema_and_provenance_metadata():
+    schema = pa.schema(
+        [
+            pa.field("id", pa.int64(), nullable=False),
+            pa.field(
+                "amount", pa.float64(), nullable=False, metadata={b"unit": b"synthetic-hours"}
+            ),
+        ],
+        metadata={b"provenance": b"synthetic-fixture"},
+    )
+    table = pa.Table.from_pylist([{"id": 1, "amount": 10}], schema=schema)
+    outcome = corrupt_tables(
+        {"facts": table},
+        [],
+        seed=42,
+        claim_corruptor=ClaimPlan((ClaimCorruption("off_by_one_or_rounding", "facts", "amount"),)),
+    )
+    assert outcome.tables["facts"].schema.equals(schema, check_metadata=True)
