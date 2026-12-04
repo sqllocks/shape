@@ -8393,6 +8393,7 @@ all = [
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or (extra == 'group-14-sqllocks-shape-benchmark' and extra == 'group-14-sqllocks-shape-fabric-demo') or (extra == 'group-14-sqllocks-shape-docs' and extra == 'group-14-sqllocks-shape-fabric-demo')" },
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' or (extra == 'group-14-sqllocks-shape-benchmark' and extra == 'group-14-sqllocks-shape-fabric-demo') or (extra == 'group-14-sqllocks-shape-docs' and extra == 'group-14-sqllocks-shape-fabric-demo')" },
     { name = "sqllocks-shape-behavior" },
+    { name = "sqllocks-shape-claims" },
     { name = "sqllocks-shape-databases" },
     { name = "sqllocks-shape-dbt" },
     { name = "sqllocks-shape-domains" },
@@ -8409,6 +8410,9 @@ azure = [
     { name = "adlfs" },
     { name = "azure-identity" },
     { name = "deltalake" },
+]
+claims = [
+    { name = "sqllocks-shape-claims" },
 ]
 ctgan = [
     { name = "sdv" },
@@ -8717,6 +8721,8 @@ requires-dist = [
     { name = "sqlglot", marker = "extra == 'dev'", specifier = ">=25" },
     { name = "sqllocks-shape-behavior", marker = "extra == 'all'", editable = "plugins/shape-behavior" },
     { name = "sqllocks-shape-behavior", marker = "extra == 'healthcare'", editable = "plugins/shape-behavior" },
+    { name = "sqllocks-shape-claims", marker = "extra == 'all'", editable = "plugins/shape-claims" },
+    { name = "sqllocks-shape-claims", marker = "extra == 'claims'", editable = "plugins/shape-claims" },
     { name = "sqllocks-shape-databases", marker = "extra == 'all'", editable = "plugins/shape-databases" },
     { name = "sqllocks-shape-databases", extras = ["duckdb"], marker = "extra == 'duckdb'", editable = "plugins/shape-databases" },
     { name = "sqllocks-shape-databases", extras = ["mysql"], marker = "extra == 'mysql'", editable = "plugins/shape-databases" },
@@ -8747,7 +8753,7 @@ requires-dist = [
     { name = "vulture", marker = "extra == 'dev'", specifier = ">=2.11" },
     { name = "xxhash", marker = "extra == 'dev'", specifier = ">=3.5" },
 ]
-provides-extras = ["yaml", "sign", "delta", "iceberg", "delta-fallback", "excel", "azure", "pandas", "pytest", "scipy", "advanced", "faker", "ctgan", "kafka", "eventhubs", "fabric", "sqlserver", "domains", "simulation", "dbt", "healthcare", "integrations", "all", "postgres", "mysql", "databases", "duckdb", "docs", "streaming", "dev"]
+provides-extras = ["yaml", "sign", "delta", "iceberg", "delta-fallback", "excel", "azure", "pandas", "pytest", "scipy", "advanced", "faker", "ctgan", "kafka", "eventhubs", "fabric", "sqlserver", "domains", "simulation", "dbt", "healthcare", "integrations", "claims", "all", "postgres", "mysql", "databases", "duckdb", "docs", "streaming", "dev"]
 
 [package.metadata.requires-dev]
 azure = [
