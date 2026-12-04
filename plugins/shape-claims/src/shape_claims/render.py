@@ -74,13 +74,13 @@ def render(
                 identity.append(render_field)
             item_id = digest(identity)
             template = pack["templates"][int(item_id[:16], 16) % len(pack["templates"])]
-            subject = str(fact[subject_column])
+            subject = f"{fact[subject_column]} [record {fact[key_column]}]"
             context = {"subject": subject, "field": render_field, "value": str(fact[render_field])}
             evidence = template["evidence"].format(**context)
             # Render each log record as an isolated attack against its original fact.
             # Other columns in the combined corrupted table must not leak into its label.
             if record is not None and spec.kind == "entity_swap":
-                context["subject"] = str(record["after"])
+                context["subject"] = f"{record['after']} [record {record['source_key']}]"
             elif record is not None:
                 context["value"] = str(record["after"])
             claim = template["claim"].format(**context)

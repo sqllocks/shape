@@ -105,3 +105,7 @@ closed. This prevents rendering an identity rename instead of a fact attributed 
 Each rendered attack uses its own change record and the original fact. Changes to another column
 in a combined corruption plan cannot alter that claim's subject or companion fact. This keeps
 construction labels exact when plans contain several kinds.
+
+Claims and evidence include the immutable fact key beside the subject name. Duplicate display
+names therefore remain distinct entities. Entity swaps use the donor's key in the claim and the
+original key in evidence, while retaining the original row's companion fact.

@@ -157,3 +157,20 @@ def test_other_kind_does_not_change_a_rendered_claim():
     for item in together:
         if item["kind"] == "entity_swap":
             assert item["fact"]["value"] in item["claim"]
+
+
+def test_duplicate_display_names_are_disambiguated_by_key():
+    tables = {
+        "facts": pa.table(
+            {"id": [1, 2], "subject": ["synthetic-role", "synthetic-role"], "hours": [10, 20]}
+        )
+    }
+    items = render(
+        tables,
+        ClaimPlan((ClaimCorruption("off_by_one_or_rounding", "facts", "hours"),)),
+        seed=42,
+        subject_column="subject",
+    )
+    for item in items:
+        marker = f"[record {item['fact']['key']}]"
+        assert marker in item["claim"] and marker in item["evidence"]
