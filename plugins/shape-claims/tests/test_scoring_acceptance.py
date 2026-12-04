@@ -142,7 +142,10 @@ def test_reference_engines_and_every_scoring_bucket(run):
             expected = _expected(rows, verdicts)
             assert set(actual) == set(expected), (name, bucket)
             for field, value in expected.items():
-                assert actual[field] == (None if value is None else pytest.approx(value)), (
+                target = (
+                    pytest.approx(value, rel=1e-12, abs=1e-12) if isinstance(value, list) else value
+                )
+                assert actual[field] == target, (
                     name,
                     bucket,
                     field,
