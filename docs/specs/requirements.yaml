@@ -926,3 +926,13 @@ requirements:
   verify: [conformance, emulator]
   tests: [plugins/shape-fabric/tests/test_tsql_engine.py, plugins/shape-sqlserver/tests/test_emulator.py]
   owner: integrations
+
+- id: SHAPE-CLAIMS-001
+  title: Experimental claim-aware corruptions
+  level: L1
+  milestone: CL1-S1
+  priority: MUST
+  text: The optional claims plugin generates deterministic labelled synthetic fact changes with numeric difficulty and one record per changed claim. Adding a distinct target preserves existing draws. Existing chaos calls retain their log bytes. Synthetic fixtures cannot establish public accuracy.
+  verify: [conformance]
+  tests: [plugins/shape-claims/tests/test_corruptions.py]
+  owner: generation

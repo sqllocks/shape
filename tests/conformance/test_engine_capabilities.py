@@ -118,7 +118,11 @@ def test_registered_schemes_match_owning_adapters():
     checked = set()
     for cap in adapters:
         key = (cap.group, cap.name)
-        if cap.group is None or cap.platform is None or key in checked:
+        if (
+            cap.group not in {"shape.sources", "shape.sinks"}
+            or cap.platform is None
+            or key in checked
+        ):
             continue
         checked.add(key)
         plugin = host.get(cap.group, cap.name)

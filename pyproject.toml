@@ -511,6 +511,7 @@ members = ["plugins/*"]
 
 [tool.uv.sources]
 sqllocks-shape = { workspace = true }
+sqllocks-shape-claims = { workspace = true }
 sqllocks-shape-behavior = { workspace = true }
 sqllocks-shape-databases = { workspace = true }
 sqllocks-shape-dbt = { workspace = true }

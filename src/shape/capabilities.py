@@ -9,6 +9,7 @@ from typing import Literal
 from shape.plugins.host import PluginHost, default_host
 
 _Operation = Literal[
+    "corrupt_claims",
     "read_table",
     "read_schema",
     "read_catalog",
@@ -494,7 +495,28 @@ _SINKS = {
     },
 }
 
-_REGISTRATIONS = {"shape.sources": _SOURCES, "shape.sinks": _SINKS}
+_REGISTRATIONS = {
+    "shape.sources": _SOURCES,
+    "shape.sinks": _SINKS,
+    "shape.commands": {
+        "sqllocks-shape-claims": {
+            "claims": _Adapter(
+                ("synthetic-claims",),
+                (),
+                (
+                    OperationCapability(
+                        "corrupt_claims",
+                        "synthetic_ground_truth",
+                        "shape_claims.corruptions.ClaimPlan",
+                        (),
+                        "Read synthetic facts and write local fixtures.",
+                        "Experimental; synthetic stress tests do not establish public accuracy.",
+                    ),
+                ),
+            )
+        }
+    },
+}
 _WORKFLOWS = (
     (
         "workbook",

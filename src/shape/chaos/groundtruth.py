@@ -40,7 +40,7 @@ import datetime as dt
 import decimal
 import json
 import zlib
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -713,6 +713,7 @@ def corrupt_tables(
     batch: int = 0,
     keys: Mapping[str, str] | None = None,
     references: Mapping[str, str] | None = None,
+    claim_corruptor: Callable[[ChaosOutcome], ChaosOutcome] | None = None,
 ) -> ChaosOutcome:
     """Apply ``corruptions`` in order to ``tables`` for batch ``batch``.
 
@@ -724,6 +725,8 @@ def corrupt_tables(
             and the rate of a null creep.
         keys: ``{"order": "order_id"}``, the key column of a table (default: its first column);
             the log names a row by it.
+        claim_corruptor: Experimental opt-in plugin step applied after legacy corruptions.
+            Omit it to retain the existing tables and log bytes.
         references: ``{"order.customer_id": "customer.customer_id"}``, the foreign keys of the
             tables (default: ``*_id`` columns other than the key); orphan keys are chosen to match
             no parent row. Without a declared reference every other table's column of the same
@@ -763,9 +766,10 @@ def corrupt_tables(
                 f"{c.kind}: no table has a column it applies to; "
                 f"name one: {c.kind}=RATE@TABLE.COLUMN"
             )
-    return ChaosOutcome(
+    outcome = ChaosOutcome(
         run.tables, run.records, run.applied, seed, batch, list(corruptions), rows_in
     )
+    return outcome if claim_corruptor is None else claim_corruptor(outcome)
 
 
 def duplicate_clusters(records: Sequence[Mapping[str, Any]]) -> dict[str, list[list[int]]]:

@@ -41,6 +41,12 @@ every distribution family, with the committed dataset id of seed 42 at 200 rows 
 `tests/generation/test_w1_15_pinned_fixtures.py` regenerates each and compares the ids in both
 kernel modes in the regular test suite.
 
+## Experimental claim generation
+
+The optional [claim fixture plugin](plugins/claims.md) starts at generator version 1.
+Its explicit targets have independent seeded streams. Existing chaos output is unchanged
+when the experimental `claim_corruptor` hook is omitted.
+
 ## Generator versions
 
 Every strategy (`shape.strategies`) and every distribution (`shape.distributions`, and the

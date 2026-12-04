@@ -30,6 +30,7 @@ conflicts = [[
 members = [
     "sqllocks-shape",
     "sqllocks-shape-behavior",
+    "sqllocks-shape-claims",
     "sqllocks-shape-databases",
     "sqllocks-shape-dbt",
     "sqllocks-shape-domains",
@@ -8721,6 +8722,17 @@ fabric-demo = [
 name = "sqllocks-shape-behavior"
 version = "0.9.5"
 source = { editable = "plugins/shape-behavior" }
+dependencies = [
+    { name = "sqllocks-shape" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "sqllocks-shape", editable = "." }]
+
+[[package]]
+name = "sqllocks-shape-claims"
+version = "0.9.5"
+source = { editable = "plugins/shape-claims" }
 dependencies = [
     { name = "sqllocks-shape" },
 ]

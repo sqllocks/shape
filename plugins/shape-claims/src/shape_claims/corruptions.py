@@ -1,0 +1,197 @@
+"""Experimental claim corruptions, labelled against immutable synthetic facts."""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+import math
+import random
+from dataclasses import dataclass, field
+from typing import Any
+
+import pyarrow as pa
+
+from shape.chaos.groundtruth import ChaosOutcome
+
+KINDS = (
+    "value_swap",
+    "unit_or_magnitude",
+    "off_by_one_or_rounding",
+    "entity_swap",
+    "quantifier_flip",
+    "negation",
+    "stale_value",
+)
+GENERATOR_VERSION = 1
+
+
+def _value(value: Any) -> Any:
+    return value.isoformat() if isinstance(value, (dt.date, dt.datetime)) else value
+
+
+@dataclass(frozen=True)
+class ClaimCorruption:
+    """Experimental explicit fact target. Rate selects round(rows * rate) candidates.
+
+    Difficulty is the positive magnitude: multiplier for unit_or_magnitude, additive
+    offset for off_by_one_or_rounding, past days for stale_value, otherwise 1.
+    Swaps need at least two distinct values. Quantifiers mean a closed, nonempty scope.
+    """
+
+    kind: str
+    table: str
+    column: str
+    rate: float = 1.0
+    difficulty: float = 1.0
+
+    def __post_init__(self) -> None:
+        if self.kind not in KINDS:
+            raise ValueError(f"unknown claim corruption: {self.kind}")
+        if not math.isfinite(self.rate) or not 0 <= self.rate <= 1:
+            raise ValueError("claim rate must be finite and between 0 and 1")
+        if not math.isfinite(self.difficulty) or self.difficulty <= 0:
+            raise ValueError("claim difficulty must be finite and positive")
+        if self.kind == "unit_or_magnitude" and self.difficulty == 1:
+            raise ValueError("unit_or_magnitude needs a multiplier other than 1")
+        if self.kind == "stale_value" and not float(self.difficulty).is_integer():
+            raise ValueError("stale_value needs whole days")
+        if self.kind in {"value_swap", "entity_swap", "quantifier_flip", "negation"}:
+            if self.difficulty != 1:
+                raise ValueError(f"{self.kind} difficulty is 1")
+
+
+@dataclass(frozen=True)
+class ClaimPlan:
+    """Experimental callable for corrupt_tables(claim_corruptor=...).
+
+    Each table/column may occur once. No changed cell may overlap an existing chaos
+    record. Other targets have independent random streams, regardless of plan order.
+    """
+
+    corruptions: tuple[ClaimCorruption, ...]
+    keys: dict[str, str] = field(default_factory=dict)
+
+    def __call__(self, outcome: ChaosOutcome) -> ChaosOutcome:
+        tables = dict(outcome.tables)
+        records = list(outcome.records)
+        applied = list(outcome.applied)
+        targets: set[tuple[str, str]] = set()
+        for spec in self.corruptions:
+            target = (spec.table, spec.column)
+            if target in targets:
+                raise ValueError("one corruption per claim column is required")
+            targets.add(target)
+            if any(r["table"] == spec.table and r["column"] == spec.column for r in records):
+                raise ValueError("claim target overlaps an existing change")
+            table = tables[spec.table]
+            values = table[spec.column].to_pylist()
+            # Explicit keys support non-first-column primary keys.
+            keys = self.keys.get(spec.table, table.column_names[0])
+            key_values = table[keys].to_pylist()
+            if any(v is None for v in key_values) or len(set(key_values)) != len(key_values):
+                raise ValueError("claim keys must be unique and non-null")
+            material = json.dumps([outcome.seed, outcome.batch, spec.kind, *target])
+            rng = random.Random(int.from_bytes(hashlib.sha256(material.encode()).digest(), "big"))
+            candidates = [i for i, value in enumerate(values) if value is not None]
+            rng.shuffle(candidates)
+            selected = candidates[: round(len(values) * spec.rate)]
+            changes: dict[int, tuple[Any, int | None]] = {}
+            if spec.kind in {"value_swap", "entity_swap"}:
+                # Disjoint pairs preserve a value swap and prevent duplicate labels.
+                while len(selected) >= 2:
+                    row = selected.pop()
+                    donor = next((j for j in selected if values[j] != values[row]), None)
+                    if donor is None:
+                        raise ValueError("swap needs distinct values in selected rows")
+                    selected.remove(donor)
+                    changes[row] = (values[donor], donor)
+                    changes[donor] = (values[row], row)
+                if selected:
+                    raise ValueError("swap needs an even selected row count")
+            else:
+                for row in selected:
+                    old = values[row]
+                    if spec.kind in {"unit_or_magnitude", "off_by_one_or_rounding"}:
+                        if isinstance(old, bool) or not isinstance(old, (int, float)):
+                            raise ValueError("numeric corruption needs integer or float facts")
+                        new = (
+                            old * spec.difficulty
+                            if spec.kind == "unit_or_magnitude"
+                            else old + spec.difficulty
+                        )
+                        if isinstance(old, int):
+                            if not float(new).is_integer():
+                                raise ValueError("integer fact requires an integral result")
+                            new = int(new)
+                        if not math.isfinite(new):
+                            raise ValueError("numeric result must be finite")
+                    elif spec.kind == "stale_value":
+                        if not isinstance(old, (dt.date, dt.datetime)):
+                            raise ValueError("stale_value needs a date or timestamp")
+                        new = old - dt.timedelta(days=spec.difficulty)
+                    elif spec.kind == "negation":
+                        if not isinstance(old, bool):
+                            raise ValueError("negation needs a boolean fact")
+                        new = not old
+                    else:
+                        if old not in {"all", "some", "none"}:
+                            raise ValueError("quantifier_flip needs all, some or none")
+                        new = "all" if old == "none" else "none"
+                    if new == old:
+                        raise ValueError("claim corruption would not change the fact")
+                    changes[row] = (new, None)
+            new_values = list(values)
+            for row in sorted(changes):
+                new, donor = changes[row]
+                new_values[row] = new
+                label = (
+                    "outdated"
+                    if spec.kind == "stale_value"
+                    else "mismatched_evidence"
+                    if spec.kind == "entity_swap"
+                    else "contradicted"
+                )
+                records.append(
+                    {
+                        "record": "change",
+                        "seed": outcome.seed,
+                        "batch": outcome.batch,
+                        "table": spec.table,
+                        "row": row,
+                        "key": _value(key_values[row]),
+                        "column": spec.column,
+                        "before": _value(values[row]),
+                        "after": _value(new),
+                        "kind": spec.kind,
+                        "label": label,
+                        "difficulty": spec.difficulty,
+                        "source_row": donor,
+                        "source_key": None if donor is None else _value(key_values[donor]),
+                        "generator_version": GENERATOR_VERSION,
+                    }
+                )
+            tables[spec.table] = table.set_column(
+                table.column_names.index(spec.column),
+                spec.column,
+                pa.array(new_values, type=table[spec.column].type),
+            )
+            applied.append(
+                {
+                    "kind": spec.kind,
+                    "table": spec.table,
+                    "column": spec.column,
+                    "rows": len(changes),
+                    "difficulty": spec.difficulty,
+                }
+            )
+        return ChaosOutcome(
+            tables,
+            records,
+            applied,
+            outcome.seed,
+            outcome.batch,
+            outcome.corruptions,
+            outcome.rows_in,
+            outcome.input_provenance,
+        )
