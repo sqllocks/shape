@@ -307,8 +307,7 @@ def test_claim_labels_follow_recorded_facts(run):
             assert item["claim"].endswith(f" and its related roles has level {5 + key}.")
             assert (
                 f"The related roles key [{key}] identifies synthetic-role-{key} "
-                f"with level {5 + key}."
-                in item["evidence"]
+                f"with level {5 + key}." in item["evidence"]
             )
         if evidence:
             assert len(evidence["padding"]) == 1
