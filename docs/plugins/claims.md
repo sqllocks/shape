@@ -110,3 +110,24 @@ construction labels exact when plans contain several kinds.
 Claims and evidence include the immutable fact key beside the subject name. Duplicate display
 names therefore remain distinct entities. Entity swaps use the donor's key in the claim and the
 original key in evidence, while retaining the original row's companion fact.
+
+## Experimental evidence structures
+
+The generate input's optional `evidence` object accepts `relationship` (the existing Shape
+`Relationship` fields: name, parent, child, parent_columns, child_columns), `parent_field`,
+`parent_subject_column` (default subject), `second_field`, `partial_support`, `distractor` and
+`padding`. The Python equivalent is `shape_claims.structure.structure`.
+
+Joined evidence resolves the item's child foreign key to exactly one parent using Shape's
+generation relationship declaration, including composite keys. Null, missing or ambiguous joins
+fail closed. The claim asserts facts from both tables; the log records the relationship, matching
+keys and parent fact. This reuses Shape relationships rather than creating another relation schema.
+
+Partial support starts with a supported first fact and adds an incorrect numeric second fact,
+recording its before/after values and labelling the whole claim contradicted. A distractor instead
+replaces evidence with a different row, records expected/evidence keys and labels the item
+mismatched_evidence. Partial support and distractors are separate cases. Padding adds the requested
+number of irrelevant source rows and records each passage and key without changing the label.
+
+All options are recorded under `structure`. These records, together with the original change log,
+contain the facts needed to reconstruct the labels. Discovery operation: `structure_claims`.

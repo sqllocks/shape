@@ -110,6 +110,7 @@ def render(
                     "validation": validation,
                     "model_id": model_id,
                     "log": record,
+                    "key_column": key_column,
                     "fact": {
                         "table": spec.table,
                         "key": fact[key_column],

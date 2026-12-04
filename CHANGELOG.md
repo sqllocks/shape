@@ -6,6 +6,9 @@ Status: available.
 
 ## Unreleased
 
+- Targeting 0.9.6: experimental joined claim evidence using Shape relationships,
+  partial support, wrong-row distractors and irrelevant-row padding with provenance.
+
 - Targeting 0.9.6: experimental claim/evidence template pack v1, canonical item JSONL
   and opt-in disk-cached model paraphrasing. Changed model text is unvalidated.
 

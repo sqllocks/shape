@@ -946,3 +946,13 @@ requirements:
   verify: [conformance]
   tests: [plugins/shape-claims/tests/test_render.py]
   owner: generation
+
+- id: SHAPE-CLAIMS-003
+  title: Experimental evidence structures
+  level: L1
+  milestone: CL1-S3
+  priority: MUST
+  text: Claim evidence can use existing Shape relationships to join two tables, partial numeric support, wrong-row distractors and irrelevant padding. The recorded provenance contains asserted and evidence facts sufficient to reconstruct construction labels.
+  verify: [conformance]
+  tests: [plugins/shape-claims/tests/test_structure.py]
+  owner: generation

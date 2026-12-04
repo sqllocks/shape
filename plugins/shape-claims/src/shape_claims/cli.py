@@ -76,5 +76,17 @@ class ClaimsCommand:
             entity_fact_columns=doc.get("entity_fact_columns"),
             strategy=strategy,
         )
+        if doc.get("evidence"):
+            from shape.generation.schema import Relationship
+            from shape_claims.structure import structure
+
+            options = dict(doc["evidence"])
+            if "relationship" in options:
+                options["relationship"] = Relationship(**options["relationship"])
+            items = structure(
+                items,
+                {name: pa.Table.from_pylist(rows) for name, rows in doc["tables"].items()},
+                **options,
+            )
         args.output.write_text(dumps(items), encoding="utf-8", newline="\n")
         return 0
