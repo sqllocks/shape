@@ -19,6 +19,10 @@ class ClaimsCommand:
     def configure(self, parser: Any) -> None:
         sub = parser.add_subparsers(dest="claims_command", required=True)
         sub.add_parser("kinds", help="(experimental) list claim corruptions")
+        scoring = sub.add_parser("score", help="(experimental) score construction labels")
+        scoring.add_argument("items", type=Path)
+        scoring.add_argument("verdicts", type=Path)
+        scoring.add_argument("--compare", type=Path)
         generate = sub.add_parser("generate", help="(experimental) render synthetic fact claims")
         generate.add_argument("input", type=Path)
         generate.add_argument("-o", "--output", type=Path, required=True)
@@ -27,6 +31,20 @@ class ClaimsCommand:
         generate.add_argument("--cache", type=Path)
 
     def run(self, args: Any) -> int:
+        if args.claims_command == "score":
+            from shape_claims.score import read_jsonl, score
+
+            try:
+                report = score(
+                    read_jsonl(args.items),
+                    read_jsonl(args.verdicts),
+                    compare=None if args.compare is None else read_jsonl(args.compare),
+                )
+                print(json.dumps(report, sort_keys=True, allow_nan=False))
+                return 0
+            except (ValueError, KeyError, TypeError, OSError) as exc:
+                print(f"shape claims: {exc}", file=sys.stderr)
+                return 2
         if args.claims_command == "generate":
             try:
                 return self._generate(args)

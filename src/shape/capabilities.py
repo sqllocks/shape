@@ -10,6 +10,7 @@ from shape.plugins.host import PluginHost, default_host
 
 _Operation = Literal[
     "structure_claims",
+    "score_claims",
     "render_claims",
     "corrupt_claims",
     "read_table",
@@ -513,6 +514,14 @@ _REGISTRATIONS = {
                         (),
                         "Read synthetic related fact tables.",
                         "Experimental joined, partial and distracting evidence.",
+                    ),
+                    OperationCapability(
+                        "score_claims",
+                        "synthetic_ground_truth",
+                        "shape_claims.score.score",
+                        (),
+                        "Read generated claim and verdict files.",
+                        "Experimental construction-label scoring; unvalidated text is excluded.",
                     ),
                     OperationCapability(
                         "render_claims",

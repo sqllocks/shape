@@ -111,6 +111,33 @@ Claims and evidence include the immutable fact key beside the subject name. Dupl
 names therefore remain distinct entities. Entity swaps use the donor's key in the claim and the
 original key in evidence, while retaining the original row's companion fact.
 
+## Experimental verdict scoring
+
+`shape claims score ITEMS VERDICTS [--compare OTHER_VERDICTS]` prints a JSON report.
+It is separate from quality gates and fidelity scoring. It makes no model or network calls.
+Discovery operation: `score_claims` on platform `synthetic-claims`.
+
+Each verdict JSONL line has exactly three fields: `id` (generated item id), `seed` (the
+integer dataset seed), and `verdict` (supported, contradicted, outdated, unsupported,
+mismatched_evidence, or abstain). For example, a schema illustration is
+`{"id":"generated-item-id","seed":42,"verdict":"contradicted"}`.
+Duplicate, unknown or missing ids and mismatched seeds fail with exit 2. Both verdict files
+must cover the identical generated set. Successful scoring exits 0, irrespective of metrics.
+
+Recall is exact construction-label recovery among attacks (all labels except supported).
+False-support rate is supported verdicts divided by attacks. Abstention and incorrect labels
+are misses. Supported controls have their own counts and correct-control count. Every metric
+is reported overall and by corruption kind, numeric difficulty and template id. Unvalidated
+text is reported in its own group with counts and null metrics, and excluded from validated
+metric denominators. Undefined rates and intervals are null, never zero.
+
+Wilson intervals are two-sided 95% score intervals using z = 1.959963984540054. When there
+are zero exact-label misses, the approximate 95% rule-of-three upper bound on the miss
+probability is min(1, 3 / attacks). It is null otherwise. These binomial summaries describe
+synthetic items; dependencies between generated examples limit their statistical interpretation.
+They never establish public accuracy. The paired comparison reports the second file's complete
+metrics and the exact ids, labels and verdicts that changed, against the same dataset fingerprint.
+
 ## Experimental evidence structures
 
 The generate input's optional `evidence` object accepts `relationship` (the existing Shape

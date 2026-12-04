@@ -947,6 +947,16 @@ requirements:
   tests: [plugins/shape-claims/tests/test_render.py]
   owner: generation
 
+- id: SHAPE-CLAIMS-005
+  title: Experimental construction-label scoring
+  level: L1
+  milestone: CL1-S5
+  priority: MUST
+  text: Claim scoring validates verdict coverage and seed, groups validated construction labels by kind, difficulty and template, reports Wilson intervals and the zero-miss rule of three, and compares two verdict files on the identical generated set. Unvalidated text has separate counts and no accuracy metrics.
+  verify: [conformance]
+  tests: [plugins/shape-claims/tests/test_score.py]
+  owner: generation
+
 - id: SHAPE-CLAIMS-003
   title: Experimental evidence structures
   level: L1
