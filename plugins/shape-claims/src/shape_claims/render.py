@@ -61,7 +61,7 @@ def render(
         if spec.kind == "entity_swap":
             if spec.column != subject_column or spec.table not in (entity_fact_columns or {}):
                 raise ValueError(
-                    "entity_swap needs the subject target and an explicit entity_fact_columns mapping"
+                    "entity_swap needs a subject target and entity_fact_columns mapping"
                 )
             render_field = entity_fact_columns[spec.table]
             if render_field in {subject_column, key_column}:
