@@ -120,3 +120,17 @@ def test_entity_swap_renders_retained_fact_for_wrong_subject():
         assert wrong_subject in item["claim"] and original_subject in item["evidence"]
         assert item["fact"]["value"] in item["claim"]
         assert item["label"] == "mismatched_evidence"
+
+
+def test_malformed_input_reports_usage_error(tmp_path, capsys):
+    import argparse
+    from shape_claims.cli import ClaimsCommand
+
+    source = tmp_path / "bad.json"
+    source.write_text("[]")
+    parser = argparse.ArgumentParser()
+    command = ClaimsCommand()
+    command.configure(parser)
+    args = parser.parse_args(["generate", str(source), "-o", str(tmp_path / "out"), "--seed", "42"])
+    assert command.run(args) == 2
+    assert "expected shape-claim-input version 1" in capsys.readouterr().err

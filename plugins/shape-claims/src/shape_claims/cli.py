@@ -30,7 +30,7 @@ class ClaimsCommand:
         if args.claims_command == "generate":
             try:
                 return self._generate(args)
-            except (ValueError, KeyError, OSError) as exc:
+            except (ValueError, KeyError, TypeError, OSError) as exc:
                 print(f"shape claims: {exc}", file=sys.stderr)
                 return 2
         from shape_claims.corruptions import KINDS
@@ -45,8 +45,19 @@ class ClaimsCommand:
         from shape_claims.render import dumps, render
 
         doc = json.loads(args.input.read_text(encoding="utf-8"))
-        if doc.get("format") != "shape-claim-input" or doc.get("version") != 1:
+        if (
+            not isinstance(doc, dict)
+            or doc.get("format") != "shape-claim-input"
+            or type(doc.get("version")) is not int
+            or doc.get("version") != 1
+        ):
             raise ValueError("expected shape-claim-input version 1")
+        if (
+            not isinstance(doc.get("tables"), dict)
+            or not isinstance(doc.get("corruptions"), list)
+            or not isinstance(doc.get("keys", {}), dict)
+        ):
+            raise ValueError("input needs tables and keys objects and a corruptions array")
         strategy = None
         if bool(args.model) != bool(args.cache):
             raise ValueError("--model and --cache must be supplied together")
