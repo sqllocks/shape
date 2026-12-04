@@ -19,6 +19,8 @@ class ClaimsCommand:
     def configure(self, parser: Any) -> None:
         sub = parser.add_subparsers(dest="claims_command", required=True)
         sub.add_parser("kinds", help="(experimental) list claim corruptions")
+        markers = sub.add_parser("canaries", help="(experimental) list sealed claim canaries")
+        markers.add_argument("items", type=Path)
         scoring = sub.add_parser("score", help="(experimental) score construction labels")
         scoring.add_argument("items", type=Path)
         scoring.add_argument("verdicts", type=Path)
@@ -31,6 +33,21 @@ class ClaimsCommand:
         generate.add_argument("--cache", type=Path)
 
     def run(self, args: Any) -> int:
+        if args.claims_command == "canaries":
+            from shape_claims.score import read_jsonl
+            from shape_claims.splits import canaries
+
+            try:
+                print(
+                    json.dumps(
+                        {"experimental": True, "canaries": canaries(read_jsonl(args.items))},
+                        sort_keys=True,
+                    )
+                )
+                return 0
+            except (ValueError, KeyError, OSError) as exc:
+                print(f"shape claims: {exc}", file=sys.stderr)
+                return 2
         if args.claims_command == "score":
             from shape_claims.score import read_jsonl, score
 
@@ -106,5 +123,8 @@ class ClaimsCommand:
                 {name: pa.Table.from_pylist(rows) for name, rows in doc["tables"].items()},
                 **options,
             )
+        from shape_claims.splits import partition
+
+        items = partition(items, **doc.get("split", {}))
         args.output.write_text(dumps(items), encoding="utf-8", newline="\n")
         return 0

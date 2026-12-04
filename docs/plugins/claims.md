@@ -84,7 +84,7 @@ Each UTF-8 JSONL line contains `id`, `claim`, `evidence`, `label`, `changed_fiel
 `difficulty`, `template_id`, `split`, `seed`, `source` and `generator_version`. The source is
 `shape-log`. Each item declares `format: "shape-claim-item"` and integer `version: 1`.
 Additional fields are `validation`, `model_id`, `fact` and `log` (null for controls).
-The initial split is dev; deterministic partitioning is a separate feature. Item ids are hashes
+The renderer initializes the split as dev; generation partitions items after rendering. Item ids are hashes
 of generator version, seed, table, key and field. Output is sorted by id with canonical JSON keys.
 
 Model paraphrasing requires the optional `model` extra and explicit `--model ID --cache DIR`.
@@ -158,3 +158,21 @@ number of irrelevant source rows and records each passage and key without changi
 
 All options are recorded under `structure`. These records, together with the original change log,
 contain the facts needed to reconstruct the labels. Discovery operation: `structure_claims`.
+
+## Experimental splits and canaries
+
+Generation now partitions items after rendering. The optional input `split` object sets integer
+`dev` and `tune` percentages (defaults 60 and 20); the remainder is sealed. Keep thresholds fixed
+for a benchmark. `shape_claims.splits.partition` hashes table and primary key with SHA-256 and
+uses fixed percentage buckets. Seed, row position, wording and dataset size do not affect the
+bucket. Variants sharing a table/key stay together. Reordering or appending rows preserves splits.
+
+Unvalidated items that would enter sealed are assigned dev instead and record that exclusion.
+Every sealed group gets a deterministic `SHAPE_CLAIM_CANARY_...` marker in evidence and a `canary`
+field. `shape claims canaries ITEMS` lists unique markers as JSON. `partition` records thresholds,
+hash bucket and key. Repartitioning with the same thresholds is idempotent.
+
+A marker helps detect exposure; it does not secure a split or prove that training excluded it.
+Store sealed data separately and do not tune on it. This claim-specific marker feature extends
+[the existing canary guidance](../CANARIES.md); data-quality canary make/check commands keep their
+existing behavior. Discovery operation: `partition_claims`.

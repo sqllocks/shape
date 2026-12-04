@@ -6,6 +6,9 @@ Status: available.
 
 ## Unreleased
 
+- Targeting 0.9.6: experimental key-hashed dev/tune/sealed claim splits and a command
+  listing planted sealed markers. Unvalidated text is excluded from sealed data.
+
 - Targeting 0.9.6: experimental joined claim evidence using Shape relationships,
   partial support, wrong-row distractors and irrelevant-row padding with provenance.
 

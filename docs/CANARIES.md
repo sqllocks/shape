@@ -157,3 +157,11 @@ shape canary check canary/canary.json --result diff.json --result check.json --r
     ```
 
 This command exits nonzero. Read the diagnostic; this transcript shows a refusal or failed check, not a passing gate.
+
+## Experimental claim canaries
+
+The optional [claim fixture plugin](plugins/claims.md#experimental-splits-and-canaries)
+uses stable key hashes for dev, tune and sealed splits and plants deterministic strings in
+sealed evidence. Its `shape claims canaries` command lists those strings. These markers serve
+claim-verification stress tests; they are separate from the data-quality detection checks above.
+Synthetic claims are not human-labelled gold and must never back a public accuracy claim.
