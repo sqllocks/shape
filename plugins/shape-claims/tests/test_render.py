@@ -124,6 +124,7 @@ def test_entity_swap_renders_retained_fact_for_wrong_subject():
 
 def test_malformed_input_reports_usage_error(tmp_path, capsys):
     import argparse
+
     from shape_claims.cli import ClaimsCommand
 
     source = tmp_path / "bad.json"
