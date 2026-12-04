@@ -1,0 +1,1 @@
+{"format":"shape-claim-templates","version":1,"templates":[{"id":"register-v1","claim":"The {field} for {subject} is {value}.","evidence":"The synthetic register records {subject}. Its {field} is {value}."},{"id":"fact-v1","claim":"For {subject}, {field} is {value}.","evidence":"This synthetic fact concerns {subject}. The recorded {field} is {value}."}]}

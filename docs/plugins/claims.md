@@ -65,3 +65,33 @@ Tests in `plugins/shape-claims/tests/test_corruptions.py` cover labelled changes
 seeds, independent targets, input immutability, legacy output, command conformance and capability
 discovery. See [plugin authoring](authoring.md), [chaos](../CHAOS.md) and
 [generation stability](../GENERATION_STABILITY.md) for the underlying contracts.
+
+## Experimental rendering
+
+`shape claims generate INPUT -o OUTPUT --seed SEED` reads a local JSON object with
+`format: "shape-claim-input"`, `version: 1`, `tables` (table names to arrays of synthetic
+row objects), `corruptions` (ClaimCorruption keyword objects), `keys` (optional table-to-key
+map) and `subject_column`. JSON input supports JSON scalar facts; date-typed facts use the
+Arrow Python API. No data is downloaded. The default strategy makes no model calls.
+
+Template pack `templates/v1.json` contains versioned one-sentence claims and two-sentence
+evidence passages. Supply scalar fields without sentence punctuation when sentence counts
+matter. Evidence comes from the original row, claims from the changed row. Untouched facts
+produce supported controls. Both use the same explicit subject and field vocabulary.
+
+Each UTF-8 JSONL line contains `id`, `claim`, `evidence`, `label`, `changed_field`, `kind`,
+`difficulty`, `template_id`, `split`, `seed`, `source` and `generator_version`. The source is
+`shape-log`. Additional fields are `validation`, `model_id`, `fact` and `log` (null for controls).
+The initial split is dev; deterministic partitioning is a separate feature. Item ids are hashes
+of generator version, seed, table, key and field. Output is sorted by id with canonical JSON keys.
+
+Model paraphrasing requires the optional `model` extra and explicit `--model ID --cache DIR`.
+Cache keys include model id, seed, input claim and request version. Preserve the cache with the
+fixture: a provider's first response is not guaranteed reproducible merely because it accepts a
+seed. Repeated requests use the stored response. Changed text is marked `unvalidated`; only exact
+identity passes the conservative deterministic fact-preservation check. Unvalidated items cannot
+enter sealed data. Construction labels remain recorded, but are not validated labels for changed
+model text. Tests replay recorded responses and never call a live model.
+
+Discovery operation: `render_claims` on platform `synthetic-claims`. All rendering, template,
+item-schema and text-strategy surfaces are experimental.
