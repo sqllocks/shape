@@ -14,6 +14,7 @@ and must never be presented as backing a public accuracy claim.
 `claim_corruptor` parameter of `shape.chaos.groundtruth.corrupt_tables`. It operates on Arrow
 fact tables after legacy corruptions. Pass explicit table and column targets and a unique,
 non-null key column in the plan's `keys` map (default: the first column).
+Corruption targets must differ from the immutable row key.
 Input tables are never modified. Supply only synthetic facts, with no personal data.
 
 | Kind | Input and transformation | Label |

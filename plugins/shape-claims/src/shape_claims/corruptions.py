@@ -88,6 +88,8 @@ class ClaimPlan:
             values = table[spec.column].to_pylist()
             # Explicit keys support non-first-column primary keys.
             keys = self.keys.get(spec.table, table.column_names[0])
+            if spec.column == keys:
+                raise ValueError("claim corruptions cannot target the immutable row key")
             key_values = table[keys].to_pylist()
             if any(v is None for v in key_values) or len(set(key_values)) != len(key_values):
                 raise ValueError("claim keys must be unique and non-null")
