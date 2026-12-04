@@ -176,3 +176,19 @@ A marker helps detect exposure; it does not secure a split or prove that trainin
 Store sealed data separately and do not tune on it. This claim-specific marker feature extends
 [the existing canary guidance](../CANARIES.md); data-quality canary make/check commands keep their
 existing behavior. Discovery operation: `partition_claims`.
+
+## Experimental difficulty dial
+
+`shape claims generate` accepts `--difficulty MAGNITUDE` to override numeric and date
+magnitudes in the plan. The Python equivalent is `shape_claims.difficulty.with_difficulty`.
+It keeps rates, keys, row selection streams and structural corruptions unchanged. Structural
+kinds keep difficulty 1. A plan with only structural kinds rejects the dial.
+
+Units remain explicit: unit/magnitude is a multiplier, so 1.03 gives a 3% upward shift and
+4 gives a 300% upward shift; off-by-one uses an additive offset; stale-value uses whole days
+into the past. Mixed plans therefore need careful unit selection, or separate per-kind input
+values. Integer fact columns reject nonintegral results. Difficulty measures construction
+magnitude, not a calibrated prediction of a verification engine's performance.
+
+The chosen number occurs in each change record, rendered item and scoring difficulty group.
+Discovery operation: `claim_difficulty`. Default generation and legacy chaos bytes are unchanged.

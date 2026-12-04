@@ -29,6 +29,7 @@ class ClaimsCommand:
         generate.add_argument("input", type=Path)
         generate.add_argument("-o", "--output", type=Path, required=True)
         generate.add_argument("--seed", type=int, required=True)
+        generate.add_argument("--difficulty", type=float)
         generate.add_argument("--model")
         generate.add_argument("--cache", type=Path)
 
@@ -103,6 +104,10 @@ class ClaimsCommand:
         plan = ClaimPlan(
             tuple(ClaimCorruption(**spec) for spec in doc["corruptions"]), keys=doc.get("keys", {})
         )
+        if args.difficulty is not None:
+            from shape_claims.difficulty import with_difficulty
+
+            plan = with_difficulty(plan, args.difficulty)
         items = render(
             {name: pa.Table.from_pylist(rows) for name, rows in doc["tables"].items()},
             plan,

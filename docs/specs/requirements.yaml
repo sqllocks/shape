@@ -976,3 +976,13 @@ requirements:
   verify: [conformance]
   tests: [plugins/shape-claims/tests/test_splits.py]
   owner: generation
+
+- id: SHAPE-CLAIMS-006
+  title: Experimental numeric difficulty dial
+  level: L1
+  milestone: CL1-S6
+  priority: MUST
+  text: A positive numeric claim difficulty controls explicit corruption magnitude without changing target selection. The magnitude and its kind-specific units are documented and appear in change logs, generated items and scoring groups.
+  verify: [conformance]
+  tests: [plugins/shape-claims/tests/test_difficulty.py]
+  owner: generation

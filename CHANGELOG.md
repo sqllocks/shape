@@ -6,6 +6,9 @@ Status: available.
 
 ## Unreleased
 
+- Targeting 0.9.6: experimental numeric claim difficulty dial, recorded in change
+  logs, generated items and scoring groups without changing legacy generation.
+
 - Targeting 0.9.6: experimental key-hashed dev/tune/sealed claim splits and a command
   listing planted sealed markers. Unvalidated text is excluded from sealed data.
 
