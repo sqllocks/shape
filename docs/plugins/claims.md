@@ -100,3 +100,7 @@ For entity swaps, target the subject column and supply `entity_fact_columns`, a 
 name to an unchanged companion fact column. Claims pair the swapped subject with that retained
 fact, while evidence retains the original subject. Missing or identity-column companions fail
 closed. This prevents rendering an identity rename instead of a fact attributed to the wrong subject.
+
+Each rendered attack uses its own change record and the original fact. Changes to another column
+in a combined corruption plan cannot alter that claim's subject or companion fact. This keeps
+construction labels exact when plans contain several kinds.

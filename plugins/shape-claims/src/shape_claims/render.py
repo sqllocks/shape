@@ -55,7 +55,6 @@ def render(
     items = []
     for spec in plan.corruptions:
         original = tables[spec.table].to_pylist()
-        corrupted = outcome.tables[spec.table].to_pylist()
         key_column = plan.keys.get(spec.table, tables[spec.table].column_names[0])
         render_field = spec.column
         if spec.kind == "entity_swap":
@@ -78,8 +77,12 @@ def render(
             subject = str(fact[subject_column])
             context = {"subject": subject, "field": render_field, "value": str(fact[render_field])}
             evidence = template["evidence"].format(**context)
-            context["value"] = str(corrupted[row][render_field])
-            context["subject"] = str(corrupted[row][subject_column])
+            # Render each log record as an isolated attack against its original fact.
+            # Other columns in the combined corrupted table must not leak into its label.
+            if record is not None and spec.kind == "entity_swap":
+                context["subject"] = str(record["after"])
+            elif record is not None:
+                context["value"] = str(record["after"])
             claim = template["claim"].format(**context)
             validation = "validated"
             model_id = None

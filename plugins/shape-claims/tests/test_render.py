@@ -53,7 +53,7 @@ def test_recorded_model_cache_and_validation(tmp_path):
     strategy.client = client
     items = render(
         {"facts": pa.table({"id": [1], "subject": ["synthetic-a"], "hours": [10]})},
-        ClaimPlan((ClaimCorruption("negation", "facts", "id", rate=0),)),
+        ClaimPlan((ClaimCorruption("off_by_one_or_rounding", "facts", "hours", rate=0),)),
         seed=42,
         subject_column="subject",
         strategy=strategy,
@@ -134,3 +134,25 @@ def test_malformed_input_reports_usage_error(tmp_path, capsys):
     args = parser.parse_args(["generate", str(source), "-o", str(tmp_path / "out"), "--seed", "42"])
     assert command.run(args) == 2
     assert "expected shape-claim-input version 1" in capsys.readouterr().err
+
+
+def test_other_kind_does_not_change_a_rendered_claim():
+    tables = {
+        "facts": pa.table(
+            {"id": [1, 2], "subject": ["synthetic-a", "synthetic-b"], "hours": [10, 20]}
+        )
+    }
+    numeric = ClaimCorruption("off_by_one_or_rounding", "facts", "hours")
+    entity = ClaimCorruption("entity_swap", "facts", "subject")
+    alone = render(tables, ClaimPlan((numeric,)), seed=42, subject_column="subject")
+    together = render(
+        tables,
+        ClaimPlan((numeric, entity)),
+        seed=42,
+        subject_column="subject",
+        entity_fact_columns={"facts": "hours"},
+    )
+    assert alone == [item for item in together if item["kind"] == numeric.kind]
+    for item in together:
+        if item["kind"] == "entity_swap":
+            assert item["fact"]["value"] in item["claim"]
