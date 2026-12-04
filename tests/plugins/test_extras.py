@@ -18,8 +18,8 @@ def _pin(dist: str) -> str:
     return f"{dist}=={VERSION}"
 
 
-def test_there_are_twelve_first_party_distributions() -> None:
-    assert len(DISTS) == 12
+def test_there_are_thirteen_first_party_distributions() -> None:
+    assert len(DISTS) == 13
 
 
 def test_dbt_and_healthcare_extras_are_pinned_to_the_core_version() -> None:
