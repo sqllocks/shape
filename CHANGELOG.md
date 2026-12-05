@@ -6,6 +6,10 @@ Status: available.
 
 ## Unreleased
 
+- Targeting 0.9.6: experimental `sqllocks-shape-claims` plugin with seven seeded,
+  labelled fact corruptions, numeric difficulty, command and capability discovery.
+  Existing chaos outputs retain their bytes. Synthetic stress tests do not establish public accuracy.
+
 ## 0.9.5
 
 - Bridge: seven commands are now stable at API 1.7.

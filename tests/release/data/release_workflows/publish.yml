@@ -82,6 +82,7 @@ jobs:
         include:
           - {project: sqllocks-shape, files: sqllocks_shape-, env: ''}
           - {project: sqllocks-shape-behavior, files: sqllocks_shape_behavior-, env: '-behavior'}
+          - {project: sqllocks-shape-claims, files: sqllocks_shape_claims-, env: '-claims'}
           - {project: sqllocks-shape-databases, files: sqllocks_shape_databases-, env: '-databases'}
           - {project: sqllocks-shape-dbt, files: sqllocks_shape_dbt-, env: '-dbt'}
           - {project: sqllocks-shape-domains, files: sqllocks_shape_domains-, env: '-domains'}

@@ -179,6 +179,7 @@ nav:
   - Streaming: plugins/streaming.md
   - Simulation: plugins/simulation.md
   - Behavior models: plugins/behavior.md
+  - Synthetic claim fixtures: plugins/claims.md
   - Healthcare code sets: plugins/healthcare-codes.md
   - Healthcare standards: plugins/healthcare-standards.md
   - Integrations: plugins/integrations.md

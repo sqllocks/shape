@@ -15,6 +15,10 @@ model and query functions are documented as they behave today and may change.
 
 ## Engine capabilities
 
+The experimental claims plugin adds command discovery for platform `synthetic-claims` and
+operation `corrupt_claims`. Its command has no URI schemes; the operation names the plugin
+callable. See [claim fixtures](plugins/claims.md).
+
 ```python
 shape.engine_capabilities(*, platform=None, operation=None, adapter=None, host=None)
 ```

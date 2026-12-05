@@ -78,7 +78,7 @@ to install the library and development headers before installing the extras.
 ## Offline installation locks
 
 `python scripts/offline_lock.py generate LOCKDIR` writes a hashed core dependency
-lock and one `requirements-<extra>.txt` per extra (`yaml`, `sign`, `delta`, `iceberg`, `delta-fallback`, `excel`, `azure`, `pandas`, `pytest`, `scipy`, `advanced`, `faker`, `ctgan`, `kafka`, `eventhubs`, `fabric`, `sqlserver`, `domains`, `simulation`, `dbt`, `healthcare`, `integrations`, `all`, `postgres`, `mysql`, `databases`, `duckdb`, `docs`, `streaming`, `dev`).
+lock and one `requirements-<extra>.txt` per extra (`yaml`, `sign`, `delta`, `iceberg`, `delta-fallback`, `excel`, `azure`, `pandas`, `pytest`, `scipy`, `advanced`, `faker`, `ctgan`, `kafka`, `eventhubs`, `fabric`, `sqlserver`, `domains`, `simulation`, `dbt`, `healthcare`, `integrations`, `claims`, `all`, `postgres`, `mysql`, `databases`, `duckdb`, `docs`, `streaming`, `dev`).
 Run `python scripts/offline_lock.py check LOCKDIR` to verify the lock files before
 using them for an offline installation. Resolve and download dependencies while
 network access is available; generating the locks needs a package index.
@@ -238,7 +238,7 @@ pip install --quiet --no-deps --find-links wheels "sqllocks-shape-fabric[sqlserv
 End-user installs above continue to use pip. To work on Shape itself, install Python 3.12+
 (for docs), rustup (which selects the compiler pinned in `rust-toolchain.toml`) and uv 0.8.17
 (`python3 -m pip install --user "uv==0.8.17"`), then run
-`make bootstrap`. This installs the locked core and 12 plugin workspace with maturin's Rust
+`make bootstrap`. This installs the locked core and 13 plugin workspace with maturin's Rust
 kernel build. Run tools with `uv run --locked`; use `--group docs` for docs tools.
 Python 3.11 core-only development can use `uv sync --locked`.
 

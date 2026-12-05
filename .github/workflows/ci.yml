@@ -329,7 +329,7 @@ jobs:
           shared-key: native-ci-release
       - run: uv sync --locked
       # The plugins' contract tests (no external service); emulator, live and dbt-build runs are nightly.
-      - run: uv run --locked --no-sync python -m pytest -q -m "not emulator and not live and not dbt" plugins/shape-kafka/tests plugins/shape-eventhubs/tests plugins/shape-sqlserver/tests plugins/shape-fabric/tests plugins/shape-dbt/tests plugins/shape-behavior/tests plugins/shape-healthcare-codes/tests plugins/shape-healthcare-standards/tests
+      - run: uv run --locked --no-sync python -m pytest -q -m "not emulator and not live and not dbt" plugins/shape-kafka/tests plugins/shape-eventhubs/tests plugins/shape-sqlserver/tests plugins/shape-fabric/tests plugins/shape-dbt/tests plugins/shape-behavior/tests plugins/shape-claims/tests plugins/shape-healthcare-codes/tests plugins/shape-healthcare-standards/tests
   database-plugins:
     # ISS2-sinks: the PostgreSQL and MySQL sinks, contract tests against an in-memory server
     # (no driver is installed: the sinks load psycopg / PyMySQL only when they connect).

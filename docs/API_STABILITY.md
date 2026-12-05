@@ -19,6 +19,11 @@ Plugin API v1 has its own promise, with the per-group rules and the deprecation 
 
 The generation spec format (its JSON Schema, the stability promise within 1.x and the edit API) is described in `docs/GENERATION_SPEC.md`.
 
+## Experimental claim fixtures
+
+The optional `sqllocks-shape-claims` plugin and the `claim_corruptor` chaos hook are
+experimental. See [claim fixtures](plugins/claims.md). Existing chaos calls are unchanged.
+
 ## Experimental Python discovery
 
 | Module | Exported names |
