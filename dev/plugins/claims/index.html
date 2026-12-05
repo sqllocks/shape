@@ -4167,6 +4167,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#experimental-scoring-acceptance-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental scoring acceptance example
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#experimental-evidence-structures" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4182,6 +4193,28 @@
     <span class="md-ellipsis">
       
         Experimental splits and canaries
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#experimental-difficulty-dial" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental difficulty dial
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#experimental-ontology-seed-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental ontology seed tables
       
     </span>
   </a>
@@ -6593,6 +6626,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#experimental-scoring-acceptance-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental scoring acceptance example
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#experimental-evidence-structures" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6608,6 +6652,28 @@
     <span class="md-ellipsis">
       
         Experimental splits and canaries
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#experimental-difficulty-dial" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental difficulty dial
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#experimental-ontology-seed-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental ontology seed tables
       
     </span>
   </a>
@@ -6789,6 +6855,37 @@ probability is min(1, 3 / attacks). It is null otherwise. These binomial summari
 synthetic items; dependencies between generated examples limit their statistical interpretation.
 They never establish public accuracy. The paired comparison reports the second file's complete
 metrics and the exact ids, labels and verdicts that changed, against the same dataset fingerprint.</p>
+<h2 id="experimental-scoring-acceptance-example">Experimental scoring acceptance example<a class="headerlink" href="#experimental-scoring-acceptance-example" title="Permanent link">&para;</a></h2>
+<p>From the repository checkout with the claims workspace package installed, run:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--locked<span class="w"> </span>python<span class="w"> </span>plugins/shape-claims/examples/scoring_acceptance.py<span class="w"> </span>--output<span class="w"> </span>/tmp/claims-acceptance
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>{"experimental": true, "items": 2000, "seed": 42}
+</code></pre></div>
+<p>The example uses shipped generation APIs, including the difficulty dial, and invokes the shipped
+<code>shape claims score</code> command. It writes <code>items.jsonl</code>, four verdict files (<code>always_supported</code>,
+<code>oracle</code>, <code>inverted</code>, <code>noisy_oracle</code>), their <code>.score.json</code> reports, and <code>comparison.json</code>.
+All inputs are invented. No model or source-data download is used.</p>
+<p>The offline acceptance tests are in <code>plugins/shape-claims/tests/test_scoring_acceptance.py</code>:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--locked<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>-s<span class="w"> </span>plugins/shape-claims/tests/test_scoring_acceptance.py
+</code></pre></div>
+<p>Expectations are calculated independently using <a href="#experimental-verdict-scoring">the scoring definitions</a>.
+Supported-control recall is <code>correct_controls / supported_controls</code>; the reported <code>recall</code> field
+uses attacks only. Buckets without attacks have null attack metrics. The rule-of-three denominator
+is the number of attacks, not the total count including controls, and the bound is capped at 1.
+Every eligible oracle bucket in this fixture has at least 30 attacks, so its bound equals <code>3 / n</code>.</p>
+<p>The fixed hash seed 1729 selects exactly 200 of 2,000 ids for wrong noisy-oracle verdicts,
+independent of input order. Exactly 1,800 labels are recovered. Bucket counts need not be exactly
+90%: for seed 42, the distractor bucket has 171/200 correct, and its Wilson interval is
+[0.7995133, 0.8971065]. The overlapping difficulty-0 attack bucket has the same observations.
+Both intervals exclude 90%; the diagnostic test lists these without failing. It also lists buckets
+below 30 items. The fixture has no such buckets.</p>
+<p>The strict coverage test verifies all five construction labels. For the default
+2,000-item run, the generator produces 800 supported, 700 contradicted, 300
+mismatched-evidence, 100 outdated and 100 unsupported items. Unsupported items
+come from the shipped omitted-fact structure. The fixture exercises all seven
+corruption kinds, joined evidence, partial support, distractors and padding.</p>
+<p>Synthetic data tunes and stress-tests a verification engine. It is not human-labelled gold and
+must never back a public accuracy claim.</p>
 <h2 id="experimental-evidence-structures">Experimental evidence structures<a class="headerlink" href="#experimental-evidence-structures" title="Permanent link">&para;</a></h2>
 <p>The generate input's optional <code>evidence</code> object accepts <code>relationship</code> (the existing Shape
 <code>Relationship</code> fields: name, parent, child, parent_columns, child_columns), <code>parent_field</code>,
@@ -6828,6 +6925,44 @@ hash bucket and key. Repartitioning with the same thresholds is idempotent.</p>
 Store sealed data separately and do not tune on it. This claim-specific marker feature extends
 <a href="../../CANARIES/">the existing canary guidance</a>; data-quality canary make/check commands keep their
 existing behavior. Discovery operation: <code>partition_claims</code>.</p>
+<h2 id="experimental-difficulty-dial">Experimental difficulty dial<a class="headerlink" href="#experimental-difficulty-dial" title="Permanent link">&para;</a></h2>
+<p><code>shape claims generate</code> accepts <code>--difficulty MAGNITUDE</code> to override numeric and date
+magnitudes in the plan. The Python equivalent is <code>shape_claims.difficulty.with_difficulty</code>.
+It keeps rates, keys, row selection streams and structural corruptions unchanged. Structural
+kinds keep difficulty 1. A plan with only structural kinds rejects the dial.</p>
+<p>Units remain explicit: unit/magnitude is a multiplier, so 1.03 gives a 3% upward shift and
+4 gives a 300% upward shift; off-by-one uses an additive offset; stale-value uses whole days
+into the past. Mixed plans therefore need careful unit selection, or separate per-kind input
+values. Integer fact columns reject nonintegral results. Difficulty measures construction
+magnitude, not a calibrated prediction of a verification engine's performance.</p>
+<p>The chosen number occurs in each change record, rendered item and scoring difficulty group.
+Discovery operation: <code>claim_difficulty</code>. Default generation and legacy chaos bytes are unchanged.</p>
+<h2 id="experimental-ontology-seed-tables">Experimental ontology seed tables<a class="headerlink" href="#experimental-ontology-seed-tables" title="Permanent link">&para;</a></h2>
+<p>O*NET and ESCO are optional sources of occupation identifiers and titles. Numeric training-hour
+facts are invented using the seed and are clearly marked synthetic. They are not official
+vocational facts, recommendations or measurements. No raw dataset is shipped. The tiny test
+fixtures use invented demonstration occupations and include <code>ATTRIBUTION.json</code>.</p>
+<p>Download only with the explicit <code>shape claims download --source SOURCE --url URL --sha256 HASH
+-o PATH</code> command. Supply an official HTTPS download URL and independently obtained SHA-256 for
+your selected release. The command refuses other hosts, redirects outside the source host set,
+existing output, oversized responses and checksum mismatches. No download occurs at import,
+preparation, rendering or test time. The downloader supports responses up to 256 MiB.</p>
+<p>Extract the desired table locally, then use <code>shape claims prepare-ontology INPUT --source SOURCE
+--source-version VERSION --seed SEED -o PREPARED</code>. O<em>NET input is tab-delimited Occupation Data.txt
+with O</em>NET-SOC Code and Title columns. ESCO input is an occupations CSV with conceptUri and
+preferredLabel columns. Preparation writes a normal claim input, sorted by occupation id, with
+synthetic numeric values, source version, file checksum, changes notice and attribution. Generate
+claims from PREPARED using the usual generate command. Attribution and source metadata are carried
+into every generated JSONL item. Keep the prepared input with the fixture for reproducibility.</p>
+<p>O<em>NET attribution credits the selected database version and USDOL/ETA, links
+<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, retains the O</em>NET trademark notice,
+and states that Shape added synthetic values and that USDOL/ETA has not approved, endorsed or
+tested the modifications. See <a href="https://www.onetcenter.org/license_db.html">O*NET's database license</a>.
+ESCO attribution credits the European Union, version and <a href="https://esco.ec.europa.eu/">ESCO</a>,
+links the <a href="https://commission.europa.eu/legal-notice_en">Commission reuse notice</a>, and identifies
+synthetic additions. Check the selected release for any specific third-party notices.</p>
+<p>Discovery operation: <code>ontology_claims</code>. These datasets supply context for synthetic stress tests;
+they do not turn construction labels into human-labelled gold or justify public accuracy claims.</p>
 <p><a class="docs-problem" href="https://github.com/sqllocks/shape/issues/new?template=docs-problem.yml&amp;title=Docs+problem%3A+Synthetic+claim+fixtures&amp;page-url=https%3A%2F%2Fdocs.shapedata.ai%2Fdev%2Fplugins%2Fclaims%2F">Report a problem with this page</a></p>
 
 
