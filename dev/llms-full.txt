@@ -7322,16 +7322,6 @@ BLIND SPOT  gate:null_check: your checks did not flag it
 BLIND SPOT  rule:nullable: your checks did not flag it
 your monitoring is blind
 This command exits nonzero. Read the diagnostic; this transcript shows a refusal or failed check, not a passing gate.
-Experimental claim canaries
-¶
-The optional
-claim fixture plugin
-uses stable key hashes for dev, tune and sealed splits and plants deterministic strings in
-sealed evidence. Its
-shape claims canaries
-command lists those strings. These markers serve
-claim-verification stress tests; they are separate from the data-quality detection checks above.
-Synthetic claims are not human-labelled gold and must never back a public accuracy claim.
 Report a problem with this page
 
 ## Changelog
@@ -7344,20 +7334,6 @@ Early access 0.9.5.
 Profiling, contracts and drift are available and supported. Generation from a profile is available and is being hardened. Other surfaces are experimental unless labelled available. The 1.x promises describe future policy.
 Unreleased
 ¶
-Targeting 0.9.6: experimental offline end-to-end acceptance fixtures for claim-verification
-  scoring, with independent metrics, reference verdicts, replay and split checks. A strict
-  label-coverage assertion exposes the missing unsupported generation path.
-Targeting 0.9.6: optional experimental O*NET/ESCO occupation seed-table import
-  with synthetic numeric facts and carried attribution. Downloads require an explicit
-  command and checksum; source datasets are not shipped.
-Targeting 0.9.6: experimental numeric claim difficulty dial, recorded in change
-  logs, generated items and scoring groups without changing legacy generation.
-Targeting 0.9.6: experimental key-hashed dev/tune/sealed claim splits and a command
-  listing planted sealed markers. Unvalidated text is excluded from sealed data.
-Targeting 0.9.6: experimental joined claim evidence using Shape relationships,
-  partial support, wrong-row distractors and irrelevant-row padding with provenance.
-Targeting 0.9.6: experimental claim verdict scoring by corruption, difficulty and
-  template, Wilson intervals, zero-miss rule of three, and paired verdict comparison.
 Targeting 0.9.6: experimental claim/evidence template pack v1, canonical item JSONL
   and opt-in disk-cached model paraphrasing. Changed model text is unvalidated.
 Targeting 0.9.6: experimental
@@ -83719,7 +83695,7 @@ For
 stale_value
 , the date is the fact's asserted currency date; a past assertion is outdated
 by construction. These semantics are part of the input contract, not inferred from free text.
-Rendering adds supported controls. The omitted-fact structure adds unsupported evidence cases.
+Supported controls and unsupported evidence cases belong to later rendering steps.
 Difficulty is a positive number recorded for every change, with units specified above.
 Structural transformations have difficulty 1. A multiplier of 1 is rejected. Integer columns
 require integral results. Invalid types, nonfinite results, no-op transformations and overlapping
@@ -83859,7 +83835,7 @@ fact
 and
 log
 (null for controls).
-The renderer initializes the split as dev; generation partitions items after rendering. Item ids are hashes
+The initial split is dev; deterministic partitioning is a separate feature. Item ids are hashes
 of generator version, seed, table, key and field. Output is sorted by id with canonical JSON keys.
 Paraphrase backends:
 codex-cli
@@ -83920,261 +83896,6 @@ construction labels exact when plans contain several kinds.
 Claims and evidence include the immutable fact key beside the subject name. Duplicate display
 names therefore remain distinct entities. Entity swaps use the donor's key in the claim and the
 original key in evidence, while retaining the original row's companion fact.
-Experimental verdict scoring
-¶
-shape claims score ITEMS VERDICTS [--compare OTHER_VERDICTS]
-prints a JSON report.
-It is separate from quality gates and fidelity scoring. It makes no model or network calls.
-Discovery operation:
-score_claims
-on platform
-synthetic-claims
-.
-Each verdict JSONL line has exactly three fields:
-id
-(generated item id),
-seed
-(the
-integer dataset seed), and
-verdict
-(supported, contradicted, outdated, unsupported,
-mismatched_evidence, or abstain). For example, a schema illustration is
-{"id":"generated-item-id","seed":42,"verdict":"contradicted"}
-.
-Duplicate, unknown or missing ids and mismatched seeds fail with exit 2. Both verdict files
-must cover the identical generated set. Successful scoring exits 0, irrespective of metrics.
-Recall is exact construction-label recovery among attacks (all labels except supported).
-False-support rate is supported verdicts divided by attacks. Abstention and incorrect labels
-are misses. Supported controls have their own counts and correct-control count. Every metric
-is reported overall and by corruption kind, numeric difficulty and template id. Unvalidated
-text is reported in its own group with counts and null metrics, and excluded from validated
-metric denominators. Undefined rates and intervals are null, never zero.
-Wilson intervals are two-sided 95% score intervals using z = 1.959963984540054. When there
-are zero exact-label misses, the approximate 95% rule-of-three upper bound on the miss
-probability is min(1, 3 / attacks). It is null otherwise. These binomial summaries describe
-synthetic items; dependencies between generated examples limit their statistical interpretation.
-They never establish public accuracy. The paired comparison reports the second file's complete
-metrics and the exact ids, labels and verdicts that changed, against the same dataset fingerprint.
-Experimental scoring acceptance example
-¶
-From the repository checkout with the claims workspace package installed, run:
-uv
-run
---locked
-python
-plugins/shape-claims/examples/scoring_acceptance.py
---output
-/tmp/claims-acceptance
-{"experimental": true, "items": 2000, "seed": 42}
-The example uses shipped generation APIs, including the difficulty dial, and invokes the shipped
-shape claims score
-command. It writes
-items.jsonl
-, four verdict files (
-always_supported
-,
-oracle
-,
-inverted
-,
-noisy_oracle
-), their
-.score.json
-reports, and
-comparison.json
-.
-All inputs are invented. No model or source-data download is used.
-The offline acceptance tests are in
-plugins/shape-claims/tests/test_scoring_acceptance.py
-:
-uv
-run
---locked
-pytest
--q
--s
-plugins/shape-claims/tests/test_scoring_acceptance.py
-Expectations are calculated independently using
-the scoring definitions
-.
-Supported-control recall is
-correct_controls / supported_controls
-; the reported
-recall
-field
-uses attacks only. Buckets without attacks have null attack metrics. The rule-of-three denominator
-is the number of attacks, not the total count including controls, and the bound is capped at 1.
-Every eligible oracle bucket in this fixture has at least 30 attacks, so its bound equals
-3 / n
-.
-The fixed hash seed 1729 selects exactly 200 of 2,000 ids for wrong noisy-oracle verdicts,
-independent of input order. Exactly 1,800 labels are recovered. Bucket counts need not be exactly
-90%: for seed 42, the distractor bucket has 171/200 correct, and its Wilson interval is
-[0.7995133, 0.8971065]. The overlapping difficulty-0 attack bucket has the same observations.
-Both intervals exclude 90%; the diagnostic test lists these without failing. It also lists buckets
-below 30 items. The fixture has no such buckets.
-The strict coverage test verifies all five construction labels. For the default
-2,000-item run, the generator produces 800 supported, 700 contradicted, 300
-mismatched-evidence, 100 outdated and 100 unsupported items. Unsupported items
-come from the shipped omitted-fact structure. The fixture exercises all seven
-corruption kinds, joined evidence, partial support, distractors and padding.
-Synthetic data tunes and stress-tests a verification engine. It is not human-labelled gold and
-must never back a public accuracy claim.
-Experimental evidence structures
-¶
-The generate input's optional
-evidence
-object accepts
-relationship
-(the existing Shape
-Relationship
-fields: name, parent, child, parent_columns, child_columns),
-parent_field
-,
-parent_subject_column
-(default subject),
-second_field
-,
-partial_support
-,
-distractor
-,
-padding
-and
-omitted_fact
-. The Python equivalent is
-shape_claims.structure.structure
-.
-Joined evidence resolves the item's child foreign key to exactly one parent using Shape's
-generation relationship declaration, including composite keys. Null, missing or ambiguous joins
-fail closed. The claim asserts facts from both tables; the log records the relationship, matching
-keys and parent fact. This reuses Shape relationships rather than creating another relation schema.
-Partial support starts with a supported first fact and adds an incorrect numeric second fact,
-recording its before/after values and labelling the whole claim contradicted. A distractor instead
-replaces evidence with a different row, records expected/evidence keys and labels the item
-mismatched_evidence. Partial support and distractors are separate cases. Padding adds the requested
-number of irrelevant source rows and records each passage and key without changing the label.
-Set
-omitted_fact: true
-as a separate evidence option to add an
-unsupported
-variant for each validated supported control. The new claim
-keeps the original assertion and the evidence identifies the row without
-reporting the asserted field or any competing value. The variant records the
-omitted fact and difficulty 1 under
-structure.omitted_fact
-. Its ID derives
-from the source item and seed. The original items are unchanged. The
-shape_claims.structure.omitted_facts
-helper returns just the variants.
-Discovery operation:
-omit_claim_fact
-.
-All options are recorded under
-structure
-. These records, together with the original change log,
-contain the facts needed to reconstruct the labels. Discovery operation:
-structure_claims
-.
-Experimental splits and canaries
-¶
-Generation now partitions items after rendering. The optional input
-split
-object sets integer
-dev
-and
-tune
-percentages (defaults 60 and 20); the remainder is sealed. Keep thresholds fixed
-for a benchmark.
-shape_claims.splits.partition
-hashes table and primary key with SHA-256 and
-uses fixed percentage buckets. Seed, row position, wording and dataset size do not affect the
-bucket. Variants sharing a table/key stay together. Reordering or appending rows preserves splits.
-A key group that hashes to sealed moves entirely to dev if any item in the group is unvalidated.
-Every item in that group records the exclusion from sealed.
-Every sealed group gets a deterministic
-SHAPE_CLAIM_CANARY_...
-marker in evidence and a
-canary
-field.
-shape claims canaries ITEMS
-lists unique markers as JSON.
-partition
-records thresholds,
-hash bucket and key. Repartitioning with the same thresholds is idempotent.
-A marker helps detect exposure; it does not secure a split or prove that training excluded it.
-Store sealed data separately and do not tune on it. This claim-specific marker feature extends
-the existing canary guidance
-; data-quality canary make/check commands keep their
-existing behavior. Discovery operation:
-partition_claims
-.
-Experimental difficulty dial
-¶
-shape claims generate
-accepts
---difficulty MAGNITUDE
-to override numeric and date
-magnitudes in the plan. The Python equivalent is
-shape_claims.difficulty.with_difficulty
-.
-It keeps rates, keys, row selection streams and structural corruptions unchanged. Structural
-kinds keep difficulty 1. A plan with only structural kinds rejects the dial.
-Units remain explicit: unit/magnitude is a multiplier, so 1.03 gives a 3% upward shift and
-4 gives a 300% upward shift; off-by-one uses an additive offset; stale-value uses whole days
-into the past. Mixed plans therefore need careful unit selection, or separate per-kind input
-values. Integer fact columns reject nonintegral results. Difficulty measures construction
-magnitude, not a calibrated prediction of a verification engine's performance.
-The chosen number occurs in each change record, rendered item and scoring difficulty group.
-Discovery operation:
-claim_difficulty
-. Default generation and legacy chaos bytes are unchanged.
-Experimental ontology seed tables
-¶
-O*NET and ESCO are optional sources of occupation identifiers and titles. Numeric training-hour
-facts are invented using the seed and are clearly marked synthetic. They are not official
-vocational facts, recommendations or measurements. No raw dataset is shipped. The tiny test
-fixtures use invented demonstration occupations and include
-ATTRIBUTION.json
-.
-Download only with the explicit
-shape claims download --source SOURCE --url URL --sha256 HASH
--o PATH
-command. Supply an official HTTPS download URL and independently obtained SHA-256 for
-your selected release. The command refuses other hosts, redirects outside the source host set,
-existing output, oversized responses and checksum mismatches. No download occurs at import,
-preparation, rendering or test time. The downloader supports responses up to 256 MiB.
-Extract the desired table locally, then use
-shape claims prepare-ontology INPUT --source SOURCE
---source-version VERSION --seed SEED -o PREPARED
-. O
-NET input is tab-delimited Occupation Data.txt
-with O
-NET-SOC Code and Title columns. ESCO input is an occupations CSV with conceptUri and
-preferredLabel columns. Preparation writes a normal claim input, sorted by occupation id, with
-synthetic numeric values, source version, file checksum, changes notice and attribution. Generate
-claims from PREPARED using the usual generate command. Attribution and source metadata are carried
-into every generated JSONL item. Keep the prepared input with the fixture for reproducibility.
-O
-NET attribution credits the selected database version and USDOL/ETA, links
-CC BY 4.0
-, retains the O
-NET trademark notice,
-and states that Shape added synthetic values and that USDOL/ETA has not approved, endorsed or
-tested the modifications. See
-O*NET's database license
-.
-ESCO attribution credits the European Union, version and
-ESCO
-,
-links the
-Commission reuse notice
-, and identifies
-synthetic additions. Check the selected release for any specific third-party notices.
-Discovery operation:
-ontology_claims
-. These datasets supply context for synthetic stress tests;
-they do not turn construction labels into human-labelled gold or justify public accuracy claims.
 Report a problem with this page
 
 ## Cloud sources: OneLake, ADLS Gen2 and Delta
@@ -92793,19 +92514,7 @@ and
 shape behave examples -o
 write the files you name. Reads the module and population files you give, its packaged example modules and, through the API, checkpoint files you save and load (NumPy archives, no pickles).
 shape-claims
-Experimental. Template rendering and local ontology preparation are offline. Only explicit
-claims download
-fetches data from
-www.onetcenter.org
-,
-onetcenter.org
-or
-esco.ec.europa.eu
-over HTTPS. Attribution links on
-creativecommons.org
-and
-commission.europa.eu
-are text, never contacted. With opt-in paraphrasing, the default Codex CLI handles its own network access. The separately selected OpenAI API backend defaults to
+Experimental. Template rendering is offline. With opt-in paraphrasing, the default Codex CLI handles its own network access. The separately selected OpenAI API backend defaults to
 api.openai.com
 over HTTPS. A supplied API client or
 OPENAI_BASE_URL
@@ -92819,7 +92528,7 @@ OPENAI_ORG_ID
 and
 OPENAI_PROJECT_ID
 , plus normal proxy and TLS settings.
-Reads local O*NET TSV or ESCO CSV files, input JSON, generated claim and verdict JSONL files, its packaged templates and model cache files. Scoring writes its report to standard output. Writes named prepared JSON and generated JSONL files, checksum-verified downloads and, for opt-in model calls, atomic JSON cache files in the cache directory you supply.
+Reads input JSON, its packaged templates and model cache files. Writes the generated JSONL path you name and, for opt-in model calls, atomic JSON cache files in the cache directory you supply.
 shape-databases
 The PostgreSQL or MySQL host in the URI you give (
 postgresql://

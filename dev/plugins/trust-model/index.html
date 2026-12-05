@@ -6815,9 +6815,9 @@ source by <code>tests/plugins/test_trust_reach.py</code>.</p>
 </tr>
 <tr>
 <td><code>shape-claims</code></td>
-<td>Experimental. Template rendering and local ontology preparation are offline. Only explicit <code>claims download</code> fetches data from <code>www.onetcenter.org</code>, <code>onetcenter.org</code> or <code>esco.ec.europa.eu</code> over HTTPS. Attribution links on <code>creativecommons.org</code> and <code>commission.europa.eu</code> are text, never contacted. With opt-in paraphrasing, the default Codex CLI handles its own network access. The separately selected OpenAI API backend defaults to <code>api.openai.com</code> over HTTPS. A supplied API client or <code>OPENAI_BASE_URL</code> may select another endpoint.</td>
+<td>Experimental. Template rendering is offline. With opt-in paraphrasing, the default Codex CLI handles its own network access. The separately selected OpenAI API backend defaults to <code>api.openai.com</code> over HTTPS. A supplied API client or <code>OPENAI_BASE_URL</code> may select another endpoint.</td>
 <td>None for templates. The Codex CLI handles its own sign-in. The optional OpenAI client reads its own variables, including <code>OPENAI_API_KEY</code> (secret), <code>OPENAI_BASE_URL</code>, <code>OPENAI_ORG_ID</code> and <code>OPENAI_PROJECT_ID</code>, plus normal proxy and TLS settings.</td>
-<td>Reads local O*NET TSV or ESCO CSV files, input JSON, generated claim and verdict JSONL files, its packaged templates and model cache files. Scoring writes its report to standard output. Writes named prepared JSON and generated JSONL files, checksum-verified downloads and, for opt-in model calls, atomic JSON cache files in the cache directory you supply.</td>
+<td>Reads input JSON, its packaged templates and model cache files. Writes the generated JSONL path you name and, for opt-in model calls, atomic JSON cache files in the cache directory you supply.</td>
 </tr>
 <tr>
 <td><code>shape-databases</code></td>
