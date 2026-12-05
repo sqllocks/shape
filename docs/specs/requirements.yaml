@@ -997,6 +997,16 @@ requirements:
   tests: [plugins/shape-claims/tests/test_difficulty.py]
   owner: generation
 
+- id: SHAPE-CLAIMS-008
+  title: Experimental end-to-end scoring acceptance
+  level: L1
+  milestone: CL1-acceptance
+  priority: MUST
+  text: Offline acceptance uses shipped generation APIs and scoring commands with deterministic reference verdicts, independently calculated bucket metrics, noise comparison, seed replay, stable splits and canaries. A strict coverage assertion reports any shipped label without a generation path.
+  verify: [conformance]
+  tests: [plugins/shape-claims/tests/test_scoring_acceptance.py]
+  owner: generation
+
 - id: SHAPE-CLAIMS-007
   title: Experimental optional ontology seed tables
   level: L1

@@ -6,6 +6,10 @@ Status: available.
 
 ## Unreleased
 
+- Targeting 0.9.6: experimental offline end-to-end acceptance fixtures for claim-verification
+  scoring, with independent metrics, reference verdicts, replay and split checks. A strict
+  label-coverage assertion exposes the missing unsupported generation path.
+
 - Targeting 0.9.6: optional experimental O*NET/ESCO occupation seed-table import
   with synthetic numeric facts and carried attribution. Downloads require an explicit
   command and checksum; source datasets are not shipped.
