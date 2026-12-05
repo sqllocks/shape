@@ -151,6 +151,7 @@ Early access 0.9.5. Profiling, contracts and drift are available.
 - [Writing a Shape plugin](https://docs.shapedata.ai/dev/plugins/authoring/)
 - [Behavior models:](https://docs.shapedata.ai/dev/plugins/behavior/)
 - [Built-in plugins](https://docs.shapedata.ai/dev/plugins/builtins/)
+- [Synthetic claim fixtures](https://docs.shapedata.ai/dev/plugins/claims/)
 - [Cloud sources: OneLake, ADLS Gen2 and Delta](https://docs.shapedata.ai/dev/plugins/cloud-sources/)
 - [Signing in to Fabric and Azure (](https://docs.shapedata.ai/dev/plugins/fabric-auth/)
 - [Fabric commands](https://docs.shapedata.ai/dev/plugins/fabric-commands/)

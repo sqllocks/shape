@@ -3604,6 +3604,8 @@
       
         
       
+        
+      
     
     
     
@@ -4028,6 +4030,34 @@
     
   
     Behavior models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/claims/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Synthetic claim fixtures
   
 
     
@@ -6810,6 +6840,11 @@ environments are never done by a contributor or an automated session.</p>
 <td><code>testpypi-behavior</code></td>
 </tr>
 <tr>
+<td><code>sqllocks-shape-claims</code> (experimental)</td>
+<td><code>pypi-claims</code></td>
+<td><code>testpypi-claims</code></td>
+</tr>
+<tr>
 <td><code>sqllocks-shape-databases</code></td>
 <td><code>pypi-databases</code></td>
 <td><code>testpypi-databases</code></td>
@@ -7023,12 +7058,13 @@ after the file or the release is deleted. Recovery is always forward.</p>
 <h3 id="example-1">Example 1<a class="headerlink" href="#example-1" title="Permanent link">&para;</a></h3>
 <!-- example: 0 -->
 
-<div class="runnable-reference highlight"><pre><span></span><code>python<span class="w"> </span>scripts/set_version.py<span class="w"> </span><span class="m">1</span>.0.0<span class="w"> </span>--dry-run<span class="w">   </span><span class="c1"># the 16 files it will change</span>
+<div class="runnable-reference highlight"><pre><span></span><code>python<span class="w"> </span>scripts/set_version.py<span class="w"> </span><span class="m">1</span>.0.0<span class="w"> </span>--dry-run<span class="w">   </span><span class="c1"># the 17 files it will change</span>
 <span class="w">   </span>python<span class="w"> </span>scripts/set_version.py<span class="w"> </span><span class="m">1</span>.0.0
 </code></pre></div>
 <details class="info">
 <summary>Output (exit 0)</summary>
 <div class="expected highlight"><pre><span></span><code>plugins/shape-behavior/pyproject.toml
+plugins/shape-claims/pyproject.toml
 plugins/shape-databases/pyproject.toml
 plugins/shape-dbt/pyproject.toml
 plugins/shape-domains/pyproject.toml
@@ -7044,8 +7080,9 @@ pyproject.toml
 rust/shape-kernel/Cargo.lock
 rust/shape-kernel/Cargo.toml
 src/shape/__init__.py
-would change 16 files to version 1.0.0
+would change 17 files to version 1.0.0
 plugins/shape-behavior/pyproject.toml
+plugins/shape-claims/pyproject.toml
 plugins/shape-databases/pyproject.toml
 plugins/shape-dbt/pyproject.toml
 plugins/shape-domains/pyproject.toml
@@ -7061,7 +7098,7 @@ pyproject.toml
 rust/shape-kernel/Cargo.lock
 rust/shape-kernel/Cargo.toml
 src/shape/__init__.py
-changed 16 files to version 1.0.0
+changed 17 files to version 1.0.0
 </code></pre></div>
 </details>
 <p><a id="local-example-1"></a></p>
@@ -7079,7 +7116,7 @@ documentation fixture, and require every gate to pass.</p>
 <details class="info">
 <summary>Output (exit 0)</summary>
 <div class="expected highlight"><pre><span></span><code>FAIL CHANGELOG.md has no '## 1.0.0' section
-plugin skeletons OK (12 distributions, version 1.0.0)
+plugin skeletons OK (13 distributions, version 1.0.0)
 uv run --locked --group docs --group dbt --group benchmark pytest -m "not emulator and not live"
 </code></pre></div>
 </details>

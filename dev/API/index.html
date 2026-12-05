@@ -3604,6 +3604,8 @@
       
         
       
+        
+      
     
     
     
@@ -4028,6 +4030,34 @@
     
   
     Behavior models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/claims/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Synthetic claim fixtures
   
 
     
@@ -6693,6 +6723,9 @@ the forms below (<code>README.md</code>); the modules that are stable are listed
 <code>docs/specs/SHAPE_2.md</code> ("Stability levels") and <code>docs/API_STABILITY.md</code>. The generation,
 model and query functions are documented as they behave today and may change.</p>
 <h2 id="engine-capabilities">Engine capabilities<a class="headerlink" href="#engine-capabilities" title="Permanent link">&para;</a></h2>
+<p>The experimental claims plugin adds command discovery for platform <code>synthetic-claims</code> and
+operation <code>corrupt_claims</code>. Its command has no URI schemes; the operation names the plugin
+callable. See <a href="../plugins/claims/">claim fixtures</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="n">shape</span><span class="o">.</span><span class="n">engine_capabilities</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">platform</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">adapter</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">host</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>Returns a tuple of <code>EngineCapability</code> records from installed source and sink entry points,

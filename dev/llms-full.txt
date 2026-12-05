@@ -214,6 +214,15 @@ docs/API_STABILITY.md
 model and query functions are documented as they behave today and may change.
 Engine capabilities
 ¶
+The experimental claims plugin adds command discovery for platform
+synthetic-claims
+and
+operation
+corrupt_claims
+. Its command has no URI schemes; the operation names the plugin
+callable. See
+claim fixtures
+.
 shape
 .
 engine_capabilities
@@ -1540,6 +1549,16 @@ docs/plugins/stability.md
 The generation spec format (its JSON Schema, the stability promise within 1.x and the edit API) is described in
 docs/GENERATION_SPEC.md
 .
+Experimental claim fixtures
+¶
+The optional
+sqllocks-shape-claims
+plugin and the
+claim_corruptor
+chaos hook are
+experimental. See
+claim fixtures
+. Existing chaos calls are unchanged.
 Experimental Python discovery
 ¶
 Module
@@ -7315,6 +7334,11 @@ Early access 0.9.5.
 Profiling, contracts and drift are available and supported. Generation from a profile is available and is being hardened. Other surfaces are experimental unless labelled available. The 1.x promises describe future policy.
 Unreleased
 ¶
+Targeting 0.9.6: experimental
+sqllocks-shape-claims
+plugin with seven seeded,
+  labelled fact corruptions, numeric difficulty, command and capability discovery.
+  Existing chaos outputs retain their bytes. Synthetic stress tests do not establish public accuracy.
 0.9.5
 ¶
 Bridge: seven commands are now stable at API 1.7.
@@ -21121,7 +21145,7 @@ bootstrap
 Bootstrap runs
 uv sync --locked --group docs --group dbt --group benchmark
 ; core remains the
-maturin root project and the 12 first-party plugins are editable workspace members. No shell
+maturin root project and the 13 first-party plugins are editable workspace members. No shell
 activation is needed. For core-only work on Python 3.11, use
 uv sync --locked
 .
@@ -44401,6 +44425,15 @@ every distribution family, with the committed dataset id of seed 42 at 200 rows 
 tests/generation/test_w1_15_pinned_fixtures.py
 regenerates each and compares the ids in both
 kernel modes in the regular test suite.
+Experimental claim generation
+¶
+The optional
+claim fixture plugin
+starts at generator version 1.
+Its explicit targets have independent seeded streams. Existing chaos output is unchanged
+when the experimental
+claim_corruptor
+hook is omitted.
 Generator versions
 ¶
 Every strategy (
@@ -49634,6 +49667,8 @@ healthcare
 ,
 integrations
 ,
+claims
+,
 all
 ,
 postgres
@@ -49814,7 +49849,7 @@ rust-toolchain.toml
 python3 -m pip install --user "uv==0.8.17"
 ), then run
 make bootstrap
-. This installs the locked core and 12 plugin workspace with maturin's Rust
+. This installs the locked core and 13 plugin workspace with maturin's Rust
 kernel build. Run tools with
 uv run --locked
 ; use
@@ -62599,6 +62634,10 @@ TestPyPI environment
 sqllocks-shape-behavior
 pypi-behavior
 testpypi-behavior
+sqllocks-shape-claims
+(experimental)
+pypi-claims
+testpypi-claims
 sqllocks-shape-databases
 pypi-databases
 testpypi-databases
@@ -62975,13 +63014,14 @@ scripts/set_version.py
 1
 .0.0
 --dry-run
-# the 16 files it will change
+# the 17 files it will change
 python
 scripts/set_version.py
 1
 .0.0
 Output (exit 0)
 plugins/shape-behavior/pyproject.toml
+plugins/shape-claims/pyproject.toml
 plugins/shape-databases/pyproject.toml
 plugins/shape-dbt/pyproject.toml
 plugins/shape-domains/pyproject.toml
@@ -62997,8 +63037,9 @@ pyproject.toml
 rust/shape-kernel/Cargo.lock
 rust/shape-kernel/Cargo.toml
 src/shape/__init__.py
-would change 16 files to version 1.0.0
+would change 17 files to version 1.0.0
 plugins/shape-behavior/pyproject.toml
+plugins/shape-claims/pyproject.toml
 plugins/shape-databases/pyproject.toml
 plugins/shape-dbt/pyproject.toml
 plugins/shape-domains/pyproject.toml
@@ -63014,7 +63055,7 @@ pyproject.toml
 rust/shape-kernel/Cargo.lock
 rust/shape-kernel/Cargo.toml
 src/shape/__init__.py
-changed 16 files to version 1.0.0
+changed 17 files to version 1.0.0
 Example 2
 ¶
 This fixture intentionally bumps the source version without adding release notes,
@@ -63040,7 +63081,7 @@ UV
 uv
 Output (exit 0)
 FAIL CHANGELOG.md has no '## 1.0.0' section
-plugin skeletons OK (12 distributions, version 1.0.0)
+plugin skeletons OK (13 distributions, version 1.0.0)
 uv run --locked --group docs --group dbt --group benchmark pytest -m "not emulator and not live"
 This command exits nonzero. Read the diagnostic; this transcript shows a refusal or failed check, not a passing gate.
 Report a problem with this page
@@ -80713,6 +80754,8 @@ Features that ship with Shape but are not part of core live under
 plugins/<dist-name>/
 , one
 distribution each (decision T-09, with the additions of 2026-10-03):
+shape-claims
+,
 shape-kafka
 ,
 shape-eventhubs
@@ -83585,6 +83628,146 @@ docs/plugins/streaming.md
 shape.connectors
 ) needs a
   live connection object, not a URI; it moves into a plugin with the Phase 6 work.
+Report a problem with this page
+
+## Synthetic claim fixtures
+https://docs.shapedata.ai/dev/plugins/claims/
+
+Synthetic claim fixtures
+¶
+Status: experimental. Target: 0.9.6.
+Use
+sqllocks-shape-claims
+to construct labelled attacks for claim-verification and
+fact-checking systems from synthetic fact tables.
+Synthetic data tunes and stress-tests a verification engine. It is not human-labelled gold
+and must never be presented as backing a public accuracy claim.
+Claim corruptions
+¶
+shape_claims.corruptions.ClaimPlan
+is an experimental callable for the optional
+claim_corruptor
+parameter of
+shape.chaos.groundtruth.corrupt_tables
+. It operates on Arrow
+fact tables after legacy corruptions. Pass explicit table and column targets and a unique,
+non-null key column in the plan's
+keys
+map (default: the first column).
+Corruption targets must differ from the immutable row key.
+Input tables are never modified. Supply only synthetic facts, with no personal data.
+Kind
+Input and transformation
+Label
+value_swap
+Exchange distinct values between disjoint pairs of rows
+contradicted
+unit_or_magnitude
+Multiply a finite numeric fact by
+difficulty
+contradicted
+off_by_one_or_rounding
+Add
+difficulty
+to a numeric fact
+contradicted
+entity_swap
+Exchange subjects between rows, retaining their other facts
+mismatched_evidence
+quantifier_flip
+In a closed nonempty scope, all or some becomes none; none becomes all
+contradicted
+negation
+Invert a boolean fact
+contradicted
+stale_value
+Move a date or timestamp into the past by
+difficulty
+whole days
+outdated
+Labels refer to the immutable original fact table. For
+entity_swap
+, target the subject
+column; the log records the donor subject and the retained row's original subject.
+For
+stale_value
+, the date is the fact's asserted currency date; a past assertion is outdated
+by construction. These semantics are part of the input contract, not inferred from free text.
+Supported controls and unsupported evidence cases belong to later rendering steps.
+Difficulty is a positive number recorded for every change, with units specified above.
+Structural transformations have difficulty 1. A multiplier of 1 is rejected. Integer columns
+require integral results. Invalid types, nonfinite results, no-op transformations and overlapping
+claim columns are rejected. Each plan can target a table/column only once, including targets
+already changed by legacy chaos. Swaps require an even selected row count and distinct pairs.
+Rate selects
+round(rows * rate)
+rows from non-null candidates, capped at candidate count.
+Each
+(seed, batch, kind, table, column)
+has a separate random stream. Adding a transformation
+on another target does not change an existing transformation. Row order is part of S1's input;
+key-based split independence is a separate feature.
+Ground-truth log
+¶
+Existing chaos calls retain their existing records, headers and bytes. Claim changes use the
+same
+before
+/
+after
+vocabulary and retain
+table
+,
+row
+,
+key
+,
+column
+,
+kind
+,
+seed
+,
+batch
+and
+record
+. They add
+label
+,
+difficulty
+,
+source_row
+,
+source_key
+and integer
+generator_version
+(initially 1). The source fields are null except for swaps.
+The log has exactly one record per changed claim cell.
+write_ground_truth
+and
+read_ground_truth
+retain their existing JSONL run-header format.
+Template rendering and its item JSONL format are separate from this chaos change log.
+Discovery and verification
+¶
+The experimental plugin command
+shape claims kinds
+lists the seven kinds.
+shape.engine_capabilities(platform="synthetic-claims", operation="corrupt_claims")
+discovers the installed command using local metadata without importing its implementation.
+Its operation target is
+shape_claims.corruptions.ClaimPlan
+.
+Tests in
+plugins/shape-claims/tests/test_corruptions.py
+cover labelled changes, repeated
+seeds, independent targets, input immutability, legacy output, command conformance and capability
+discovery. See
+plugin authoring
+,
+chaos
+and
+generation stability
+for the underlying contracts.
 Report a problem with this page
 
 ## Cloud sources: OneLake, ADLS Gen2 and Delta
@@ -92195,6 +92378,10 @@ shape behave import-gmf -o
 and
 shape behave examples -o
 write the files you name. Reads the module and population files you give, its packaged example modules and, through the API, checkpoint files you save and load (NumPy archives, no pickles).
+shape-claims
+None. Experimental synthetic claim corruptions run locally.
+None.
+Reads supplied synthetic Arrow tables. Writes no files of its own; the core ground-truth writer uses the output path you supply.
 shape-databases
 The PostgreSQL or MySQL host in the URI you give (
 postgresql://
@@ -98923,6 +99110,10 @@ None
 references
 =
 None
+,
+claim_corruptor
+=
+None
 )
 ¶
 Apply
@@ -98942,6 +99133,8 @@ Args:
 {"order": "order_id"}
 , the key column of a table (default: its first column);
         the log names a row by it.
+    claim_corruptor: Experimental opt-in plugin step applied after legacy corruptions.
+        Omit it to retain the existing tables and log bytes.
     references:
 {"order.customer_id": "customer.customer_id"}
 , the foreign keys of the

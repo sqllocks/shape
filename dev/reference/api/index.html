@@ -3604,6 +3604,8 @@
       
         
       
+        
+      
     
     
     
@@ -4028,6 +4030,34 @@
     
   
     Behavior models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plugins/claims/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Synthetic claim fixtures
   
 
     
@@ -55189,7 +55219,7 @@ helpers and the orphan-key writer.</p>
 
 
 <h3 id="shape.chaos.groundtruth.corrupt_tables" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">corrupt_tables</span><span class="p">(</span><span class="n">tables</span><span class="p">,</span> <span class="n">corruptions</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="p">,</span> <span class="n">batch</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">keys</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">references</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="n">corrupt_tables</span><span class="p">(</span><span class="n">tables</span><span class="p">,</span> <span class="n">corruptions</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="p">,</span> <span class="n">batch</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">keys</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">references</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">claim_corruptor</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 <a href="#shape.chaos.groundtruth.corrupt_tables" class="headerlink" title="Permanent link">&para;</a></h3>
 
@@ -55205,6 +55235,8 @@ helpers and the orphan-key writer.</p>
         and the rate of a null creep.
     keys: <code>{"order": "order_id"}</code>, the key column of a table (default: its first column);
         the log names a row by it.
+    claim_corruptor: Experimental opt-in plugin step applied after legacy corruptions.
+        Omit it to retain the existing tables and log bytes.
     references: <code>{"order.customer_id": "customer.customer_id"}</code>, the foreign keys of the
         tables (default: <code>*_id</code> columns other than the key); orphan keys are chosen to match
         no parent row. Without a declared reference every other table's column of the same

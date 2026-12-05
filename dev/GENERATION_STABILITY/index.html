@@ -2264,6 +2264,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#experimental-claim-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental claim generation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#generator-versions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3891,6 +3902,8 @@
       
         
       
+        
+      
     
     
     
@@ -4315,6 +4328,34 @@
     
   
     Behavior models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/claims/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Synthetic claim fixtures
   
 
     
@@ -6691,6 +6732,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#experimental-claim-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental claim generation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#generator-versions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6956,6 +7008,10 @@ also promise <em>bytes</em>: see "Byte-identical files".</p>
 every distribution family, with the committed dataset id of seed 42 at 200 rows per table, and
 <code>tests/generation/test_w1_15_pinned_fixtures.py</code> regenerates each and compares the ids in both
 kernel modes in the regular test suite.</p>
+<h2 id="experimental-claim-generation">Experimental claim generation<a class="headerlink" href="#experimental-claim-generation" title="Permanent link">&para;</a></h2>
+<p>The optional <a href="../plugins/claims/">claim fixture plugin</a> starts at generator version 1.
+Its explicit targets have independent seeded streams. Existing chaos output is unchanged
+when the experimental <code>claim_corruptor</code> hook is omitted.</p>
 <h2 id="generator-versions">Generator versions<a class="headerlink" href="#generator-versions" title="Permanent link">&para;</a></h2>
 <p>Every strategy (<code>shape.strategies</code>) and every distribution (<code>shape.distributions</code>, and the
 families behind <code>strategy: distribution</code>) has an integer <strong>generator version</strong>, which names the

@@ -3606,6 +3606,8 @@
       
         
       
+        
+      
     
     
     
@@ -4160,6 +4162,34 @@
     
   
     Behavior models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../claims/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Synthetic claim fixtures
   
 
     
@@ -6779,6 +6809,12 @@ a token cache or key file of its own. The table is checked against the source by
 <td>None.</td>
 <td>None.</td>
 <td><code>shape behave run</code> writes under the output folder you give (<code>-o</code>): <code>events/part-*.parquet</code>, <code>entities.parquet</code>, <code>run.json</code>. <code>shape behave import-gmf -o</code> and <code>shape behave examples -o</code> write the files you name. Reads the module and population files you give, its packaged example modules and, through the API, checkpoint files you save and load (NumPy archives, no pickles).</td>
+</tr>
+<tr>
+<td><code>shape-claims</code></td>
+<td>None. Experimental synthetic claim corruptions run locally.</td>
+<td>None.</td>
+<td>Reads supplied synthetic Arrow tables. Writes no files of its own; the core ground-truth writer uses the output path you supply.</td>
 </tr>
 <tr>
 <td><code>shape-databases</code></td>
