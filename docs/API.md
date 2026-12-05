@@ -71,6 +71,12 @@ catalog of tables with declared Arrow schemas and service row counts where avail
 `schema_artifact` resolves to `Sink.ddl(uri, table, schema, **options)` and returns
 offline KQL. See [Eventhouse catalog and export](plugins/fabric-writers.md#browse-and-export-eventhouse-schemas).
 
+For `platform="semantic-model"`, the `tmdl` adapter opens a local definition
+directory or Power BI project folder without signing in. The `semantic-model`
+adapter lists visible workspace models or reads a selected model's definition
+through `Source.read_catalog`. Its row and profile operations use semantic link.
+[Semantic model source examples](SEMANTIC_MODEL.md#browse-semantic-model-definitions)
+
 | Operation | What it exposes |
 |---|---|
 | `read_table` | Rows from a selected table or file |
