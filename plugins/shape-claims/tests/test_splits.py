@@ -61,3 +61,27 @@ def test_missing_canary_fails_closed():
     items[0].pop("canary")
     with pytest.raises(ValueError, match="missing"):
         canaries(items)
+
+
+def test_mixed_validation_moves_the_entire_sealed_group_to_dev():
+    with_canaries = partition(generated([1, 2]), dev=0, tune=0)
+    valid, sealed = with_canaries
+    mixed = dict(valid, id="mixed-variant", validation="unvalidated")
+    mixed.pop("canary")
+    mixed["evidence"] = mixed["evidence"].removesuffix(" " + valid["canary"])
+    sealed_variant = dict(sealed, id="sealed-variant")
+    sealed_variant.pop("canary")
+    sealed_variant["evidence"] = sealed_variant["evidence"].removesuffix(" " + sealed["canary"])
+
+    result = partition([valid, mixed, sealed, sealed_variant], dev=0, tune=0)
+    replay = partition(list(reversed(result)), dev=0, tune=0)
+    assert dumps(result) == dumps(replay)
+    groups = {}
+    for item in result:
+        groups.setdefault(item["fact"]["key"], set()).add(item["split"])
+    assert groups == {valid["fact"]["key"]: {"dev"}, sealed["fact"]["key"]: {"sealed"}}
+    assert canaries(result) == [sealed["canary"]]
+    for item in result:
+        if item["split"] != "sealed":
+            assert "canary" not in item
+            assert "SHAPE_CLAIM_CANARY_" not in item["evidence"]
