@@ -19,12 +19,18 @@ def partition(items, *, dev: int = 60, tune: int = 20):
     if dev + tune > 100:
         raise ValueError("dev plus tune cannot exceed 100")
     result = deepcopy(items)
+    unvalidated_groups = {
+        digest(["shape-claim-split-v1", item["fact"]["table"], item["fact"]["key"]])
+        for item in result
+        if item["validation"] == "unvalidated"
+    }
     for item in result:
         fact = item["fact"]
         group = ["shape-claim-split-v1", fact["table"], fact["key"]]
-        bucket = int(digest(group), 16) % 100
+        group_hash = digest(group)
+        bucket = int(group_hash, 16) % 100
         split = "dev" if bucket < dev else "tune" if bucket < dev + tune else "sealed"
-        if item["validation"] == "unvalidated" and split == "sealed":
+        if split == "sealed" and group_hash in unvalidated_groups:
             split = "dev"
         item["split"] = split
         item["partition"] = {
@@ -33,14 +39,14 @@ def partition(items, *, dev: int = 60, tune: int = 20):
             "bucket": bucket,
             "dev": dev,
             "tune": tune,
-            "unvalidated_excluded": item["validation"] == "unvalidated",
+            "unvalidated_excluded": group_hash in unvalidated_groups and bucket >= dev + tune,
         }
         # Repartitioning is idempotent, including marker insertion.
         old = item.pop("canary", None)
         if old:
             item["evidence"] = item["evidence"].removesuffix(" " + old)
         if split == "sealed":
-            marker = "SHAPE_CLAIM_CANARY_" + digest(group)[:24]
+            marker = "SHAPE_CLAIM_CANARY_" + group_hash[:24]
             item["canary"] = marker
             item["evidence"] += " " + marker
         validate(item)

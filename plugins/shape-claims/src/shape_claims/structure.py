@@ -3,9 +3,38 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from functools import cache
+from itertools import islice
 
 from shape.generation.schema import Relationship
+from shape_claims.corruptions import _value
 from shape_claims.render import digest
+
+
+def omitted_facts(items):
+    """Create unsupported variants of validated controls without modifying the controls."""
+    variants = []
+    for item in items:
+        if item["label"] != "supported" or item["validation"] != "validated":
+            continue
+        variant = deepcopy(item)
+        fact = variant["fact"]
+        variant.update(
+            id=digest(["shape-claim-omitted-fact-v1", item["seed"], item["id"]]),
+            evidence=f"The synthetic register identifies record {fact['key']}.",
+            label="unsupported",
+            kind="omitted_fact",
+            difficulty=1,
+            split="dev",
+            structure={
+                "omitted_fact": {"fact": dict(fact), "difficulty": 1, "label": "unsupported"}
+            },
+        )
+        # Callers may derive variants from already partitioned fixtures.
+        variant.pop("partition", None)
+        variant.pop("canary", None)
+        variants.append(variant)
+    return variants
 
 
 def structure(
@@ -19,6 +48,7 @@ def structure(
     partial_support: bool = False,
     distractor: bool = False,
     padding: int = 0,
+    omitted_fact: bool = False,
 ):
     """Experimental joined facts, partial support, wrong-row evidence and padding.
 
@@ -28,25 +58,56 @@ def structure(
     """
     if isinstance(padding, bool) or not isinstance(padding, int) or padding < 0:
         raise ValueError("padding must be a nonnegative integer")
+    if omitted_fact:
+        if (
+            relationship is not None
+            or parent_field
+            or second_field
+            or partial_support
+            or distractor
+            or padding
+        ):
+            raise ValueError("omitted_fact is a separate evidence structure")
+        return [*deepcopy(items), *omitted_facts(items)]
+    if parent_field and relationship is None:
+        raise ValueError("parent_field requires a relationship")
     if relationship is not None and (
         not parent_field
         or not relationship.parent_columns
         or len(relationship.parent_columns) != len(relationship.child_columns)
     ):
         raise ValueError("joined evidence needs a field and matching relationship keys")
-    if partial_support and not (parent_field or second_field):
+    if partial_support and relationship is None and not second_field:
         raise ValueError("partial support needs a second fact")
     if partial_support and distractor:
         raise ValueError("partial support and wrong-row evidence are separate cases")
+
+    @cache
+    def table_rows(table):
+        return tables[table].to_pylist()
+
+    @cache
+    def index(table, columns):
+        by_key = {}
+        for row in table_rows(table):
+            key = tuple(row[column] for column in columns)
+            by_key.setdefault(key, []).append(row)
+        return by_key
+
+    @cache
+    def candidate_order(table, key_column, seed, *, for_padding):
+        prefix = [seed, "padding"] if for_padding else [seed]
+        return sorted(table_rows(table), key=lambda row: digest([*prefix, row[key_column]]))
+
     output = deepcopy(items)
     for item in output:
         fact = item["fact"]
         table = fact["table"]
         change = item.get("log") or {}
         claim_key = change["source_key"] if change.get("kind") == "entity_swap" else fact["key"]
-        rows = tables[table].to_pylist()
         key_name = item.get("key_column", tables[table].column_names[0])
-        matches = [row for row in rows if row[key_name] == fact["key"]]
+        matches = index(table, (key_name,)).get((fact["key"],), ())
+        normalized_claim_key = _value(claim_key)
         if len(matches) != 1:
             raise ValueError("evidence needs a unique matching fact key")
         row = matches[0]
@@ -65,11 +126,9 @@ def structure(
             child_key = tuple(row[name] for name in relationship.child_columns)
             if any(value is None for value in child_key):
                 raise ValueError("joined evidence requires non-null foreign keys")
-            parents = [
-                parent
-                for parent in tables[relationship.parent].to_pylist()
-                if tuple(parent[name] for name in relationship.parent_columns) == child_key
-            ]
+            parents = index(relationship.parent, tuple(relationship.parent_columns)).get(
+                child_key, ()
+            )
             if len(parents) != 1:
                 raise ValueError("joined evidence needs exactly one matching parent")
             parent = parents[0]
@@ -134,11 +193,13 @@ def structure(
                     f"is {second['value']}."
                 )
         if distractor:
-            others = [other for other in rows if other[key_name] != claim_key]
-            others.sort(key=lambda other: digest([item["seed"], other[key_name]]))
-            if not others:
+            candidates = candidate_order(table, key_name, item["seed"], for_padding=False)
+            other = next(
+                (row for row in candidates if _value(row[key_name]) != normalized_claim_key),
+                None,
+            )
+            if other is None:
                 raise ValueError("distractor needs another row")
-            other = others[0]
             log["distractor"] = {
                 "expected_key": claim_key,
                 "evidence_key": other[key_name],
@@ -152,11 +213,13 @@ def structure(
             item["label"] = "mismatched_evidence"
             item["kind"] = "distractor"
         if padding:
-            others = [other for other in rows if other[key_name] not in {fact["key"], claim_key}]
-            others.sort(key=lambda other: digest([item["seed"], "padding", other[key_name]]))
+            candidates = candidate_order(table, key_name, item["seed"], for_padding=True)
+            relevant_keys = (_value(fact["key"]), normalized_claim_key)
+            irrelevant = (row for row in candidates if _value(row[key_name]) not in relevant_keys)
+            others = list(islice(irrelevant, padding))
             if len(others) < padding:
                 raise ValueError("not enough irrelevant rows for requested padding")
-            for other in others[:padding]:
+            for other in others:
                 passage = (
                     f"Irrelevant synthetic record {other[key_name]} has "
                     f"{fact['field']} {other[fact['field']]}."
