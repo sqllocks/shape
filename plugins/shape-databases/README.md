@@ -68,8 +68,10 @@ catalogs. Use the sink URI with `table=T` for one table; omit `table` for a sche
 - `databricks://HOST/sql/1.0/warehouses/ID?catalog=C&schema=S&table=T`
 
 `schema(uri)` returns the declared Arrow schema. `read(uri, batch_size=65536)` uses the
-connector's `fetch_arrow_batches` (Snowflake) or `fetchall_arrow` (Databricks), splitting
-results at the requested row bound. `profile_database(uri, sample_rows=1000, tables=[...])`
+connector's `fetch_arrow_batches` (Snowflake) or `fetchmany_arrow` (Databricks). Output
+batches respect the requested row bound, and Databricks fetches at most that many rows
+per call. Snowflake connections request exact Arrow decimals.
+`profile_database(uri, sample_rows=1000, tables=[...])`
 reads catalog keys/counts and bounded distributions; `sample_rows=0` reads only catalogs.
 `shape profile --sample-rows N --tables A,B` and the bridge `profile` command use this path.
 Snowflake profiles record the warehouse the session actually used in provenance.

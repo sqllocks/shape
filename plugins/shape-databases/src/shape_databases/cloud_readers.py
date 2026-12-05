@@ -25,15 +25,11 @@ SHAPE_API = "1.0"
 class CloudSource(DatabaseSource):
     """Source v1 plus catalog profiling, with sink authentication and Arrow fetches."""
 
+    auth_options: frozenset[str]
+
     def _plan(self, uri: str, options: Mapping[str, Any], require_table: bool) -> Plan:
         allowed = {
-            "password",
-            "credential",
-            "token",
-            "private_key",
-            "private_key_passphrase",
-            "client_id",
-            "client_secret",
+            *self.auth_options,
             "connect",
             "connection",
             "batch_size",
@@ -153,15 +149,14 @@ class CloudSource(DatabaseSource):
             f"SELECT {', '.join(columns)} FROM {_sql.qualified(schema, table, self.sink.dialect)}"
         )
 
-    def _arrow(self, cur: Any, fields: pa.Schema) -> Iterator[pa.RecordBatch]:
+    def _arrow(self, cur: Any, fields: pa.Schema, batch_size: int) -> Iterator[pa.RecordBatch]:
         if self.sink.dialect == "snowflake":
-            tables = cur.fetch_arrow_batches()
-        else:
-            result = cur.fetchall_arrow()
-            tables = () if result is None else (result,)
-        for table in tables:
-            if table is not None:
-                yield from table.cast(fields).to_batches()
+            for table in cur.fetch_arrow_batches():
+                if table is not None:
+                    yield from table.cast(fields).to_batches(max_chunksize=batch_size)
+            return
+        while (table := cur.fetchmany_arrow(batch_size)) is not None and table.num_rows:
+            yield from table.cast(fields).to_batches(max_chunksize=batch_size)
 
     def read(self, uri: str, **options: Any) -> Iterator[pa.RecordBatch]:
         plan = self._plan(uri, options, True)
@@ -171,10 +166,7 @@ class CloudSource(DatabaseSource):
                 schema = self._schema_name(cur, plan)
                 fields = self._columns(cur, schema, plan.table)
                 cur.execute(self._select(schema, plan.table, fields))
-                for batch in self._arrow(cur, fields):
-                    yield from pa.Table.from_batches([batch]).to_batches(
-                        max_chunksize=plan.batch_size
-                    )
+                yield from self._arrow(cur, fields, plan.batch_size)
             finally:
                 cur.close()
 
@@ -200,9 +192,15 @@ class CloudSource(DatabaseSource):
             method = "tablesample"
         sql += f" LIMIT {n}"
         cur.execute(sql)
-        return pa.Table.from_batches(list(self._arrow(cur, fields)), schema=fields).slice(
-            0, n
-        ), method
+        batches = []
+        remaining = n
+        for batch in self._arrow(cur, fields, min(plan.batch_size, n)):
+            piece = batch.slice(0, remaining)
+            batches.append(piece)
+            remaining -= piece.num_rows
+            if remaining == 0:
+                break
+        return pa.Table.from_batches(batches, schema=fields), method
 
     def _provenance(self, cur: Any, plan: Plan) -> dict[str, Any]:
         if self.sink.dialect == "snowflake":
@@ -211,10 +209,16 @@ class CloudSource(DatabaseSource):
         return {}
 
 
+class _SnowflakeReadConnection(SnowflakeSink):
+    def connect_params(self, plan: Plan) -> dict[str, Any]:
+        return {**super().connect_params(plan), "arrow_number_to_decimal": True}
+
+
 class SnowflakeSource(CloudSource):
     name = "snowflake"
     schemes = ("snowflake",)
-    sink_class = SnowflakeSink
+    sink_class = _SnowflakeReadConnection
+    auth_options = frozenset({"password", "credential", "private_key", "private_key_passphrase"})
 
     def _keys(self, cur: Any, schema: str, table: str) -> tuple[list[str], list[Any]]:
         target = _sql.qualified(schema, table, "snowflake")
@@ -240,6 +244,7 @@ class DatabricksSource(CloudSource):
     name = "databricks"
     schemes = ("databricks",)
     sink_class = DatabricksSink
+    auth_options = frozenset({"token", "client_id", "client_secret"})
 
     def _tables(self, cur: Any, schema: str) -> list[tuple[str, int]]:
         cur.execute(

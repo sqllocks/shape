@@ -46,7 +46,8 @@ or the supported environment/reference settings. A URI password or credential qu
 invalid identifier or invalid sampling bound fails before connecting. Driver errors are
 scrubbed. The optional connector loads only when a connection opens.
 
-Offline fake catalogs and Arrow results cover this behavior. Live profiling remains an
+The reader requests exact decimal transport from the Snowflake connector. Offline fake
+catalogs and Arrow results cover this behavior. Live profiling remains an
 Owner action requiring an account; the write receipt below does not validate reads.
 
 ## Write receipt

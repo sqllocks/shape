@@ -184,7 +184,7 @@ def test_read_uses_connector_arrow_and_declared_schema(dialect):
     assert [b.num_rows for b in batches] == [1, 1]
     assert batches[0].schema.field("id").type == pa.int32()
     assert batches[0].schema.field("id").nullable is False
-    fetch = "fetch_arrow_batches" if dialect == "snowflake" else "fetchall_arrow"
+    fetch = "fetch_arrow_batches" if dialect == "snowflake" else "fetchmany_arrow"
     assert any(event[0] == fetch for event in server.events)
     assert server.events[-1][0] == "close"
 
@@ -572,7 +572,7 @@ def test_public_catalog_and_sample_recordings(dialect, tmp_path):
     assert (item["row_count"], item["sampled_rows"]) == (10000, 2)
     assert sum(statement.endswith("LIMIT 2") for statement in server.statements()) == 1
     if dialect == "databricks":
-        assert [event[2] for event in server.events if event[0] == "fetchmany_arrow"] == [1, 1, 1]
+        assert [event[2] for event in server.events if event[0] == "fetchmany_arrow"] == [1, 1]
     path = tmp_path / "sample.shape"
     shape.save(sampled, path)
     with pytest.warns(ArtifactNotVerifiedWarning):
@@ -605,3 +605,199 @@ def test_cloud_source_rejects_auth_inputs_for_other_route(dialect, options):
     with pytest.raises(ShapeError, match="source option|client_secret"):
         source.schema(uri + "&table=items", **options)
     assert not server.events
+
+
+def test_snowflake_key_pair_uses_driver_der_and_reference(monkeypatch, tmp_path):
+    import sys
+    from types import SimpleNamespace
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from shape_databases.cloud_readers import SnowflakeSource
+
+    _, server, uri, _, _ = cloud_fixture("snowflake")
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    path = tmp_path / "fixture.pem"
+    path.write_bytes(
+        key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.BestAvailableEncryption(b"fixture-passphrase"),
+        )
+    )
+    path.chmod(0o600)
+    monkeypatch.setenv("SHAPE_FIXTURE_PEM_PASSPHRASE", "fixture-passphrase")
+    monkeypatch.setitem(sys.modules, "snowflake.connector", SimpleNamespace(connect=server.connect))
+    SnowflakeSource().schema(
+        uri + "&table=items",
+        private_key=f"file://{path}",
+        private_key_passphrase="env://SHAPE_FIXTURE_PEM_PASSPHRASE",
+    )
+    kwargs = server.events[0][1]
+    assert kwargs["private_key"] == key.private_bytes(
+        serialization.Encoding.DER,
+        serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption(),
+    )
+    assert "password" not in kwargs and kwargs["arrow_number_to_decimal"] is True
+
+
+@pytest.mark.parametrize("mode", ["token", "oauth"])
+def test_databricks_driver_auth_requests(mode, monkeypatch):
+    import base64
+    import io
+    import sys
+    import urllib.request
+    from types import SimpleNamespace
+    from urllib.parse import parse_qs
+
+    from shape_databases.cloud_readers import DatabricksSource
+
+    _, server, uri, _, _ = cloud_fixture("databricks")
+    requests = []
+
+    def token_endpoint(request, *, timeout):
+        requests.append((request, timeout))
+        return io.BytesIO(b'{"access_token":"fixture-access"}')
+
+    monkeypatch.setattr(urllib.request, "urlopen", token_endpoint)
+    monkeypatch.setitem(sys.modules, "databricks.sql", SimpleNamespace(connect=server.connect))
+    monkeypatch.setenv("SHAPE_FIXTURE_CLIENT_SECRET", "fixture-secret")
+    monkeypatch.setenv("SHAPE_FIXTURE_TOKEN", "fixture-access")
+    options = (
+        {"token": "env://SHAPE_FIXTURE_TOKEN"}
+        if mode == "token"
+        else {"client_id": "fixture-client", "client_secret": "env://SHAPE_FIXTURE_CLIENT_SECRET"}
+    )
+    DatabricksSource().schema(uri + "&table=items", **options)
+    kwargs = server.events[0][1]
+    assert kwargs["access_token"] == "fixture-access"
+    assert kwargs["http_path"] == "/sql/1.0/warehouses/id"
+    assert kwargs["catalog"] == "main" and kwargs["schema"] == "demo"
+    assert kwargs["session_configuration"]["spark.sql.session.timeZone"] == "UTC"
+    assert "client_secret" not in kwargs and "client_id" not in kwargs
+    if mode == "oauth":
+        [(request, timeout)] = requests
+        assert request.full_url == "https://host/oidc/v1/token"
+        assert request.get_method() == "POST" and timeout == 30
+        assert parse_qs(request.data.decode()) == {
+            "grant_type": ["client_credentials"],
+            "scope": ["all-apis"],
+        }
+        _, basic = request.get_header("Authorization").split()
+        assert base64.b64decode(basic) == b"fixture-client:fixture-secret"
+    else:
+        assert not requests
+
+
+def test_databricks_minted_token_is_redacted_from_driver_connection_error(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from shape_databases import databricks
+    from shape_databases.cloud_readers import DatabricksSource
+
+    _, server, uri, _, _ = cloud_fixture("databricks")
+    server.fail_connect = "connector refused fixture-minted-token"
+    monkeypatch.setattr(databricks, "oauth_token", lambda *_: "fixture-minted-token")
+    monkeypatch.setitem(sys.modules, "databricks.sql", SimpleNamespace(connect=server.connect))
+    monkeypatch.setenv("SHAPE_FIXTURE_CLIENT_SECRET", "fixture-secret")
+    credential_ref = "env://SHAPE_FIXTURE_CLIENT_SECRET"
+    with pytest.raises(ShapeError, match="connector refused") as exc:
+        DatabricksSource().schema(
+            uri + "&table=items",
+            client_id="fixture-client",
+            client_secret=credential_ref,
+        )
+    assert "fixture-minted-token" not in str(exc.value)
+    assert exc.value.__context__ is None
+
+
+@pytest.mark.parametrize("dialect", ["snowflake", "databricks"])
+def test_recorded_cloud_arrow_rows_preserve_quoted_names_and_declared_types(dialect):
+    import datetime as dt
+    from urllib.parse import quote_plus
+
+    source, server, uri, schema, _ = cloud_fixture(dialect)
+    snow = dialect == "snowflake"
+    catalog_query = next(sql for sql in server.catalog_answers if sql.startswith("SELECT column"))
+    table = 'Mixed"Case' if snow else "select"
+    payload = '{"values":[1,null]}' if snow else {"values": [1, None]}
+    nested = pa.string() if snow else pa.struct([("values", pa.list_(pa.int32()))])
+    fields, _ = server.catalog_answers[catalog_query]
+    server.catalog_answers[catalog_query] = (
+        fields,
+        [
+            ("MixedCase", "NUMBER" if snow else "INT", "NO", 9, 0),
+            ("ExactValue", "NUMBER" if snow else "DECIMAL(38,9)", "YES", 38, 9),
+            ("LocalAt", "TIMESTAMP_NTZ", "NO", None, None),
+            ("ZonedAt", "TIMESTAMP_TZ" if snow else "TIMESTAMP", "NO", None, None),
+            ("Payload", "VARIANT" if snow else "STRUCT<values:ARRAY<INT>>", "YES", None, None),
+        ],
+    )
+    query = (
+        'SELECT "MixedCase", "ExactValue", "LocalAt", "ZonedAt", TO_JSON("Payload")'
+        ' AS "Payload" FROM "PUBLIC"."Mixed""Case"'
+        if snow
+        else "SELECT `MixedCase`, `ExactValue`, `LocalAt`, `ZonedAt`, `Payload` "
+        "FROM `demo`.`select`"
+    )
+    amount = Decimal("12345678901234567890123456789.123456789")
+    local = dt.datetime(2024, 1, 2, 3, 4, 5, 123456)
+    zone = dt.timezone(dt.timedelta(hours=9))
+    instant = local.replace(tzinfo=zone)
+    server.arrow_results[query] = pa.table(
+        {
+            "MixedCase": pa.array([1, 2], pa.int64()),
+            "ExactValue": pa.array([amount, None], pa.decimal128(38, 9)),
+            "LocalAt": pa.array([local] * 2, pa.timestamp("us")),
+            "ZonedAt": pa.array([instant] * 2, pa.timestamp("us", "+09:00")),
+            "Payload": pa.array([payload, None], nested),
+        }
+    )
+    table_uri = uri + "&table=" + quote_plus(table)
+    declared = source.schema(table_uri)
+    rows = pa.Table.from_batches(source.read(table_uri, batch_size=1), schema=declared)
+    assert rows["MixedCase"].type == pa.int32() and not declared.field("MixedCase").nullable
+    assert rows["ExactValue"].to_pylist() == [amount, None]
+    assert rows["LocalAt"][0].as_py() == local
+    assert rows["ZonedAt"].type == pa.timestamp("us", "UTC")
+    assert rows["ZonedAt"][0].as_py() == instant.astimezone(dt.UTC)
+    assert rows["Payload"].to_pylist() == [payload, None]
+    assert ("execute", query, None) in server.events
+    assert any(
+        event[0] == "execute" and tuple(event[2] or ()) == (schema, table)
+        for event in server.events
+    )
+
+
+@pytest.mark.parametrize("dialect", ["snowflake", "databricks"])
+def test_cloud_rows_fail_when_catalog_is_visible_but_select_is_denied(dialect):
+    from shape_databases.testing import FakeDriverError
+
+    source, server, uri, _, _ = cloud_fixture(dialect)
+    table_uri = uri + "&table=items"
+
+    def connect(**kwargs):
+        connection = server.connect(**kwargs)
+        cursor_factory = connection.cursor
+
+        def cursor():
+            result = cursor_factory()
+            execute = result.execute
+
+            def require_select_permission(sql, params=None):
+                if sql in server.arrow_results:
+                    raise FakeDriverError("select privilege denied for this identity")
+                return execute(sql, params)
+
+            result.execute = require_select_permission
+            return result
+
+        connection.cursor = cursor
+        return connection
+
+    assert source.schema(table_uri, connect=connect).names == ["id"]
+    with pytest.raises(ShapeError, match="select privilege denied"):
+        list(source.read(table_uri, connect=connect))
+    assert server.events[-1] == ("close",)

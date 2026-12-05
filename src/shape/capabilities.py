@@ -48,6 +48,7 @@ class OperationCapability:
     partial_write: str = ""
     key_enforcement: Literal["enforced", "declared_not_enforced"] | None = None
     ddl_dialect: str | None = None
+    live_validation: Literal["pending", "verified"] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -213,22 +214,29 @@ def _database(
     schemes: tuple[str, ...],
     dependencies: tuple[str, ...],
     auth: tuple[str, ...],
+    *,
+    live_read_pending: bool = False,
 ) -> tuple[_Adapter, _Adapter]:
-    return (
-        _source(
-            (platform,),
-            schemes,
-            dependencies=dependencies,
-            auth=auth,
-            profile="Source.profile_database",
-            catalog="Source.profile_database",
-            catalog_notes=(
-                "Use sample_rows=0 and leave exact_counts disabled."
-                if platform == "oracle"
-                else "Use sample_rows=0."
-            ),
+    source = _source(
+        (platform,),
+        schemes,
+        dependencies=dependencies,
+        auth=auth,
+        profile="Source.profile_database",
+        catalog="Source.profile_database",
+        catalog_notes=(
+            "Use sample_rows=0 and leave exact_counts disabled."
+            if platform == "oracle"
+            else "Use sample_rows=0."
         ),
-        _sink((platform,), schemes, dependencies=dependencies, auth=auth, ddl=True, apply=True),
+    )
+    if live_read_pending:
+        source = replace(
+            source,
+            operations=tuple(replace(op, live_validation="pending") for op in source.operations),
+        )
+    return source, _sink(
+        (platform,), schemes, dependencies=dependencies, auth=auth, ddl=True, apply=True
     )
 
 
@@ -237,13 +245,18 @@ _POSTGRES = _database(
 )
 _MYSQL = _database("mysql", ("mysql",), ("pymysql",), ("URI login", "connection"))
 _SNOWFLAKE = _database(
-    "snowflake", ("snowflake",), ("snowflake-connector-python",), ("user and password", "key pair")
+    "snowflake",
+    ("snowflake",),
+    ("snowflake-connector-python",),
+    ("user and password", "key pair"),
+    live_read_pending=True,
 )
 _DATABRICKS = _database(
     "databricks",
     ("databricks",),
     ("databricks-sql-connector",),
     ("token", "OAuth client credentials"),
+    live_read_pending=True,
 )
 _ORACLE = _database(
     "oracle", ("oracle", "tcps"), ("oracledb",), ("URI login", "connection", "wallet")

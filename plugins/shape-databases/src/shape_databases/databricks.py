@@ -53,9 +53,9 @@ import pyarrow.types as pat  # type: ignore[import-untyped]
 from shape.errors import ShapeError
 
 from . import _cloud, _sql
-from ._auth import Secret, _resolve_reference, resolve_password
+from ._auth import Secret, _resolve_reference, resolve_password, scrub
 from ._base import DatabaseSink, Plan, Target, as_text, chain_batches, chunks, parse_uri
-from .errors import CredentialError
+from .errors import CredentialError, WriteError
 from .nested import native_json
 
 INSTALL = "pip install 'sqllocks-shape-databases[databricks]'"
@@ -290,10 +290,15 @@ class DatabricksSink(DatabaseSink):
         client_secret = params.pop("client_secret", None)
         client_id = params.pop("client_id", None)
         if client_secret is not None:
-            params["access_token"] = oauth_token(
-                params["server_hostname"], client_id, client_secret
-            )
-        elif not params.get("access_token"):
+            token = oauth_token(params["server_hostname"], client_id, client_secret)
+            params["access_token"] = token
+            try:
+                return _Session(dbsql.connect(**params))
+            except Exception as exc:
+                detail = scrub(str(exc), (token, client_secret))
+                failure = WriteError(f"Databricks OAuth connection failed: {detail}")
+            raise failure
+        if not params.get("access_token"):
             raise CredentialError(
                 "no Databricks credentials: give token, or client_id and client_secret, "
                 "or set DATABRICKS_TOKEN"
