@@ -85,3 +85,76 @@ def test_mixed_validation_moves_the_entire_sealed_group_to_dev():
         if item["split"] != "sealed":
             assert "canary" not in item
             assert "SHAPE_CLAIM_CANARY_" not in item["evidence"]
+
+
+def run_holdout(tmp_path, items):
+    source = tmp_path / "items.jsonl"
+    source.write_text(dumps(items), encoding="utf-8")
+    parser = argparse.ArgumentParser()
+    command = ClaimsCommand()
+    command.configure(parser)
+    return command.run(parser.parse_args(["check-holdout", str(source)]))
+
+
+def test_check_holdout_lists_canaries_for_clean_splits(tmp_path, capsys):
+    sealed = partition(generated([1]), dev=0, tune=0)[0]
+    clean = generated([2, 3])
+    clean[1]["split"] = "tune"
+    assert run_holdout(tmp_path, [sealed, *clean]) == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "experimental": True,
+        "canaries": [sealed["canary"]],
+        "leaks": [],
+    }
+
+
+def test_check_holdout_reports_text_crossing_field_boundaries(tmp_path, capsys):
+    sealed = partition(generated([1]), dev=0, tune=0)[0]
+    dev, tune = generated([2, 3])
+    tune["split"] = "tune"
+    dev["claim"] = "Copied marker: " + sealed["canary"]
+    dev["evidence"] = "Quoted claim: " + sealed["claim"]
+    evidence = sealed["evidence"].removesuffix(" " + sealed["canary"])
+    tune["paraphrase"] = "Quoted passage: " + evidence.replace(" ", "  ")
+    assert run_holdout(tmp_path, [sealed, dev, tune]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["canaries"] == [sealed["canary"]]
+    assert {
+        (leak["kind"], leak["item_id"], leak["split"], leak["field"], leak["text"])
+        for leak in report["leaks"]
+    } == {
+        ("canary", dev["id"], "dev", "claim", sealed["canary"]),
+        ("text", dev["id"], "dev", "evidence", sealed["claim"]),
+        ("text", tune["id"], "tune", "paraphrase", evidence),
+    }
+    assert all(leak["sealed_item_ids"] == [sealed["id"]] for leak in report["leaks"])
+
+
+def test_check_holdout_detects_same_group_with_rewritten_text(tmp_path, capsys):
+    sealed = partition(generated([1]), dev=0, tune=0)[0]
+    dev = generated([1])[0]
+    dev.update(id="rewritten", claim="A new assertion.", evidence="A new passage.")
+    assert run_holdout(tmp_path, [sealed, dev]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["leaks"] == [
+        {
+            "kind": "key_group",
+            "item_id": "rewritten",
+            "split": "dev",
+            "field": "fact",
+            "key": ["facts", 1],
+            "sealed_item_ids": [sealed["id"]],
+        }
+    ]
+
+
+def test_check_holdout_discovery():
+    from shape import engine_capabilities
+
+    (capability,) = engine_capabilities(
+        platform="synthetic-claims", operation="check_claim_holdout"
+    )
+    assert any(
+        op.name == "check_claim_holdout" and op.entry_point == "shape_claims.splits.check_holdout"
+        for op in capability.operations
+    )
