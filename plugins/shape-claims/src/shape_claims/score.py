@@ -35,7 +35,9 @@ def wilson(successes: int, count: int) -> list[float] | None:
     denominator = 1 + z * z / count
     center = (p + z * z / (2 * count)) / denominator
     half = z * math.sqrt(p * (1 - p) / count + z * z / (4 * count * count)) / denominator
-    return [max(0.0, center - half), min(1.0, center + half)]
+    lower = 0.0 if successes == 0 else max(0.0, min(1.0, center - half))
+    upper = 1.0 if successes == count else max(0.0, min(1.0, center + half))
+    return [lower, upper]
 
 
 def _verdicts(records, items, seed):
