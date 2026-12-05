@@ -29,6 +29,7 @@ class ClaimsCommand:
         generate.add_argument("--seed", type=int, required=True)
         generate.add_argument("--model")
         generate.add_argument("--cache", type=Path)
+        generate.add_argument("--backend", choices=("codex-cli", "openai-api"))
 
     def run(self, args: Any) -> int:
         if args.claims_command == "score":
@@ -79,10 +80,14 @@ class ClaimsCommand:
         strategy = None
         if bool(args.model) != bool(args.cache):
             raise ValueError("--model and --cache must be supplied together")
+        if args.backend and not args.model:
+            raise ValueError("--backend needs --model and --cache")
         if args.model:
             from shape_claims.paraphrase import CachedModelStrategy
 
-            strategy = CachedModelStrategy(model_id=args.model, cache=args.cache)
+            strategy = CachedModelStrategy(
+                model_id=args.model, cache=args.cache, backend=args.backend or "codex-cli"
+            )
         plan = ClaimPlan(
             tuple(ClaimCorruption(**spec) for spec in doc["corruptions"]), keys=doc.get("keys", {})
         )

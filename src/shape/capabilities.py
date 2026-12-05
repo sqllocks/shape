@@ -9,6 +9,7 @@ from typing import Literal
 from shape.plugins.host import PluginHost, default_host
 
 _Operation = Literal[
+    "omit_claim_fact",
     "structure_claims",
     "score_claims",
     "render_claims",
@@ -336,13 +337,66 @@ _SOURCES = {
             catalog="Source.read_catalog",
             catalog_notes="Read table definitions and row counts through KQL management commands.",
         ),
-        "semantic-model": _source(
+        "semantic-model": _Adapter(
             ("semantic-model",),
             ("semantic-model",),
-            evidence="declared_metadata",
-            auth=("semantic-link notebook identity", "semantic-link service principal"),
-            dependencies=("semantic-link-sempy",),
-            catalog="shape_fabric.semantic_source.table_names",
+            (
+                OperationCapability(
+                    "read_catalog",
+                    "declared_metadata",
+                    "Source.read_catalog",
+                    ("Fabric Entra credential", "Fabric sign-in"),
+                    "List visible workspace models. Get Definition requires read and write access.",
+                ),
+                OperationCapability(
+                    "read_schema",
+                    "declared_metadata",
+                    "Source.schema",
+                    ("semantic-link notebook identity", "semantic-link service principal"),
+                    _SCHEMA,
+                    dependencies=("semantic-link-sempy",),
+                ),
+                OperationCapability(
+                    "read_table",
+                    "rows",
+                    "Source.read",
+                    ("semantic-link notebook identity", "semantic-link service principal"),
+                    "Access the model and run DAX. Service principal reads use a row cap.",
+                    "Named roles use the notebook identity.",
+                    dependencies=("semantic-link-sempy",),
+                ),
+                OperationCapability(
+                    "profile",
+                    "observed_rows",
+                    "Source.profile_model",
+                    ("semantic-link notebook identity", "semantic-link service principal"),
+                    "Access the model, query data and read TOM metadata.",
+                    "Pass a model or table URI and a max_rows cap per table.",
+                    dependencies=("semantic-link-sempy",),
+                ),
+            ),
+        ),
+        "tmdl": _Adapter(
+            ("semantic-model",),
+            ("tmdl",),
+            (
+                OperationCapability(
+                    "read_catalog",
+                    "declared_metadata",
+                    "Source.read_catalog",
+                    (),
+                    _FILE_READ,
+                    "Open a TMDL definition directory or a Power BI project folder.",
+                ),
+                OperationCapability(
+                    "read_schema",
+                    "declared_metadata",
+                    "Source.schema",
+                    (),
+                    _FILE_READ,
+                    "Pass a declared table name. Partition expressions are metadata.",
+                ),
+            ),
         ),
     },
     "sqllocks-shape-databases": {
@@ -507,6 +561,14 @@ _REGISTRATIONS = {
                 ("synthetic-claims",),
                 (),
                 (
+                    OperationCapability(
+                        "omit_claim_fact",
+                        "synthetic_ground_truth",
+                        "shape_claims.structure.omitted_facts",
+                        (),
+                        "Read validated synthetic controls.",
+                        "Experimental unsupported evidence variants.",
+                    ),
                     OperationCapability(
                         "structure_claims",
                         "synthetic_ground_truth",

@@ -66,7 +66,7 @@ def render(
             if render_field in {subject_column, key_column}:
                 raise ValueError("entity swap companion must be a separate fact column")
         for row, fact in enumerate(original):
-            if fact[spec.column] is None:
+            if fact[spec.column] is None or fact[render_field] is None:
                 continue
             record = changes.get((spec.table, row, spec.column))
             identity = [GENERATOR_VERSION, seed, spec.table, fact[key_column], spec.column]
@@ -91,35 +91,36 @@ def render(
                 # Deliberately conservative: identity is a deterministic preservation proof.
                 validation = "validated" if new_claim == claim else "unvalidated"
                 claim = new_claim
-            items.append(
-                {
-                    "format": "shape-claim-item",
-                    "version": 1,
-                    "id": item_id,
-                    "claim": claim,
-                    "evidence": evidence,
-                    "label": "supported" if record is None else record["label"],
-                    "changed_field": spec.column,
-                    "kind": "control" if record is None else spec.kind,
-                    "difficulty": 0 if record is None else spec.difficulty,
-                    "template_id": template["id"],
-                    "split": "dev",
-                    "seed": seed,
-                    "source": "shape-log",
-                    "generator_version": GENERATOR_VERSION,
-                    "validation": validation,
-                    "model_id": model_id,
-                    "log": record,
-                    "key_column": key_column,
-                    "fact": {
-                        "table": spec.table,
-                        "key": fact[key_column],
-                        "subject": subject,
-                        "field": render_field,
-                        "value": str(fact[render_field]),
-                    },
-                }
-            )
+            item = {
+                "format": "shape-claim-item",
+                "version": 1,
+                "id": item_id,
+                "claim": claim,
+                "evidence": evidence,
+                "label": "supported" if record is None else record["label"],
+                "changed_field": spec.column,
+                "kind": "control" if record is None else spec.kind,
+                "difficulty": 0 if record is None else spec.difficulty,
+                "template_id": template["id"],
+                "split": "dev",
+                "seed": seed,
+                "source": "shape-log",
+                "generator_version": GENERATOR_VERSION,
+                "validation": validation,
+                "model_id": model_id,
+                "log": record,
+                "key_column": key_column,
+                "fact": {
+                    "table": spec.table,
+                    "key": fact[key_column],
+                    "subject": subject,
+                    "field": render_field,
+                    "value": str(fact[render_field]),
+                },
+            }
+            if model_id is not None:
+                item["model_backend"] = getattr(strategy, "backend", "custom")
+            items.append(item)
     return sorted(items, key=lambda item: item["id"])
 
 
