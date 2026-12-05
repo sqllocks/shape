@@ -134,16 +134,15 @@ code is safe; a key you trust can sign anything.
 
 This is what each first-party plugin under `plugins/` contacts, reads and writes, so that a
 deployment can set egress rules and secret scoping (see `docs/THREAT_MODEL.md`). The list covers
-Shape's own code in the plugin; third-party libraries behave as they document. One first-party
-plugin starts a subprocess for Kerberos: `shape-fabric` runs the system's `kinit` (an argument list, never a
-shell) to sign in with a keytab for `--auth kerberos` on `mssql://` targets, into a private,
-temporary credential cache that it removes afterwards; no other plugin starts one, and none keeps
-a token cache or key file of its own. The table is checked against the source by
-`tests/plugins/test_trust_reach.py`. The opt-in
-`shape-claims` Codex backend also starts `codex login status` and `codex exec`
-only on cache misses. Both calls use argument lists without a shell. Codex
-handles its own ChatGPT sign-in. The exec call runs in a temporary directory,
-requests a read-only sandbox and receives only the synthetic claim prompt.
+Shape's own code in the plugin; third-party libraries behave as they document.
+`shape-fabric` runs the system's `kinit` with an argument list for `--auth kerberos`
+on `mssql://` targets. It uses a private, temporary credential cache that it
+removes afterward. The opt-in `shape-claims` Codex backend starts
+`codex login status` and `codex exec` only on cache misses. Both calls use
+argument lists without a shell. Codex handles its own ChatGPT sign-in. The
+exec call runs in a temporary directory, requests a read-only sandbox and
+receives only the synthetic claim prompt. The table is checked against the
+source by `tests/plugins/test_trust_reach.py`.
 
 | Plugin | Network endpoints | Environment variables read | Local files read or written |
 |---|---|---|---|
