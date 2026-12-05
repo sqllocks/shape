@@ -6788,12 +6788,15 @@ code is safe; a key you trust can sign anything.</p>
 <h2 id="what-a-plugin-can-reach">What a plugin can reach<a class="headerlink" href="#what-a-plugin-can-reach" title="Permanent link">&para;</a></h2>
 <p>This is what each first-party plugin under <code>plugins/</code> contacts, reads and writes, so that a
 deployment can set egress rules and secret scoping (see <code>docs/THREAT_MODEL.md</code>). The list covers
-Shape's own code in the plugin; third-party libraries behave as they document. One first-party
-plugin starts a subprocess: <code>shape-fabric</code> runs the system's <code>kinit</code> (an argument list, never a
-shell) to sign in with a keytab for <code>--auth kerberos</code> on <code>mssql://</code> targets, into a private,
-temporary credential cache that it removes afterwards; no other plugin starts one, and none keeps
-a token cache or key file of its own. The table is checked against the source by
-<code>tests/plugins/test_trust_reach.py</code>.</p>
+Shape's own code in the plugin; third-party libraries behave as they document.
+<code>shape-fabric</code> runs the system's <code>kinit</code> with an argument list for <code>--auth kerberos</code>
+on <code>mssql://</code> targets. It uses a private, temporary credential cache that it
+removes afterward. The opt-in <code>shape-claims</code> Codex backend starts
+<code>codex login status</code> and <code>codex exec</code> only on cache misses. Both calls use
+argument lists without a shell. Codex handles its own ChatGPT sign-in. The
+exec call runs in a temporary directory, requests a read-only sandbox and
+receives only the synthetic claim prompt. The table is checked against the
+source by <code>tests/plugins/test_trust_reach.py</code>.</p>
 <table>
 <thead>
 <tr>
@@ -6812,9 +6815,9 @@ a token cache or key file of its own. The table is checked against the source by
 </tr>
 <tr>
 <td><code>shape-claims</code></td>
-<td>None. Experimental synthetic claim corruptions run locally.</td>
-<td>None.</td>
-<td>Reads supplied synthetic Arrow tables. Writes no files of its own; the core ground-truth writer uses the output path you supply.</td>
+<td>Experimental. Template rendering is offline. With opt-in paraphrasing, the default Codex CLI handles its own network access. The separately selected OpenAI API backend defaults to <code>api.openai.com</code> over HTTPS. A supplied API client or <code>OPENAI_BASE_URL</code> may select another endpoint.</td>
+<td>None for templates. The Codex CLI handles its own sign-in. The optional OpenAI client reads its own variables, including <code>OPENAI_API_KEY</code> (secret), <code>OPENAI_BASE_URL</code>, <code>OPENAI_ORG_ID</code> and <code>OPENAI_PROJECT_ID</code>, plus normal proxy and TLS settings.</td>
+<td>Reads input JSON, generated claim and verdict JSONL files, its packaged templates and model cache files. Scoring writes its report to standard output. Writes the generated JSONL path you name and, for opt-in model calls, atomic JSON cache files in the cache directory you supply.</td>
 </tr>
 <tr>
 <td><code>shape-databases</code></td>

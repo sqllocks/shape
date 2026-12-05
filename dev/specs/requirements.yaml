@@ -946,3 +946,43 @@ requirements:
   verify: [conformance]
   tests: [plugins/shape-claims/tests/test_corruptions.py]
   owner: generation
+
+- id: SHAPE-CLAIMS-002
+  title: Experimental claim and evidence renderer
+  level: L1
+  milestone: CL1-S2
+  priority: MUST
+  text: Versioned synthetic claim templates render deterministic JSONL with construction labels. Optional model paraphrases are cached with model identity, remain unvalidated unless deterministic fact preservation passes, and cannot enter sealed data while unvalidated. Tests use recorded responses without live models.
+  verify: [conformance]
+  tests: [plugins/shape-claims/tests/test_render.py]
+  owner: generation
+
+- id: SHAPE-CLAIMS-005
+  title: Experimental construction-label scoring
+  level: L1
+  milestone: CL1-S5
+  priority: MUST
+  text: Claim scoring validates verdict coverage and seed, groups validated construction labels by kind, difficulty and template, reports Wilson intervals and the zero-miss rule of three, and compares two verdict files on the identical generated set. Unvalidated text has separate counts and no accuracy metrics.
+  verify: [conformance]
+  tests: [plugins/shape-claims/tests/test_score.py]
+  owner: generation
+
+- id: SHAPE-CLAIMS-003
+  title: Experimental evidence structures
+  level: L1
+  milestone: CL1-S3
+  priority: MUST
+  text: Claim evidence can use existing Shape relationships to join two tables, partial numeric support, wrong-row distractors, irrelevant padding and deterministic unsupported variants that omit an asserted fact without modifying existing items. The recorded provenance contains asserted and evidence facts sufficient to reconstruct construction labels.
+  verify: [conformance]
+  tests: [plugins/shape-claims/tests/test_structure.py]
+  owner: generation
+
+- id: SHAPE-CLAIMS-004
+  title: Experimental stable splits and sealed canaries
+  level: L1
+  milestone: CL1-S4
+  priority: MUST
+  text: Claim groups partition by immutable table/key hashes independently of row order and added items. Sealed evidence contains listable deterministic canary strings and never includes unvalidated model text.
+  verify: [conformance]
+  tests: [plugins/shape-claims/tests/test_splits.py]
+  owner: generation

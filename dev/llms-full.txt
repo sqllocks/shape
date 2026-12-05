@@ -7322,6 +7322,16 @@ BLIND SPOT  gate:null_check: your checks did not flag it
 BLIND SPOT  rule:nullable: your checks did not flag it
 your monitoring is blind
 This command exits nonzero. Read the diagnostic; this transcript shows a refusal or failed check, not a passing gate.
+Experimental claim canaries
+¶
+The optional
+claim fixture plugin
+uses stable key hashes for dev, tune and sealed splits and plants deterministic strings in
+sealed evidence. Its
+shape claims canaries
+command lists those strings. These markers serve
+claim-verification stress tests; they are separate from the data-quality detection checks above.
+Synthetic claims are not human-labelled gold and must never back a public accuracy claim.
 Report a problem with this page
 
 ## Changelog
@@ -7334,6 +7344,14 @@ Early access 0.9.5.
 Profiling, contracts and drift are available and supported. Generation from a profile is available and is being hardened. Other surfaces are experimental unless labelled available. The 1.x promises describe future policy.
 Unreleased
 ¶
+Targeting 0.9.6: experimental key-hashed dev/tune/sealed claim splits and a command
+  listing planted sealed markers. Unvalidated text is excluded from sealed data.
+Targeting 0.9.6: experimental joined claim evidence using Shape relationships,
+  partial support, wrong-row distractors and irrelevant-row padding with provenance.
+Targeting 0.9.6: experimental claim verdict scoring by corruption, difficulty and
+  template, Wilson intervals, zero-miss rule of three, and paired verdict comparison.
+Targeting 0.9.6: experimental claim/evidence template pack v1, canonical item JSONL
+  and opt-in disk-cached model paraphrasing. Changed model text is unvalidated.
 Targeting 0.9.6: experimental
 sqllocks-shape-claims
 plugin with seven seeded,
@@ -83693,7 +83711,7 @@ For
 stale_value
 , the date is the fact's asserted currency date; a past assertion is outdated
 by construction. These semantics are part of the input contract, not inferred from free text.
-Supported controls and unsupported evidence cases belong to later rendering steps.
+Rendering adds supported controls. The omitted-fact structure adds unsupported evidence cases.
 Difficulty is a positive number recorded for every change, with units specified above.
 Structural transformations have difficulty 1. A multiplier of 1 is rejected. Integer columns
 require integral results. Invalid types, nonfinite results, no-op transformations and overlapping
@@ -83768,6 +83786,256 @@ chaos
 and
 generation stability
 for the underlying contracts.
+Experimental rendering
+¶
+shape claims generate INPUT -o OUTPUT --seed SEED
+reads a local JSON object with
+format: "shape-claim-input"
+,
+version: 1
+,
+tables
+(table names to arrays of synthetic
+row objects),
+corruptions
+(ClaimCorruption keyword objects),
+keys
+(optional table-to-key
+map) and
+subject_column
+. JSON input supports JSON scalar facts; date-typed facts use the
+Arrow Python API. No data is downloaded. The default strategy makes no model calls.
+Template pack
+templates/v1.json
+contains versioned one-sentence claims and two-sentence
+evidence passages. Supply scalar fields without sentence punctuation when sentence counts
+matter. Evidence comes from the original row, claims from the changed row. Untouched facts
+produce supported controls. Both use the same explicit subject and field vocabulary.
+Each UTF-8 JSONL line contains
+id
+,
+claim
+,
+evidence
+,
+label
+,
+changed_field
+,
+kind
+,
+difficulty
+,
+template_id
+,
+split
+,
+seed
+,
+source
+and
+generator_version
+. The source is
+shape-log
+. Each item declares
+format: "shape-claim-item"
+and integer
+version: 1
+.
+Additional fields are
+validation
+,
+model_id
+,
+fact
+and
+log
+(null for controls).
+The renderer initializes the split as dev; generation partitions items after rendering. Item ids are hashes
+of generator version, seed, table, key and field. Output is sorted by id with canonical JSON keys.
+Paraphrase backends:
+codex-cli
+(default, uses your Codex subscription),
+openai-api
+(optional, needs an API key). Set
+--model ID --cache DIR
+to opt in.
+For the default backend, install the Codex CLI and run
+codex login
+to sign in
+with ChatGPT. Shape checks
+codex login status
+, sends the seeded prompt to
+codex exec
+through stdin using
+-
+, and reads the final reply from the file
+selected by
+--output-last-message
+. The CLI handles sign-in. See the official
+non-interactive mode
+,
+CLI reference
+, and
+authentication
+documentation.
+Select
+--backend openai-api
+and install the plugin's
+model
+extra to use the
+API backend. Preserve the response cache with the fixture. An uncached response
+can vary even when the prompt includes a seed. Model items record
+model_backend
+and
+model_id
+. Changed text is marked
+unvalidated
+; only exact identity passes
+the deterministic fact-preservation check. Unvalidated items cannot enter
+sealed data. Tests replay recorded responses without calling either live backend.
+Discovery operation:
+render_claims
+on platform
+synthetic-claims
+. All rendering, template,
+item-schema and text-strategy surfaces are experimental.
+For entity swaps, target the subject column and supply
+entity_fact_columns
+, a map from table
+name to an unchanged companion fact column. Claims pair the swapped subject with that retained
+fact, while evidence retains the original subject. Missing or identity-column companions fail
+closed. Rows with a null companion are omitted. This prevents rendering an identity rename instead of a fact attributed to the wrong subject.
+Each rendered attack uses its own change record and the original fact. Changes to another column
+in a combined corruption plan cannot alter that claim's subject or companion fact. This keeps
+construction labels exact when plans contain several kinds.
+Claims and evidence include the immutable fact key beside the subject name. Duplicate display
+names therefore remain distinct entities. Entity swaps use the donor's key in the claim and the
+original key in evidence, while retaining the original row's companion fact.
+Experimental verdict scoring
+¶
+shape claims score ITEMS VERDICTS [--compare OTHER_VERDICTS]
+prints a JSON report.
+It is separate from quality gates and fidelity scoring. It makes no model or network calls.
+Discovery operation:
+score_claims
+on platform
+synthetic-claims
+.
+Each verdict JSONL line has exactly three fields:
+id
+(generated item id),
+seed
+(the
+integer dataset seed), and
+verdict
+(supported, contradicted, outdated, unsupported,
+mismatched_evidence, or abstain). For example, a schema illustration is
+{"id":"generated-item-id","seed":42,"verdict":"contradicted"}
+.
+Duplicate, unknown or missing ids and mismatched seeds fail with exit 2. Both verdict files
+must cover the identical generated set. Successful scoring exits 0, irrespective of metrics.
+Recall is exact construction-label recovery among attacks (all labels except supported).
+False-support rate is supported verdicts divided by attacks. Abstention and incorrect labels
+are misses. Supported controls have their own counts and correct-control count. Every metric
+is reported overall and by corruption kind, numeric difficulty and template id. Unvalidated
+text is reported in its own group with counts and null metrics, and excluded from validated
+metric denominators. Undefined rates and intervals are null, never zero.
+Wilson intervals are two-sided 95% score intervals using z = 1.959963984540054. When there
+are zero exact-label misses, the approximate 95% rule-of-three upper bound on the miss
+probability is min(1, 3 / attacks). It is null otherwise. These binomial summaries describe
+synthetic items; dependencies between generated examples limit their statistical interpretation.
+They never establish public accuracy. The paired comparison reports the second file's complete
+metrics and the exact ids, labels and verdicts that changed, against the same dataset fingerprint.
+Experimental evidence structures
+¶
+The generate input's optional
+evidence
+object accepts
+relationship
+(the existing Shape
+Relationship
+fields: name, parent, child, parent_columns, child_columns),
+parent_field
+,
+parent_subject_column
+(default subject),
+second_field
+,
+partial_support
+,
+distractor
+,
+padding
+and
+omitted_fact
+. The Python equivalent is
+shape_claims.structure.structure
+.
+Joined evidence resolves the item's child foreign key to exactly one parent using Shape's
+generation relationship declaration, including composite keys. Null, missing or ambiguous joins
+fail closed. The claim asserts facts from both tables; the log records the relationship, matching
+keys and parent fact. This reuses Shape relationships rather than creating another relation schema.
+Partial support starts with a supported first fact and adds an incorrect numeric second fact,
+recording its before/after values and labelling the whole claim contradicted. A distractor instead
+replaces evidence with a different row, records expected/evidence keys and labels the item
+mismatched_evidence. Partial support and distractors are separate cases. Padding adds the requested
+number of irrelevant source rows and records each passage and key without changing the label.
+Set
+omitted_fact: true
+as a separate evidence option to add an
+unsupported
+variant for each validated supported control. The new claim
+keeps the original assertion and the evidence identifies the row without
+reporting the asserted field or any competing value. The variant records the
+omitted fact and difficulty 1 under
+structure.omitted_fact
+. Its ID derives
+from the source item and seed. The original items are unchanged. The
+shape_claims.structure.omitted_facts
+helper returns just the variants.
+Discovery operation:
+omit_claim_fact
+.
+All options are recorded under
+structure
+. These records, together with the original change log,
+contain the facts needed to reconstruct the labels. Discovery operation:
+structure_claims
+.
+Experimental splits and canaries
+¶
+Generation now partitions items after rendering. The optional input
+split
+object sets integer
+dev
+and
+tune
+percentages (defaults 60 and 20); the remainder is sealed. Keep thresholds fixed
+for a benchmark.
+shape_claims.splits.partition
+hashes table and primary key with SHA-256 and
+uses fixed percentage buckets. Seed, row position, wording and dataset size do not affect the
+bucket. Variants sharing a table/key stay together. Reordering or appending rows preserves splits.
+A key group that hashes to sealed moves entirely to dev if any item in the group is unvalidated.
+Every item in that group records the exclusion from sealed.
+Every sealed group gets a deterministic
+SHAPE_CLAIM_CANARY_...
+marker in evidence and a
+canary
+field.
+shape claims canaries ITEMS
+lists unique markers as JSON.
+partition
+records thresholds,
+hash bucket and key. Repartitioning with the same thresholds is idempotent.
+A marker helps detect exposure; it does not secure a split or prove that training excluded it.
+Store sealed data separately and do not tune on it. This claim-specific marker feature extends
+the existing canary guidance
+; data-quality canary make/check commands keep their
+existing behavior. Discovery operation:
+partition_claims
+.
 Report a problem with this page
 
 ## Cloud sources: OneLake, ADLS Gen2 and Delta
@@ -92342,19 +92610,26 @@ contacts, reads and writes, so that a
 deployment can set egress rules and secret scoping (see
 docs/THREAT_MODEL.md
 ). The list covers
-Shape's own code in the plugin; third-party libraries behave as they document. One first-party
-plugin starts a subprocess:
+Shape's own code in the plugin; third-party libraries behave as they document.
 shape-fabric
 runs the system's
 kinit
-(an argument list, never a
-shell) to sign in with a keytab for
+with an argument list for
 --auth kerberos
 on
 mssql://
-targets, into a private,
-temporary credential cache that it removes afterwards; no other plugin starts one, and none keeps
-a token cache or key file of its own. The table is checked against the source by
+targets. It uses a private, temporary credential cache that it
+removes afterward. The opt-in
+shape-claims
+Codex backend starts
+codex login status
+and
+codex exec
+only on cache misses. Both calls use
+argument lists without a shell. Codex handles its own ChatGPT sign-in. The
+exec call runs in a temporary directory, requests a read-only sandbox and
+receives only the synthetic claim prompt. The table is checked against the
+source by
 tests/plugins/test_trust_reach.py
 .
 Plugin
@@ -92379,9 +92654,21 @@ and
 shape behave examples -o
 write the files you name. Reads the module and population files you give, its packaged example modules and, through the API, checkpoint files you save and load (NumPy archives, no pickles).
 shape-claims
-None. Experimental synthetic claim corruptions run locally.
-None.
-Reads supplied synthetic Arrow tables. Writes no files of its own; the core ground-truth writer uses the output path you supply.
+Experimental. Template rendering is offline. With opt-in paraphrasing, the default Codex CLI handles its own network access. The separately selected OpenAI API backend defaults to
+api.openai.com
+over HTTPS. A supplied API client or
+OPENAI_BASE_URL
+may select another endpoint.
+None for templates. The Codex CLI handles its own sign-in. The optional OpenAI client reads its own variables, including
+OPENAI_API_KEY
+(secret),
+OPENAI_BASE_URL
+,
+OPENAI_ORG_ID
+and
+OPENAI_PROJECT_ID
+, plus normal proxy and TLS settings.
+Reads input JSON, generated claim and verdict JSONL files, its packaged templates and model cache files. Scoring writes its report to standard output. Writes the generated JSONL path you name and, for opt-in model calls, atomic JSON cache files in the cache directory you supply.
 shape-databases
 The PostgreSQL or MySQL host in the URI you give (
 postgresql://
