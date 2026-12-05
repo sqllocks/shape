@@ -72,8 +72,22 @@ discovery. See [plugin authoring](authoring.md), [chaos](../CHAOS.md) and
 `shape claims generate INPUT -o OUTPUT --seed SEED` reads a local JSON object with
 `format: "shape-claim-input"`, `version: 1`, `tables` (table names to arrays of synthetic
 row objects), `corruptions` (ClaimCorruption keyword objects), `keys` (optional table-to-key
-map) and `subject_column`. JSON input supports JSON scalar facts; date-typed facts use the
-Arrow Python API. No data is downloaded. The default strategy makes no model calls.
+map) and `subject_column`. JSON input supports JSON scalar facts and explicitly declared temporal columns. No data is downloaded. The default strategy makes no model calls.
+
+To generate `stale_value` claims from the CLI, declare the columns by table in
+`column_types`:
+
+```json
+{"column_types": {"facts": {"as_of": "date", "observed_at": "timestamp"}}}
+```
+
+Use `YYYY-MM-DD` for dates and ISO 8601 date-times with a `T` separator for
+timestamps. Timestamps support seconds and up to six fractional digits, plus
+an optional `Z` or `+HH:MM` / `-HH:MM` offset. Within a column, use offsets
+for all non-null values or for none. Offset-aware values are converted to UTC.
+Nulls stay null. Invalid values report the table, column and one-based row.
+The resulting Arrow types are date32 and microsecond timestamp. Undeclared
+columns keep the existing type inference, including strings that look like dates.
 
 Template pack `templates/v1.json` contains versioned one-sentence claims and two-sentence
 evidence passages. Supply scalar fields without sentence punctuation when sentence counts
