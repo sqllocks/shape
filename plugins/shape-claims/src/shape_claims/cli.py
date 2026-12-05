@@ -34,6 +34,10 @@ class ClaimsCommand:
         prepare.add_argument("-o", "--output", required=True, type=Path)
         markers = sub.add_parser("canaries", help="(experimental) list sealed claim canaries")
         markers.add_argument("items", type=Path)
+        holdout = sub.add_parser(
+            "check-holdout", help="(experimental) check sealed split integrity"
+        )
+        holdout.add_argument("items", type=Path)
         scoring = sub.add_parser("score", help="(experimental) score construction labels")
         scoring.add_argument("items", type=Path)
         scoring.add_argument("verdicts", type=Path)
@@ -82,6 +86,17 @@ class ClaimsCommand:
                 )
                 return 0
             except (ValueError, KeyError, OSError) as exc:
+                print(f"shape claims: {exc}", file=sys.stderr)
+                return 2
+        if args.claims_command == "check-holdout":
+            from shape_claims.score import read_jsonl
+            from shape_claims.splits import check_holdout
+
+            try:
+                report = check_holdout(read_jsonl(args.items))
+                print(json.dumps(report, sort_keys=True, ensure_ascii=False, allow_nan=False))
+                return 1 if report["leaks"] else 0
+            except (ValueError, KeyError, TypeError, OSError) as exc:
                 print(f"shape claims: {exc}", file=sys.stderr)
                 return 2
         if args.claims_command == "score":
