@@ -9,6 +9,7 @@ from typing import Literal
 from shape.plugins.host import PluginHost, default_host
 
 _Operation = Literal[
+    "partition_claims",
     "omit_claim_fact",
     "structure_claims",
     "score_claims",
@@ -561,6 +562,14 @@ _REGISTRATIONS = {
                 ("synthetic-claims",),
                 (),
                 (
+                    OperationCapability(
+                        "partition_claims",
+                        "synthetic_ground_truth",
+                        "shape_claims.splits.partition",
+                        (),
+                        "Read synthetic claim keys and write split metadata.",
+                        "Experimental stable key splits with sealed markers.",
+                    ),
                     OperationCapability(
                         "omit_claim_fact",
                         "synthetic_ground_truth",

@@ -976,3 +976,13 @@ requirements:
   verify: [conformance]
   tests: [plugins/shape-claims/tests/test_structure.py]
   owner: generation
+
+- id: SHAPE-CLAIMS-004
+  title: Experimental stable splits and sealed canaries
+  level: L1
+  milestone: CL1-S4
+  priority: MUST
+  text: Claim groups partition by immutable table/key hashes independently of row order and added items. Sealed evidence contains listable deterministic canary strings and never includes unvalidated model text.
+  verify: [conformance]
+  tests: [plugins/shape-claims/tests/test_splits.py]
+  owner: generation
