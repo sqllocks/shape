@@ -610,7 +610,8 @@ _REGISTRATIONS = {
                         "shape_claims.score.score",
                         (),
                         "Read generated claim and verdict files.",
-                        "Experimental construction-label scoring; unvalidated text is excluded.",
+                        "Experimental construction-label scoring with bounded Wilson intervals. "
+                        "Unvalidated text is excluded.",
                     ),
                     OperationCapability(
                         "render_claims",

@@ -154,7 +154,9 @@ is reported overall and by corruption kind, numeric difficulty and template id. 
 text is reported in its own group with counts and null metrics, and excluded from validated
 metric denominators. Undefined rates and intervals are null, never zero.
 
-Wilson intervals are two-sided 95% score intervals using z = 1.959963984540054. When there
+Wilson intervals are two-sided 95% score intervals using z = 1.959963984540054. Bounds stay in
+`[0, 1]`. A zero-success bucket has an exact lower bound of `0.0`, and a bucket
+with all successes has an exact upper bound of `1.0`. When there
 are zero exact-label misses, the approximate 95% rule-of-three upper bound on the miss
 probability is min(1, 3 / attacks). It is null otherwise. These binomial summaries describe
 synthetic items; dependencies between generated examples limit their statistical interpretation.

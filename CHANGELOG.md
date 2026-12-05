@@ -26,6 +26,9 @@ Status: available.
 - Targeting 0.9.6: experimental claim verdict scoring by corruption, difficulty and
   template, Wilson intervals, zero-miss rule of three, and paired verdict comparison.
 
+- Targeting 0.9.6: clamp claim scoring Wilson bounds to `[0, 1]` and report exact
+  zero and one endpoints.
+
 - Targeting 0.9.6: experimental claim/evidence template pack v1, canonical item JSONL
   and opt-in disk-cached model paraphrasing. Changed model text is unvalidated.
 
