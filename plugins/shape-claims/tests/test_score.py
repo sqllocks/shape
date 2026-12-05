@@ -92,3 +92,41 @@ def test_iterator_inputs_are_not_lost_before_grouping():
     assert report["overall"]["attacks"] == 1
     assert report["overall"]["recall"] == 1
     assert report["overall"]["correct_controls"] == 1
+
+
+@pytest.mark.parametrize("count", [1, 7, 100, 500, 1200])
+def test_wilson_endpoints_are_exact(count):
+    z_squared = 1.959963984540054**2
+    edge = z_squared / (count + z_squared)
+    zero = wilson(0, count)
+    full = wilson(count, count)
+    assert zero[0] == 0.0
+    assert full[1] == 1.0
+    assert zero[1] == pytest.approx(edge)
+    assert full[0] == pytest.approx(1.0 - edge)
+    assert 0.0 <= zero[0] <= zero[1] <= 1.0
+    assert 0.0 <= full[0] <= full[1] <= 1.0
+
+
+def test_score_cli_serializes_wilson_edges_exactly(tmp_path, capsys):
+    import argparse
+    import json
+
+    from shape_claims.cli import ClaimsCommand
+    from shape_claims.render import dumps
+
+    rows = [item(i) for i in range(500)]
+    items_path = tmp_path / "items.jsonl"
+    verdict_path = tmp_path / "verdicts.jsonl"
+    items_path.write_text(dumps(rows), encoding="utf-8")
+    verdict_path.write_text(dumps([verdict(i, "supported") for i in range(500)]), encoding="utf-8")
+    parser = argparse.ArgumentParser()
+    command = ClaimsCommand()
+    command.configure(parser)
+    assert command.run(parser.parse_args(["score", str(items_path), str(verdict_path)])) == 0
+    out = capsys.readouterr().out
+    assert '"recall_wilson_95": [0.0,' in out
+    report = json.loads(out)
+    for group in [report["overall"], report["groups"]["difficulty"]["1"]]:
+        assert group["recall_wilson_95"][0] == 0.0
+        assert group["false_support_wilson_95"][1] == 1.0
