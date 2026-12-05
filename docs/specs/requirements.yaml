@@ -927,6 +927,16 @@ requirements:
   tests: [plugins/shape-fabric/tests/test_tsql_engine.py, plugins/shape-sqlserver/tests/test_emulator.py]
   owner: integrations
 
+- id: SHAPE-FABRIC-004
+  title: Semantic model catalogs and bounded workspace reads
+  level: L1
+  milestone: E5
+  priority: MUST
+  text: Offline TMDL and workspace definitions retain declared model metadata and identify omissions without evaluating expressions. The workspace source discovers visible models and uses an explicit semantic link identity for bounded external row reads and profiles.
+  verify: [conformance]
+  tests: [plugins/shape-fabric/tests/test_semantic_catalog.py]
+  owner: integrations
+
 - id: SHAPE-CLAIMS-001
   title: Experimental claim-aware corruptions
   level: L1

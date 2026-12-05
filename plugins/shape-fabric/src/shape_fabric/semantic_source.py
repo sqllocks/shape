@@ -23,15 +23,19 @@ import importlib
 import inspect
 import logging
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
+from time import sleep
 from typing import Any
 from urllib.parse import quote, unquote
 
 import pyarrow as pa  # type: ignore[import-untyped]
 
 from shape.errors import ShapeError
+from shape.scale.http import Transport
 
 from .semantic_model import dax_column, dax_table
 
@@ -43,7 +47,10 @@ NEEDS_SEMPY = (
     "semantic-model:// needs sempy (pip install 'sqllocks-shape-fabric[semantic-link]') "
     "and runs inside a Fabric notebook"
 )
-_OPTIONS = {"columns", "batch_rows", "max_rows", "mode", "as_role"}
+_AUTH_OPTIONS = {"auth", "tenant_id", "client_id", "client_secret"}
+_OPTIONS = {"columns", "batch_rows", "max_rows", "mode", "as_role", *_AUTH_OPTIONS}
+DEFAULT_WORKSPACE_ROWS = 1_000
+_SECRETS: ContextVar[tuple[str, ...]] = ContextVar("semantic_model_secrets", default=())
 
 # Semantic model data types (the ``Data Type`` of ``sempy.fabric.list_columns``) to Arrow. Fixed
 # decimal numbers (Power BI "currency") have four decimal places and 19 digits.
@@ -85,15 +92,30 @@ class ColumnInfo:
 # --- URI ------------------------------------------------------------------------------
 
 
-def parse(uri: str) -> tuple[str, str, str]:
-    """``(workspace, model, table)`` of a ``semantic-model://`` URI, percent-decoded."""
+def _scope(uri: str) -> tuple[str, str | None, str | None]:
     prefix = SCHEME + "://"
     if not uri.startswith(prefix):
-        raise ShapeError(f"{uri!r} is not a {FORM} URI")
+        raise ShapeError(f"expected a {FORM} URI")
     parts = uri[len(prefix) :].split("/")
-    if len(parts) != 3 or not all(parts):
-        raise ShapeError(f"{uri!r} must be {FORM}")
-    workspace, model, table = (unquote(p) for p in parts)
+    if (
+        not 1 <= len(parts) <= 3
+        or not all(parts)
+        or any(ch in part for part in parts for ch in "@?#")
+    ):
+        raise ShapeError(f"use {FORM}, with names percent-encoded and credentials in options")
+    decoded = [unquote(part) for part in parts]
+    if any(any(ord(ch) < 32 for ch in part) for part in decoded):
+        raise ShapeError("semantic model names cannot contain control characters")
+    workspace, model, table = (*decoded, *([None] * (3 - len(decoded))))
+    assert workspace is not None
+    return workspace, model, table
+
+
+def parse(uri: str) -> tuple[str, str, str]:
+    """A table URI's workspace, model and table, percent-decoded."""
+    workspace, model, table = _scope(uri)
+    if model is None or table is None:
+        raise ShapeError(f"a table read needs {FORM}")
     return workspace, model, table
 
 
@@ -116,7 +138,10 @@ def fabric() -> Any:
 def _one_line(exc: BaseException) -> str:
     from shape.security.redact import redact_text
 
-    return redact_text(" ".join(str(exc).split()))
+    message = str(exc)
+    for value in _SECRETS.get():
+        message = message.replace(value, "***")
+    return redact_text(" ".join(message.split()))
 
 
 def _sempy_failed(workspace: str, model: str, exc: BaseException) -> ShapeError:
@@ -156,10 +181,18 @@ def check_model(workspace: str, model: str) -> Any:
         workspaces = fab.list_workspaces()
     except Exception as exc:  # noqa: BLE001 - no sign-in, no network: one line, same fix
         raise ShapeError(f"{NEEDS_SEMPY}: {_one_line(exc)}") from None
-    if workspace not in (*_values(workspaces, "Name"), *_values(workspaces, "Id")):
+    names = _values(workspaces, "Name")
+    ids = _values(workspaces, "Id")
+    if workspace not in ids and names.count(workspace) > 1:
+        raise ShapeError("multiple semantic model workspaces share that name; use the workspace ID")
+    if workspace not in (*names, *ids):
         raise ShapeError(f"semantic-model workspace {workspace} not found")
     datasets = _frame(fab, "list_datasets", workspace, model, workspace=workspace)
-    found = (*_values(datasets, "Dataset Name"), *_values(datasets, "Dataset Id"))
+    names = _values(datasets, "Dataset Name")
+    ids = _values(datasets, "Dataset Id")
+    if model not in ids and names.count(model) > 1:
+        raise ShapeError("multiple semantic models share that name; use the model ID")
+    found = (*names, *ids)
     if model not in found:
         # A service principal may not see XMLA-listed models; Microsoft documents the REST listing
         # for it (semantic link service principal support), so it is tried before refusing.
@@ -169,7 +202,11 @@ def check_model(workspace: str, model: str) -> Any:
             rest, rest_error = None, _one_line(exc)
         else:
             rest_error = ""
-            found_rest = (*_values(rest, "Dataset Name"), *_values(rest, "Dataset Id"))
+            names_rest = _values(rest, "Dataset Name")
+            ids_rest = _values(rest, "Dataset Id")
+            if model not in ids_rest and names_rest.count(model) > 1:
+                raise ShapeError("multiple semantic models share that name; use the model ID")
+            found_rest = (*names_rest, *ids_rest)
             if model in found_rest:
                 return fab
         seen = [str(v) for v in _values(datasets, "Dataset Name")][:20]
@@ -241,6 +278,53 @@ def _check_options(options: dict[str, Any]) -> None:
             f"unknown option {unknown[0]!r} for semantic-model:// (options: "
             f"{', '.join(sorted(_OPTIONS))})"
         )
+
+
+@contextmanager
+def _reader_identity(options: dict[str, Any]) -> Iterator[bool]:
+    """Apply one explicit sempy identity for the whole read or profile."""
+    if options.get("auth") in (None, "fabric"):
+        if _AUTH_OPTIONS.intersection(options) - {"auth"}:
+            raise ShapeError("service principal settings require auth='spn'")
+        yield False
+        return
+    if options["auth"] != "spn":
+        raise ShapeError("semantic model rows support auth='fabric' or auth='spn'")
+    if options.get("as_role") is not None:
+        raise ShapeError("as_role is unavailable with service principal reads")
+    if options.get("mode") is not None:
+        raise ShapeError("service principal row reads use bounded DAX; leave mode out")
+    tenant, client, reference = (
+        options.get(k) for k in ("tenant_id", "client_id", "client_secret")
+    )
+    if any(
+        not isinstance(value, str) or not value.strip() for value in (tenant, client, reference)
+    ):
+        raise ShapeError("auth='spn' needs tenant_id, client_id and client_secret")
+    from .auth import resolve_secret
+
+    secret = resolve_secret(reference, "client_secret")
+    if not secret:
+        raise ShapeError("auth='spn' needs a non-empty client_secret")
+    activate = getattr(fabric(), "set_service_principal", None)
+    if not callable(activate):
+        raise ShapeError("service principal reads need semantic-link-sempy 0.12 or newer")
+    reset = _SECRETS.set((secret,))
+    problem = None
+    try:
+        with activate(tenant, client, client_secret=secret):
+            yield True
+    except ShapeError as exc:
+        problem = ShapeError(_one_line(exc))
+    except Exception:  # noqa: BLE001 - packages and identity brokers expose different errors
+        problem = ShapeError(
+            "semantic model service principal sign-in failed; "
+            "check credentials and workspace access"
+        )
+    finally:
+        _SECRETS.reset(reset)
+    if problem is not None:
+        raise problem
 
 
 def _positive_int(options: dict[str, Any], key: str, default: int | None, minimum: int) -> Any:
@@ -444,6 +528,8 @@ def read_table(
                 raise ShapeError(
                     f"semantic model {model} in workspace {workspace}: role DAX read failed"
                 ) from None
+        if max_rows is not None and len(frame) > max_rows:
+            raise ShapeError("semantic model DAX returned more rows than max_rows")
         return _to_table(frame, schema, table, dax=True)
     kw: dict[str, Any] = {"dataset": model, "table": table, "workspace": workspace}
     if mode is not None:
@@ -460,13 +546,47 @@ class SemanticModelSource:
     name = "semantic-model"
     schemes = (SCHEME,)
 
+    def __init__(
+        self, *, transport: Transport | None = None, sleep: Callable[[float], None] = sleep
+    ) -> None:
+        self._transport = transport
+        self._sleep = sleep
+
+    def read_catalog(self, uri: str, **options: Any) -> dict[str, Any]:
+        """List models in a workspace or open a selected model's TMDL definition."""
+        from .semantic_catalog import workspace_catalog
+
+        workspace, model, _ = _scope(uri)
+        return workspace_catalog(workspace, model, options, self._transport, self._sleep)
+
+    def profile_model(self, uri: str, **options: Any) -> Any:
+        """Profile a workspace model or one table with a DAX cap per table."""
+        from .semantic_profile import profile_model
+
+        _check_options(options)
+        if {"mode", "columns", "batch_rows"} & options.keys():
+            raise ShapeError(
+                "profile_model selects tables and max_rows; use read for column selection"
+            )
+        workspace, model, table = _scope(uri)
+        if model is None:
+            raise ShapeError("profiling needs a workspace and semantic model")
+        cap = _positive_int(options, "max_rows", DEFAULT_WORKSPACE_ROWS, 0)
+        with _reader_identity(options):
+            return profile_model(
+                workspace,
+                model,
+                tables=[table] if table is not None else None,
+                max_rows=DEFAULT_WORKSPACE_ROWS if cap is None else cap,
+                as_role=options.get("as_role"),
+            )
+
     def can_open(self, uri: str) -> bool:
         return uri.startswith(SCHEME + "://")
 
     def _plan(
         self, uri: str, options: dict[str, Any]
     ) -> tuple[tuple[str, str, str], list[ColumnInfo]]:
-        _check_options(options)
         parts = parse(uri)
         if "as_role" in options:
             from .semantic_metadata import check_role
@@ -479,8 +599,10 @@ class SemanticModelSource:
     def profile_metadata(self, uri: str, profile: Any) -> Any:
         """Attach hidden metadata outside the unchanged reference profiler (T-03)."""
         from shape.profile.reference import Profile
+        from shape.profile.reference.sources import _SOURCE_OPTIONS
 
-        infos = column_infos(*parse(uri))
+        with _reader_identity(_SOURCE_OPTIONS.get() or {}):
+            infos = column_infos(*parse(uri))
         doc = profile.to_dict()
         for column in infos:
             if column.hidden and column.name in doc["columns"]:
@@ -496,23 +618,27 @@ class SemanticModelSource:
 
     def schema(self, uri: str, **options: Any) -> pa.Schema:
         """The Arrow schema from the model's column metadata; no rows are read."""
-        _, infos = self._plan(uri, options)
-        return to_schema(infos)
+        _check_options(options)
+        with _reader_identity(options):
+            _, infos = self._plan(uri, options)
+            return to_schema(infos)
 
     def read(self, uri: str, **options: Any) -> Iterator[pa.RecordBatch]:
         """The table as record batches of at most ``batch_rows`` rows."""
+        _check_options(options)
         batch_rows = _positive_int(options, "batch_rows", DEFAULT_BATCH_ROWS, 1)
         max_rows = _positive_int(options, "max_rows", None, 0)
-        (workspace, model, table), infos = self._plan(uri, options)
-        data = read_table(
-            workspace,
-            model,
-            table,
-            infos,
-            max_rows=max_rows,
-            mode=options.get("mode"),
-            as_role=options.get("as_role"),
-        )
+        with _reader_identity(options) as external:
+            (workspace, model, table), infos = self._plan(uri, options)
+            data = read_table(
+                workspace,
+                model,
+                table,
+                infos,
+                max_rows=DEFAULT_WORKSPACE_ROWS if external and max_rows is None else max_rows,
+                mode=options.get("mode"),
+                as_role=options.get("as_role"),
+            )
         return iter(data.to_batches(max_chunksize=batch_rows))
 
 

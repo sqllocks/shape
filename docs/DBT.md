@@ -257,7 +257,7 @@ shape plugins list
 ??? info "Output (exit 0)"
 
     ```text {.expected}
-    194 plugin(s)
+    195 plugin(s)
       shape.behaviors:entity_lifecycle        unloaded [sqllocks-shape-behavior]
       shape.behaviors:equipment_maintenance   unloaded [sqllocks-shape-behavior]
       shape.behaviors:event_sequence          unloaded [sqllocks-shape-behavior]
@@ -409,6 +409,7 @@ shape plugins list
       shape.sources:postgresql                unloaded [sqllocks-shape-databases]
       shape.sources:semantic-model            unloaded [sqllocks-shape-fabric]
       shape.sources:snowflake                 unloaded [sqllocks-shape-databases]
+      shape.sources:tmdl                      unloaded [sqllocks-shape-fabric]
       shape.sources:x12                       unloaded [sqllocks-shape-healthcare-standards]
       shape.sources:xml                       unloaded [sqllocks-shape]
       shape.strategies:address                unloaded [sqllocks-shape]
