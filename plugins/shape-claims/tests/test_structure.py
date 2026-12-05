@@ -115,3 +115,76 @@ def test_structure_capability_discovery():
 
     (capability,) = engine_capabilities(platform="synthetic-claims", operation="structure_claims")
     assert "shape_claims.structure.structure" in {op.entry_point for op in capability.operations}
+
+
+def test_partial_support_refuses_orphan_parent_field():
+    tables, items = fixture()
+    with pytest.raises(ValueError, match="parent_field requires a relationship"):
+        structure(items, tables, parent_field="weeks", partial_support=True)
+
+
+def test_dated_entity_swap_excludes_the_asserted_key():
+    from datetime import date
+
+    keys = [date(2026, 1, n) for n in range(1, 5)]
+    tables = {
+        "facts": pa.table({"id": keys, "subject": ["a", "b", "c", "d"], "hours": [1, 2, 3, 4]})
+    }
+    plan = ClaimPlan((ClaimCorruption("entity_swap", "facts", "subject"),))
+    items = render(
+        tables, plan, seed=42, subject_column="subject", entity_fact_columns={"facts": "hours"}
+    )
+    for item in structure(items, tables, distractor=True, padding=2):
+        asserted = item["log"]["source_key"]
+        evidence = item["structure"]
+        assert evidence["distractor"]["evidence_key"].isoformat() != asserted
+        assert all(row["key"].isoformat() != asserted for row in evidence["padding"])
+
+
+def test_structure_materializes_each_table_once():
+    class CountRows:
+        def __init__(self, table):
+            self.table = table
+            self.calls = 0
+            self.column_names = table.column_names
+
+        def to_pylist(self):
+            self.calls += 1
+            return self.table.to_pylist()
+
+    tables, items = fixture()
+    wrapped = {name: CountRows(table) for name, table in tables.items()}
+    relation = Relationship("role", "roles", "facts", ["id"], ["role_id"])
+    assert len(
+        structure(items, wrapped, relationship=relation, parent_field="level", padding=1)
+    ) == len(items)
+    assert {name: table.calls for name, table in wrapped.items()} == {"facts": 1, "roles": 1}
+
+
+def test_omitted_fact_adds_deterministic_noncontradictory_variants():
+    from shape_claims.render import validate
+
+    tables, items = fixture()
+    before = dumps(items)
+    result = structure(items, tables, omitted_fact=True)
+    assert dumps(result[: len(items)]) == dumps(items) == before
+    assert dumps(result) == dumps(structure(items, tables, omitted_fact=True))
+    variants = result[len(items) :]
+    assert len(variants) == len(items)
+    assert len({item["id"] for item in result}) == len(result)
+    for original, variant in zip(items, variants, strict=True):
+        validate(variant)
+        assert variant["claim"] == original["claim"]
+        assert variant["label"] == "unsupported"
+        assert variant["difficulty"] == 1
+        assert variant["evidence"] == (
+            f"The synthetic register identifies record {original['fact']['key']}."
+        )
+        assert original["fact"]["field"] not in variant["evidence"]
+        assert variant["structure"]["omitted_fact"] == {
+            "fact": original["fact"],
+            "difficulty": 1,
+            "label": "unsupported",
+        }
+    with pytest.raises(ValueError, match="separate"):
+        structure(items, tables, omitted_fact=True, padding=1)
