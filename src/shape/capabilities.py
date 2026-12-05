@@ -618,7 +618,8 @@ _REGISTRATIONS = {
                         "shape_claims.render.render",
                         (),
                         "Read synthetic facts and write local fixtures.",
-                        "Experimental; changed model text is unvalidated.",
+                        "CLI supports ISO 8601 date and timestamp columns. "
+                        "Changed model text is unvalidated.",
                     ),
                     OperationCapability(
                         "corrupt_claims",

@@ -110,10 +110,9 @@ class ClaimsCommand:
         return 0
 
     def _generate(self, args: Any) -> int:
-        import pyarrow as pa
-
         from shape_claims.corruptions import ClaimCorruption, ClaimPlan
         from shape_claims.render import dumps, render
+        from shape_claims.temporal import input_tables
 
         doc = json.loads(args.input.read_text(encoding="utf-8"))
         if (
@@ -129,6 +128,7 @@ class ClaimsCommand:
             or not isinstance(doc.get("keys", {}), dict)
         ):
             raise ValueError("input needs tables and keys objects and a corruptions array")
+        tables = input_tables(doc["tables"], doc.get("column_types", {}))
         strategy = None
         if bool(args.model) != bool(args.cache):
             raise ValueError("--model and --cache must be supplied together")
@@ -148,7 +148,7 @@ class ClaimsCommand:
 
             plan = with_difficulty(plan, args.difficulty)
         items = render(
-            {name: pa.Table.from_pylist(rows) for name, rows in doc["tables"].items()},
+            tables,
             plan,
             seed=args.seed,
             subject_column=doc["subject_column"],
@@ -164,7 +164,7 @@ class ClaimsCommand:
                 options["relationship"] = Relationship(**options["relationship"])
             items = structure(
                 items,
-                {name: pa.Table.from_pylist(rows) for name, rows in doc["tables"].items()},
+                tables,
                 **options,
             )
         from shape_claims.splits import partition
