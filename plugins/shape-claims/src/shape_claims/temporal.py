@@ -11,7 +11,7 @@ import pyarrow as pa
 _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _TIMESTAMP = re.compile(
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}"
-    r"(?::[0-9]{2}(?:\.[0-9]{1,6})?)?(?:Z|[+-][0-9]{2}:[0-9]{2})?"
+    r"(?::[0-9]{2}(?:\.[0-9]{1,6})?)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])?"
 )
 
 
@@ -22,8 +22,11 @@ def _parse(value: Any, kind: str, path: str, number: int) -> dt.date | dt.dateti
     parse = dt.date.fromisoformat if kind == "date" else dt.datetime.fromisoformat
     if isinstance(value, str) and pattern.fullmatch(value):
         try:
-            return parse(value)
-        except ValueError:
+            parsed = parse(value)
+            if isinstance(parsed, dt.datetime) and parsed.utcoffset() is not None:
+                parsed = parsed.astimezone(dt.UTC)
+            return parsed
+        except (OverflowError, ValueError):
             pass
     raise ValueError(f"{path} row {number}: expected ISO 8601 {kind} or null")
 
