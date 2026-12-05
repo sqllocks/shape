@@ -12,7 +12,7 @@ from typing import Any
 
 import pyarrow as pa
 
-from shape.chaos.groundtruth import ChaosOutcome
+from shape.chaos.groundtruth import ChaosOutcome, _jsonable
 
 KINDS = (
     "value_swap",
@@ -27,7 +27,42 @@ GENERATOR_VERSION = 1
 
 
 def _value(value: Any) -> Any:
-    return value.isoformat() if isinstance(value, (dt.date, dt.datetime)) else value
+    if isinstance(value, dict):
+        return {key: _value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_value(item) for item in value]
+    return _jsonable(value)
+
+
+def _swap_pairs(values: list[Any], selected: list[int]) -> list[tuple[int, int]]:
+    if len(selected) % 2:
+        raise ValueError("swap needs an even selected row count")
+    remaining = selected.copy()
+    pairs = []
+    while remaining:
+        row = remaining.pop()
+        donor = next((j for j in remaining if values[j] != values[row]), None)
+        if donor is None:
+            break
+        remaining.remove(donor)
+        pairs.append((row, donor))
+    else:
+        # Preserve the pairing of already valid seeded runs.
+        return pairs
+
+    groups: list[list[int]] = []
+    for row in selected:
+        group = next((group for group in groups if values[group[0]] == values[row]), None)
+        if group is None:
+            groups.append([row])
+        else:
+            group.append(row)
+    half = len(selected) // 2
+    if any(len(group) > half for group in groups):
+        raise ValueError("swap needs distinct values in selected rows")
+    # In grouped order, indices half a list apart must have different values.
+    grouped = [row for group in groups for row in group]
+    return list(zip(grouped[:half], grouped[half:], strict=True))
 
 
 @dataclass(frozen=True)
@@ -104,17 +139,9 @@ class ClaimPlan:
             selected = candidates[: round(len(values) * spec.rate)]
             changes: dict[int, tuple[Any, int | None]] = {}
             if spec.kind in {"value_swap", "entity_swap"}:
-                # Disjoint pairs preserve a value swap and prevent duplicate labels.
-                while len(selected) >= 2:
-                    row = selected.pop()
-                    donor = next((j for j in selected if values[j] != values[row]), None)
-                    if donor is None:
-                        raise ValueError("swap needs distinct values in selected rows")
-                    selected.remove(donor)
+                for row, donor in _swap_pairs(values, selected):
                     changes[row] = (values[donor], donor)
                     changes[donor] = (values[row], row)
-                if selected:
-                    raise ValueError("swap needs an even selected row count")
             else:
                 for row in selected:
                     old = values[row]
