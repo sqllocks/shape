@@ -190,6 +190,8 @@ Lane: [E4](lane_status/E4.md) (`lane/E4`).
 
 ### WP5. Expose semantic model folder and workspace reads
 
+Lane: [E5](lane_status/E5.md) (`lane/E5`).
+
 - **Scope.** Add schema-only access for a TMDL definition directory and a Power BI project
   with an unambiguous semantic model folder. Reuse the parser and preserve original identifiers,
   declared relationships, measures and roles with explicit omissions. Keep existing generation

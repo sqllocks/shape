@@ -72,6 +72,7 @@ synapse = "shape_fabric:SynapseSink"
 eventhouse = "shape_fabric.eventhouse_source:EventhouseSource"
 onelake = "shape_fabric:LakehouseSource"
 semantic-model = "shape_fabric.semantic_source:SemanticModelSource"
+tmdl = "shape_fabric.semantic_catalog:TmdlSource"
 
 [tool.setuptools.packages.find]
 where = ["src"]

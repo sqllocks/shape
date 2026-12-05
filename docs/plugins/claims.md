@@ -87,13 +87,22 @@ Additional fields are `validation`, `model_id`, `fact` and `log` (null for contr
 The initial split is dev; deterministic partitioning is a separate feature. Item ids are hashes
 of generator version, seed, table, key and field. Output is sorted by id with canonical JSON keys.
 
-Model paraphrasing requires the optional `model` extra and explicit `--model ID --cache DIR`.
-Cache keys include model id, seed, input claim and request version. Preserve the cache with the
-fixture: a provider's first response is not guaranteed reproducible merely because it accepts a
-seed. Repeated requests use the stored response. Changed text is marked `unvalidated`; only exact
-identity passes the conservative deterministic fact-preservation check. Unvalidated items cannot
-enter sealed data. Construction labels remain recorded, but are not validated labels for changed
-model text. Tests replay recorded responses and never call a live model.
+Paraphrase backends: `codex-cli` (default, uses your Codex subscription),
+`openai-api` (optional, needs an API key). Set `--model ID --cache DIR` to opt in.
+For the default backend, install the Codex CLI and run `codex login` to sign in
+with ChatGPT. Shape checks `codex login status`, sends the seeded prompt to
+`codex exec` through stdin using `-`, and reads the final reply from the file
+selected by `--output-last-message`. The CLI handles sign-in. See the official
+[non-interactive mode](https://developers.openai.com/codex/noninteractive),
+[CLI reference](https://developers.openai.com/codex/cli/reference), and
+[authentication](https://developers.openai.com/codex/auth) documentation.
+
+Select `--backend openai-api` and install the plugin's `model` extra to use the
+API backend. Preserve the response cache with the fixture. An uncached response
+can vary even when the prompt includes a seed. Model items record `model_backend`
+and `model_id`. Changed text is marked `unvalidated`; only exact identity passes
+the deterministic fact-preservation check. Unvalidated items cannot enter
+sealed data. Tests replay recorded responses without calling either live backend.
 
 Discovery operation: `render_claims` on platform `synthetic-claims`. All rendering, template,
 item-schema and text-strategy surfaces are experimental.
@@ -101,7 +110,7 @@ item-schema and text-strategy surfaces are experimental.
 For entity swaps, target the subject column and supply `entity_fact_columns`, a map from table
 name to an unchanged companion fact column. Claims pair the swapped subject with that retained
 fact, while evidence retains the original subject. Missing or identity-column companions fail
-closed. This prevents rendering an identity rename instead of a fact attributed to the wrong subject.
+closed. Rows with a null companion are omitted. This prevents rendering an identity rename instead of a fact attributed to the wrong subject.
 
 Each rendered attack uses its own change record and the original fact. Changes to another column
 in a combined corruption plan cannot alter that claim's subject or companion fact. This keeps
