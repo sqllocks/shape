@@ -12,6 +12,7 @@ _Operation = Literal[
     "ontology_claims",
     "claim_difficulty",
     "partition_claims",
+    "check_claim_holdout",
     "omit_claim_fact",
     "structure_claims",
     "score_claims",
@@ -579,6 +580,14 @@ _REGISTRATIONS = {
                         (),
                         "No external access.",
                         "Experimental magnitude dial; units depend on corruption kind.",
+                    ),
+                    OperationCapability(
+                        "check_claim_holdout",
+                        "synthetic_ground_truth",
+                        "shape_claims.splits.check_holdout",
+                        (),
+                        "Read local synthetic claim items.",
+                        "Experimental check for sealed canaries, copied text and shared keys.",
                     ),
                     OperationCapability(
                         "partition_claims",

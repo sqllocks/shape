@@ -20,6 +20,9 @@ Status: available.
 - Targeting 0.9.6: experimental key-hashed dev/tune/sealed claim splits and a command
   listing planted sealed markers. Unvalidated text is excluded from sealed data.
 
+- Targeting 0.9.6: `shape claims check-holdout` reports sealed markers, copied
+  sealed text and key groups that cross into dev or tune.
+
 - Targeting 0.9.6: experimental joined claim evidence using Shape relationships,
   partial support, wrong-row distractors and irrelevant-row padding with provenance.
 

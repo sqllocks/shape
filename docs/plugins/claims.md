@@ -257,6 +257,25 @@ Store sealed data separately and do not tune on it. This claim-specific marker f
 [the existing canary guidance](../CANARIES.md); data-quality canary make/check commands keep their
 existing behavior. Discovery operation: `partition_claims`.
 
+### Check sealed holdout integrity
+
+`shape claims check-holdout ITEMS` reads a combined generated JSONL file and
+prints a JSON report with the sealed canaries and any leaks. It checks dev
+and tune claims, evidence and paraphrase text for sealed canaries and complete
+sealed claims or passages embedded in other text. A model paraphrase rendered
+as the claim is checked in that field. Optional `paraphrase` and
+`paraphrase_text` fields are checked too. Text comparison is case-sensitive
+and ignores whitespace differences. The checker strips the planted suffix
+from the sealed evidence before comparing its text. It also reports a key
+group present in both sealed and another split, even if the text differs.
+
+Each finding identifies the destination item, split and field, the matching
+text or key, and the sealed source item IDs. Exit 0 means the report found
+no leaks, 1 means leaks were found, and 2 means the input was invalid or
+unreadable. This checks text reuse and shared keys. It does not detect
+semantic rewording across different keys. Discovery operation:
+`check_claim_holdout`.
+
 ## Experimental difficulty dial
 
 `shape claims generate` accepts `--difficulty MAGNITUDE` to override numeric and date
