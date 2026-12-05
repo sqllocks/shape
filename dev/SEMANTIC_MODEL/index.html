@@ -1133,6 +1133,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semantic model profiles
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -1149,6 +1167,58 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#browse-semantic-model-definitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Browse semantic model definitions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-and-profile-workspace-rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read and profile workspace rows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notebook-profiles-and-roles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notebook profiles and roles
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -6387,6 +6457,47 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#browse-semantic-model-definitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Browse semantic model definitions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-and-profile-workspace-rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read and profile workspace rows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notebook-profiles-and-roles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notebook profiles and roles
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -6406,6 +6517,67 @@
 
 
 <h1 id="semantic-model-profiles">Semantic model profiles<a class="headerlink" href="#semantic-model-profiles" title="Permanent link">&para;</a></h1>
+<h2 id="browse-semantic-model-definitions">Browse semantic model definitions<a class="headerlink" href="#browse-semantic-model-definitions" title="Permanent link">&para;</a></h2>
+<p>Discover the two adapters with <code>shape.engine_capabilities(platform="semantic-model")</code>.
+The <code>tmdl</code> adapter accepts a TMDL definition directory, a semantic model folder,
+or a Power BI project directory or <code>.pbip</code> file. Select a semantic model folder
+explicitly when the project contains several.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">shape.plugins.host</span><span class="w"> </span><span class="kn">import</span> <span class="n">default_host</span>
+
+<span class="n">host</span> <span class="o">=</span> <span class="n">default_host</span><span class="p">()</span>
+<span class="n">local</span> <span class="o">=</span> <span class="n">host</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"shape.sources"</span><span class="p">,</span> <span class="s2">"tmdl"</span><span class="p">)</span>
+<span class="n">catalog</span> <span class="o">=</span> <span class="n">local</span><span class="o">.</span><span class="n">read_catalog</span><span class="p">(</span><span class="s2">"SalesProject"</span><span class="p">)</span>
+<span class="n">fields</span> <span class="o">=</span> <span class="n">local</span><span class="o">.</span><span class="n">schema</span><span class="p">(</span><span class="s2">"SalesProject"</span><span class="p">,</span> <span class="n">table</span><span class="o">=</span><span class="s2">"Sales"</span><span class="p">)</span>
+</code></pre></div>
+<p>The catalog preserves original table and column names, declared data types,
+calculated-column expressions, measures, hierarchy levels, declared relationship
+endpoints and cardinalities, cross filter direction, and role filters. Partition
+expressions are metadata. Reading rows requires a deployed model or an authorized
+backing source. The <code>omissions</code> list identifies unrepresented metadata and
+unknown column types whose Arrow schema uses strings. The catalog captures role
+permissions and filters. It omits member assignments. Generation imports continue
+to use the existing <code>import-schema</code> workflow.</p>
+<p>The catalog combines object declarations split across TMDL files and reports
+conflicting declarations. Fenced expression bodies retain their whitespace, and
+quoted text properties are decoded to their declared values.</p>
+<p>The workspace adapter accepts a workspace name or ID and an optional semantic model
+name or item ID. Percent-encode names containing URI delimiters. A workspace URI
+returns visible models with IDs. A model URI returns the same catalog as a TMDL
+folder, with the workspace and item IDs.</p>
+<div class="highlight"><pre><span></span><code><span class="n">remote</span> <span class="o">=</span> <span class="n">host</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"shape.sources"</span><span class="p">,</span> <span class="s2">"semantic-model"</span><span class="p">)</span>
+<span class="n">models</span> <span class="o">=</span> <span class="n">remote</span><span class="o">.</span><span class="n">read_catalog</span><span class="p">(</span><span class="s2">"semantic-model://Sales%20Workspace"</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="s2">"cli"</span><span class="p">)</span>
+<span class="n">catalog</span> <span class="o">=</span> <span class="n">remote</span><span class="o">.</span><span class="n">read_catalog</span><span class="p">(</span><span class="s2">"semantic-model://Sales%20Workspace/Retail"</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="s2">"cli"</span><span class="p">)</span>
+</code></pre></div>
+<p>Workspace catalogs accept <code>credential=</code> or <code>auth="fabric"</code>, <code>"cli"</code>, <code>"msi"</code>,
+<code>"spn"</code> or <code>"device-code"</code>. Listing requires visibility into the workspace.
+Fabric Get Definition requires read and write permissions on the model even
+though the catalog only reads metadata. A definition may require extra
+permissions when an encrypted sensitivity label protects it.
+<a href="https://learn.microsoft.com/en-us/rest/api/fabric/semanticmodel/items/get-semantic-model-definition">Get Semantic Model Definition</a></p>
+<h2 id="read-and-profile-workspace-rows">Read and profile workspace rows<a class="headerlink" href="#read-and-profile-workspace-rows" title="Permanent link">&para;</a></h2>
+<p>Outside a notebook, use <code>auth="spn"</code> with <code>tenant_id</code>, <code>client_id</code> and
+<code>client_secret</code>. The secret may be a credential reference such as
+<code>env://MODEL_CLIENT_SECRET</code>. This route needs semantic-link-sempy 0.12 or newer
+and a service principal allowed by the tenant and workspace to access the model
+and run DAX. A model profile also needs the permissions for measures and read-only
+TOM role metadata described below. Named role filtering uses the notebook identity.
+<a href="https://learn.microsoft.com/en-us/fabric/data-science/semantic-link-service-principal-support">Semantic link service principal support</a></p>
+<div class="highlight"><pre><span></span><code><span class="n">sign_in</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"auth"</span><span class="p">:</span> <span class="s2">"spn"</span><span class="p">,</span>
+    <span class="s2">"tenant_id"</span><span class="p">:</span> <span class="n">tenant_id</span><span class="p">,</span>
+    <span class="s2">"client_id"</span><span class="p">:</span> <span class="n">client_id</span><span class="p">,</span>
+    <span class="s2">"client_secret"</span><span class="p">:</span> <span class="s2">"env://MODEL_CLIENT_SECRET"</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">uri</span> <span class="o">=</span> <span class="s2">"semantic-model://Sales%20Workspace/Retail/Sales"</span>
+<span class="n">schema</span> <span class="o">=</span> <span class="n">remote</span><span class="o">.</span><span class="n">schema</span><span class="p">(</span><span class="n">uri</span><span class="p">,</span> <span class="o">**</span><span class="n">sign_in</span><span class="p">)</span>
+<span class="n">batches</span> <span class="o">=</span> <span class="n">remote</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">uri</span><span class="p">,</span> <span class="n">max_rows</span><span class="o">=</span><span class="mi">250</span><span class="p">,</span> <span class="o">**</span><span class="n">sign_in</span><span class="p">)</span>
+<span class="n">profile</span> <span class="o">=</span> <span class="n">remote</span><span class="o">.</span><span class="n">profile_model</span><span class="p">(</span><span class="n">uri</span><span class="p">,</span> <span class="n">max_rows</span><span class="o">=</span><span class="mi">250</span><span class="p">,</span> <span class="o">**</span><span class="n">sign_in</span><span class="p">)</span>
+</code></pre></div>
+<p>Use a table URI to read rows. For <code>profile_model</code>, omit the table to profile the
+whole model. Service principal reads and <code>profile_model</code> default to 1,000 rows per
+table. They use DAX <code>TOPN</code> and reject responses that exceed the requested cap.
+Hosted verification remains pending R1 qualification.</p>
+<h2 id="notebook-profiles-and-roles">Notebook profiles and roles<a class="headerlink" href="#notebook-profiles-and-roles" title="Permanent link">&para;</a></h2>
 <p>Install <code>sqllocks-shape-fabric[semantic-link]</code> in a Fabric notebook. <code>sempy</code> signs in as the
 notebook user; credentials are never URI components or profile fields.</p>
 <div class="highlight"><pre><span></span><code>shape<span class="w"> </span>profile-model<span class="w"> </span>Workspace/Model<span class="w"> </span>-o<span class="w"> </span>model.shape
@@ -6451,8 +6623,7 @@ format/version 1 continues to apply.</p>
 score zero and are excluded from numeric drift gates. Numeric columns use the existing gates
 and thresholds. Ordering alone in the measures/roles lists does not count as a change.</p>
 <p>Object-level security, calculation groups, perspectives, translations and DirectLake-specific
-behavior are outside this workflow. Live role/measure fixtures await the Owner's decision;
-offline fake sempy tests verify the behavior on every PR.</p>
+behavior are outside this workflow. Offline fake sempy tests verify the behavior on every PR.</p>
 <p><a class="docs-problem" href="https://github.com/sqllocks/shape/issues/new?template=docs-problem.yml&amp;title=Docs+problem%3A+Semantic+model+profiles&amp;page-url=https%3A%2F%2Fdocs.shapedata.ai%2Fdev%2FSEMANTIC_MODEL%2F">Report a problem with this page</a></p>
 
 

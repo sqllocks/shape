@@ -6826,8 +6826,17 @@ and today's date. If the page says preview, the call does not go in; open an iss
 <td>GA</td>
 <td>n/a</td>
 <td>https://learn.microsoft.com/en-us/rest/api/fabric/core/long-running-operations/get-operation-result</td>
-<td>2026-11-14</td>
-<td>plugins/shape-fabric/tests/test_live_git_sync.py</td>
+<td>2026-12-03</td>
+<td>plugins/shape-fabric/src/shape_fabric/fabric_api.py, plugins/shape-fabric/tests/test_live_git_sync.py</td>
+</tr>
+<tr>
+<td>rest</td>
+<td>POST /v1/workspaces/{workspace_id}/semanticModels/{semantic_model_id}/getDefinition</td>
+<td>GA</td>
+<td>n/a</td>
+<td>https://learn.microsoft.com/en-us/rest/api/fabric/semanticmodel/items/get-semantic-model-definition</td>
+<td>2026-12-03</td>
+<td>plugins/shape-fabric/src/shape_fabric/fabric_api.py</td>
 </tr>
 <tr>
 <td>rest</td>
@@ -6927,6 +6936,15 @@ and today's date. If the page says preview, the call does not go in; open an iss
 <td>https://learn.microsoft.com/en-us/rest/api/fabric/articles/item-management/item-management-overview</td>
 <td>2026-11-14</td>
 <td>plugins/shape-fabric/src/shape_fabric/scenarios.py</td>
+</tr>
+<tr>
+<td>item-type</td>
+<td>SemanticModel</td>
+<td>GA</td>
+<td>n/a</td>
+<td>https://learn.microsoft.com/en-us/rest/api/fabric/semanticmodel/items/get-semantic-model-definition</td>
+<td>2026-12-03</td>
+<td>plugins/shape-fabric/src/shape_fabric/semantic_catalog.py</td>
 </tr>
 <tr>
 <td>runtime</td>
@@ -7174,6 +7192,11 @@ smaller batch; the source does not use Kusto export or streaming reads.
 The source reserves <code>__shape_read_row</code> and <code>__shape_read_order</code> as paging helper
 names and refuses a table containing either name before requesting its rows.</p>
 <h2 id="semantic-model-metadata-and-role-reads">Semantic model metadata and role reads<a class="headerlink" href="#semantic-model-metadata-and-role-reads" title="Permanent link">&para;</a></h2>
+<p>Workspace discovery uses List Workspaces and List Items. Get Definition uses the
+<code>TMDL</code> format and needs read and write access to the semantic model. The Microsoft
+Learn reference documents both immediate definitions and long-running operations.
+Hosted verification remains pending R1 qualification.
+<a href="https://learn.microsoft.com/en-us/rest/api/fabric/semanticmodel/items/get-semantic-model-definition">Get Semantic Model Definition</a></p>
 <p>See <a href="../SEMANTIC_MODEL/">Semantic model profiles</a> for measures and read-only TOM roles.
 <code>semantic-model://</code> supports <code>as_role</code> for native role-filtered DAX reads and retains hidden-column
 metadata. <code>export-model --from-profile MODEL.shape</code> preserves model-owned measures and roles;

@@ -6765,6 +6765,11 @@ does not certify sampled uniqueness or the state of a disabled constraint.</p>
 catalog of tables with declared Arrow schemas and service row counts where available.
 <code>schema_artifact</code> resolves to <code>Sink.ddl(uri, table, schema, **options)</code> and returns
 offline KQL. See <a href="../plugins/fabric-writers/#browse-and-export-eventhouse-schemas">Eventhouse catalog and export</a>.</p>
+<p>For <code>platform="semantic-model"</code>, the <code>tmdl</code> adapter opens a local definition
+directory or Power BI project folder without signing in. The <code>semantic-model</code>
+adapter lists visible workspace models or reads a selected model's definition
+through <code>Source.read_catalog</code>. Its row and profile operations use semantic link.
+<a href="../SEMANTIC_MODEL/#browse-semantic-model-definitions">Semantic model source examples</a></p>
 <table>
 <thead>
 <tr>
