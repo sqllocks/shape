@@ -84,7 +84,13 @@ def test_stale_claims_match_typed_python_input(tmp_path, kind, strings, values, 
 
 @pytest.mark.parametrize(
     ("kind", "value"),
-    [("date", "2026-02-30"), ("date", 10), ("timestamp", "2026-01-10")],
+    [
+        ("date", "2026-02-30"),
+        ("date", 10),
+        ("timestamp", "2026-01-10"),
+        ("timestamp", "2026-01-10T10:30:00+00:99"),
+        ("timestamp", "0001-01-01T00:00:00+01:00"),
+    ],
 )
 def test_invalid_iso_value_reports_column_and_row(tmp_path, capsys, kind, value):
     status, output = generate(tmp_path, document(kind, [value]))
