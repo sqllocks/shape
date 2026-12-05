@@ -86,7 +86,8 @@ def test_frozen_registry_is_scoped_and_does_not_leak(
     original = dict(extension_environment)
     frozen = reference_environment(extension_environment, tmp_path / "startup")
     entries = registry(frozen, tmp_path)
-    assert len(entries) == 194
+    assert len(entries) == 195
+    assert any(entry["group"] == "shape.sources" and entry["name"] == "tmdl" for entry in entries)
     assert not any(entry["name"] == "docs-example" for entry in entries)
     assert extension_environment == original
     assert any(entry["name"] == "docs-example" for entry in registry(original, tmp_path))

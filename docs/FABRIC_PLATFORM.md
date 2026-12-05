@@ -39,7 +39,8 @@ and today's date. If the page says preview, the call does not go in; open an iss
 | rest | GET /v1/workspaces/{workspace_id}/items/{item_id}/jobs/instances/{run_id} | GA | n/a | https://learn.microsoft.com/en-us/rest/api/fabric/core/job-scheduler/get-item-job-instance | 2026-11-14 | src/shape/scale/jobs.py |
 | rest | POST /v1/workspaces/{workspace_id}/items/{item_id}/jobs/instances/{run_id}/cancel | GA | n/a | https://learn.microsoft.com/en-us/rest/api/fabric/core/job-scheduler/cancel-item-job-instance | 2026-11-14 | src/shape/scale/jobs.py |
 | rest | GET /v1/operations/{operation_id} | GA | n/a | https://learn.microsoft.com/en-us/rest/api/fabric/core/long-running-operations/get-operation-state | 2026-11-14 | plugins/shape-fabric/src/shape_fabric/fabric_api.py, src/shape/scale/spark.py, plugins/shape-fabric/tests/test_live_git_sync.py |
-| rest | GET /v1/operations/{operation_id}/result | GA | n/a | https://learn.microsoft.com/en-us/rest/api/fabric/core/long-running-operations/get-operation-result | 2026-11-14 | plugins/shape-fabric/tests/test_live_git_sync.py |
+| rest | GET /v1/operations/{operation_id}/result | GA | n/a | https://learn.microsoft.com/en-us/rest/api/fabric/core/long-running-operations/get-operation-result | 2026-12-03 | plugins/shape-fabric/src/shape_fabric/fabric_api.py, plugins/shape-fabric/tests/test_live_git_sync.py |
+| rest | POST /v1/workspaces/{workspace_id}/semanticModels/{semantic_model_id}/getDefinition | GA | n/a | https://learn.microsoft.com/en-us/rest/api/fabric/semanticmodel/items/get-semantic-model-definition | 2026-12-03 | plugins/shape-fabric/src/shape_fabric/fabric_api.py |
 | rest | GET /v1/workspaces/{workspace_id}/git/connection | GA | n/a | https://learn.microsoft.com/en-us/rest/api/fabric/core/git/get-connection | 2026-11-14 | plugins/shape-fabric/tests/test_live_git_sync.py |
 | rest | GET /v1/workspaces/{workspace_id}/git/status | GA | n/a | https://learn.microsoft.com/en-us/rest/api/fabric/core/git/get-status | 2026-11-14 | plugins/shape-fabric/tests/test_live_git_sync.py |
 | rest | POST /v1/workspaces/{workspace_id}/git/updateFromGit | GA | n/a | https://learn.microsoft.com/en-us/rest/api/fabric/core/git/update-from-git | 2026-11-14 | plugins/shape-fabric/tests/test_live_git_sync.py |
@@ -51,6 +52,7 @@ and today's date. If the page says preview, the call does not go in; open an iss
 | item-type | Notebook | GA | n/a | https://learn.microsoft.com/en-us/rest/api/fabric/articles/item-management/item-management-overview | 2026-11-14 | plugins/shape-fabric/src/shape_fabric/notebook.py, plugins/shape-fabric/src/shape_fabric/scenarios.py, src/shape/scale/spark.py, plugins/shape-fabric/tests/test_live_git_sync.py |
 | item-type | Environment | GA | n/a | https://learn.microsoft.com/en-us/rest/api/fabric/articles/item-management/item-management-overview | 2026-11-14 | plugins/shape-fabric/src/shape_fabric/scenarios.py |
 | item-type | Lakehouse | GA | n/a | https://learn.microsoft.com/en-us/rest/api/fabric/articles/item-management/item-management-overview | 2026-11-14 | plugins/shape-fabric/src/shape_fabric/scenarios.py |
+| item-type | SemanticModel | GA | n/a | https://learn.microsoft.com/en-us/rest/api/fabric/semanticmodel/items/get-semantic-model-definition | 2026-12-03 | plugins/shape-fabric/src/shape_fabric/semantic_catalog.py |
 | runtime | 2.0 | GA | 2028-08-31 | https://learn.microsoft.com/en-us/fabric/data-engineering/lifecycle | 2026-11-14 | integrations/fabric |
 | runtime | 1.3 | retired | 2026-09-30 | https://learn.microsoft.com/en-us/fabric/data-engineering/lifecycle | 2026-11-14 | integrations/fabric |
 
@@ -249,6 +251,12 @@ The source reserves `__shape_read_row` and `__shape_read_order` as paging helper
 names and refuses a table containing either name before requesting its rows.
 
 ## Semantic model metadata and role reads
+
+Workspace discovery uses List Workspaces and List Items. Get Definition uses the
+`TMDL` format and needs read and write access to the semantic model. The Microsoft
+Learn reference documents both immediate definitions and long-running operations.
+Hosted verification remains pending R1 qualification.
+[Get Semantic Model Definition](https://learn.microsoft.com/en-us/rest/api/fabric/semanticmodel/items/get-semantic-model-definition)
 
 See [Semantic model profiles](SEMANTIC_MODEL.md) for measures and read-only TOM roles.
 `semantic-model://` supports `as_role` for native role-filtered DAX reads and retains hidden-column

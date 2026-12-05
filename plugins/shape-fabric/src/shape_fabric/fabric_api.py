@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any
 from urllib.parse import quote, urlsplit
 
@@ -201,6 +201,20 @@ class FabricApi:
 
     def find_item(self, workspace_id: str, item_type: str, name: str) -> dict[str, Any] | None:
         """The item of ``item_type`` called ``name``, or ``None``."""
+        return next(
+            (
+                item
+                for item in self._items(workspace_id, item_type)
+                if item.get("displayName") == name
+            ),
+            None,
+        )
+
+    def list_items(self, workspace_id: str, item_type: str) -> list[dict[str, Any]]:
+        """All visible items of the selected type, following continuation tokens."""
+        return list(self._items(workspace_id, item_type))
+
+    def _items(self, workspace_id: str, item_type: str) -> Iterator[dict[str, Any]]:
         url = f"{FABRIC_API}/workspaces/{_seg(workspace_id)}/items?type={quote(item_type)}"
         token = ""
         seen: set[str] = set()
@@ -210,11 +224,45 @@ class FabricApi:
                 "the item listing",
             )
             for item in _rows(doc, "the item listing"):
-                if item.get("displayName") == name:
-                    return dict(item)
+                yield dict(item)
             token = _next_page(doc, seen, "the item listing")
             if not token:
-                return None
+                return
+
+    def semantic_model_definition(self, workspace_id: str, model_id: str) -> dict[str, Any]:
+        """Get the selected model's TMDL definition, including asynchronous results."""
+        if not is_guid(workspace_id) or not is_guid(model_id):
+            raise FabricApiError("semantic model definition requires workspace and item GUIDs")
+        response = self._request(
+            "POST",
+            f"{FABRIC_API}/workspaces/{_seg(workspace_id)}/semanticModels/{_seg(model_id)}"
+            "/getDefinition?format=TMDL",
+            ok=(200, 202),
+        )
+        what = "the semantic model definition"
+        if response.status == 202:
+            try:
+                location = operation_url(response.headers.get("location", "")) or ""
+                url = urlsplit(location)
+                path = url.path.rstrip("/").split("/")
+            except ValueError:
+                raise OperationUrlError("invalid semantic model definition operation URL") from None
+            if (
+                len(path) != 4
+                or path[:3] != ["", "v1", "operations"]
+                or (not is_guid(path[3]) or url.query or url.fragment)
+            ):
+                raise OperationUrlError("invalid semantic model definition operation URL")
+            location = f"{FABRIC_API}/operations/{path[3]}"
+            self._await(
+                location,
+                "semantic model definition",
+                model_id,
+                _retry_after(response.headers.get("retry-after")),
+                action="getting",
+            )
+            response = self._request("GET", location + "/result", ok=(200,))
+        return _document(response, what)
 
     def create_item(self, workspace_id: str, body: dict[str, Any]) -> dict[str, Any]:
         """Create an item from an Items API ``body``; follow a long-running creation to its end.
@@ -250,13 +298,22 @@ class FabricApi:
             raise FabricApiError(f"the {kind} {name!r} was accepted but is not in the workspace")
         return found
 
-    def _await(self, location: str, kind: str, name: str, wait: float = POLL_SECONDS) -> None:
+    def _await(
+        self,
+        location: str,
+        kind: str,
+        name: str,
+        wait: float = POLL_SECONDS,
+        *,
+        action: str = "creating",
+    ) -> None:
+        operation = f"{action} the {kind} {name!r}"
         if not location:
-            raise FabricApiError(f"creating the {kind} {name!r}: no operation URL to follow")
+            raise FabricApiError(f"{operation}: no operation URL to follow")
         polled = operation_url(location)
         if polled is None:
             raise OperationUrlError(  # a FabricApiError (G7-eval, #434) and a ValueError (#434)
-                f"creating the {kind} {name!r}: the operation URL is off the Fabric API: "
+                f"{operation}: the operation URL is off the Fabric API: "
                 f"{urlsplit(location).netloc!r}"
             )
         location = polled
@@ -267,26 +324,25 @@ class FabricApi:
                 raise ValueError(f"{location} is outside {FABRIC_API}")
         except ValueError as exc:
             raise OperationUrlError(
-                f"creating the {kind} {name!r}: the operation URL is not on {FABRIC_API} ({exc})"
+                f"{operation}: the operation URL is not on {FABRIC_API} ({exc})"
             ) from None
         for _ in range(POLL_LIMIT):
             self._sleep(wait)
             answer = self._request("GET", location)
-            state = _document(answer, f"the operation creating the {kind} {name!r}")
+            state = _document(answer, f"the operation {operation}")
             status = state.get("status", "")
             if status == "Succeeded":
                 return
             if status == "Failed":
                 error = state.get("error") or {}
                 raise FabricApiError(
-                    f"creating the {kind} {name!r} failed (HTTP {answer.status}): "
-                    f"{_error_detail(error)}"
+                    f"{operation} failed (HTTP {answer.status}): {_error_detail(error)}"
                 )
             if status not in _RUNNING:
                 # Cancelled, or a final state this client does not know: waiting cannot help.
-                raise FabricApiError(f"creating the {kind} {name!r} ended with status {status!r}")
+                raise FabricApiError(f"{operation} ended with status {status!r}")
             wait = _retry_after(answer.headers.get("retry-after"))
-        raise FabricApiError(f"creating the {kind} {name!r} timed out")
+        raise FabricApiError(f"{operation} timed out")
 
     def delete_item(self, workspace_id: str, item_id: str) -> None:
         """Delete an item (the live tests remove what they made)."""
