@@ -185,7 +185,8 @@ for a benchmark. `shape_claims.splits.partition` hashes table and primary key wi
 uses fixed percentage buckets. Seed, row position, wording and dataset size do not affect the
 bucket. Variants sharing a table/key stay together. Reordering or appending rows preserves splits.
 
-Unvalidated items that would enter sealed are assigned dev instead and record that exclusion.
+A key group that hashes to sealed moves entirely to dev if any item in the group is unvalidated.
+Every item in that group records the exclusion from sealed.
 Every sealed group gets a deterministic `SHAPE_CLAIM_CANARY_...` marker in evidence and a `canary`
 field. `shape claims canaries ITEMS` lists unique markers as JSON. `partition` records thresholds,
 hash bucket and key. Repartitioning with the same thresholds is idempotent.
