@@ -974,11 +974,13 @@ class FakeDatabricksCursor:
         self.server = server
         self._read_sql = ""
         self._result: list[tuple[Any, ...]] = []
+        self._arrow_offset = 0
 
     def execute(self, sql: str, parameters: Sequence[Any] | None = None) -> None:
         s = self.server
         s.events.append(("execute", sql, list(parameters) if parameters is not None else None))
         self._read_sql = sql
+        self._arrow_offset = 0
         if sql in s.catalog_answers:
             names, rows = s.catalog_answers[sql]
             self.description = [(name,) for name in names]
@@ -1061,6 +1063,15 @@ class FakeDatabricksCursor:
         """Databricks connector Arrow result, configured by ``arrow_results``."""
         self.server.events.append(("fetchall_arrow", self._read_sql))
         return self.server.arrow_results[self._read_sql]
+
+    def fetchmany_arrow(self, size: int) -> Any:
+        self.server.events.append(("fetchmany_arrow", self._read_sql, size))
+        table = self.server.arrow_results[self._read_sql]
+        if table is None:
+            return None
+        rows = table.slice(self._arrow_offset, size)
+        self._arrow_offset += rows.num_rows
+        return rows
 
 
 class FakeDatabricksConnection:
