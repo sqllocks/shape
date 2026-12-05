@@ -19,7 +19,7 @@ from shape_claims.corruptions import KINDS, ClaimCorruption, ClaimPlan
 from shape_claims.difficulty import with_difficulty
 from shape_claims.render import dumps, render
 from shape_claims.splits import partition
-from shape_claims.structure import structure
+from shape_claims.structure import omitted_facts, structure
 
 from shape.cli.main import main as shape_main
 from shape.generation.schema import Relationship
@@ -84,7 +84,13 @@ def generate(rows=200, seed=42):
             if name == "partial"
             else {"distractor": True, "padding": 1}
         )
-        items.extend(structure(controls, {name: facts, "roles": parents}, **options))
+        if name == "joined":
+            # Keep the fixture size fixed while exercising both supported and omitted evidence.
+            midpoint = len(controls) // 2
+            items.extend(structure(controls[:midpoint], {name: facts, "roles": parents}, **options))
+            items.extend(omitted_facts(controls[midpoint:]))
+        else:
+            items.extend(structure(controls, {name: facts, "roles": parents}, **options))
     return partition(items)
 
 

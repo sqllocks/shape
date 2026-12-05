@@ -183,11 +183,11 @@ independent of input order. Exactly 1,800 labels are recovered. Bucket counts ne
 Both intervals exclude 90%; the diagnostic test lists these without failing. It also lists buckets
 below 30 items. The fixture has no such buckets.
 
-Coverage is incomplete: all seven corruption kinds are generated, plus controls, partial support
-and distractors, but `unsupported` has no shipped generation path. The strict
-`test_all_shipped_labels_are_generated` assertion fails with
-`generator cannot produce shipped labels: ['unsupported']`. Do not treat this suite as a complete
-acceptance pass until that generator gap is resolved. Do not manufacture labels to hide the gap.
+The strict coverage test verifies all five construction labels. For the default
+2,000-item run, the generator produces 800 supported, 700 contradicted, 300
+mismatched-evidence, 100 outdated and 100 unsupported items. Unsupported items
+come from the shipped omitted-fact structure. The fixture exercises all seven
+corruption kinds, joined evidence, partial support, distractors and padding.
 
 Synthetic data tunes and stress-tests a verification engine. It is not human-labelled gold and
 must never back a public accuracy claim.

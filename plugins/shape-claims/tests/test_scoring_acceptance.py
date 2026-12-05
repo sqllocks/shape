@@ -193,6 +193,7 @@ def test_claim_labels_follow_recorded_facts(run):
         "corrupt_claims",
         "render_claims",
         "structure_claims",
+        "omit_claim_fact",
         "score_claims",
         "partition_claims",
         "claim_difficulty",
@@ -235,6 +236,20 @@ def test_claim_labels_follow_recorded_facts(run):
             )
         assert item["claim"].startswith(claim_prefix)
         assert item["claim"][len(claim_prefix) :].startswith((".", " and "))
+        if item["kind"] == "omitted_fact":
+            assert log is None and item["label"] == "unsupported" and item["difficulty"] == 1
+            assert item["claim"] == claim_prefix + "."
+            marker = " " + item["canary"] if item["split"] == "sealed" else ""
+            assert item["evidence"] == f"The synthetic register identifies record {key}." + marker
+            assert field not in item["evidence"]
+            assert evidence == {
+                "omitted_fact": {
+                    "fact": item["fact"],
+                    "difficulty": 1,
+                    "label": "unsupported",
+                }
+            }
+            continue
         if evidence and evidence["distractor"]:
             other = evidence["distractor"]
             evidence_prefix = (
@@ -406,3 +421,10 @@ def test_all_shipped_labels_are_generated(run):
     assert produced == LABELS, (
         f"generator cannot produce shipped labels: {sorted(LABELS - produced)}"
     )
+    assert collections.Counter(row["label"] for row in items) == {
+        "supported": 800,
+        "contradicted": 700,
+        "mismatched_evidence": 300,
+        "outdated": 100,
+        "unsupported": 100,
+    }
