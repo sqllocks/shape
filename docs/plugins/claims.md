@@ -211,3 +211,35 @@ magnitude, not a calibrated prediction of a verification engine's performance.
 
 The chosen number occurs in each change record, rendered item and scoring difficulty group.
 Discovery operation: `claim_difficulty`. Default generation and legacy chaos bytes are unchanged.
+
+## Experimental ontology seed tables
+
+O*NET and ESCO are optional sources of occupation identifiers and titles. Numeric training-hour
+facts are invented using the seed and are clearly marked synthetic. They are not official
+vocational facts, recommendations or measurements. No raw dataset is shipped. The tiny test
+fixtures use invented demonstration occupations and include `ATTRIBUTION.json`.
+
+Download only with the explicit `shape claims download --source SOURCE --url URL --sha256 HASH
+-o PATH` command. Supply an official HTTPS download URL and independently obtained SHA-256 for
+your selected release. The command refuses other hosts, redirects outside the source host set,
+existing output, oversized responses and checksum mismatches. No download occurs at import,
+preparation, rendering or test time. The downloader supports responses up to 256 MiB.
+
+Extract the desired table locally, then use `shape claims prepare-ontology INPUT --source SOURCE
+--source-version VERSION --seed SEED -o PREPARED`. O*NET input is tab-delimited Occupation Data.txt
+with O*NET-SOC Code and Title columns. ESCO input is an occupations CSV with conceptUri and
+preferredLabel columns. Preparation writes a normal claim input, sorted by occupation id, with
+synthetic numeric values, source version, file checksum, changes notice and attribution. Generate
+claims from PREPARED using the usual generate command. Attribution and source metadata are carried
+into every generated JSONL item. Keep the prepared input with the fixture for reproducibility.
+
+O*NET attribution credits the selected database version and USDOL/ETA, links
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), retains the O*NET trademark notice,
+and states that Shape added synthetic values and that USDOL/ETA has not approved, endorsed or
+tested the modifications. See [O*NET's database license](https://www.onetcenter.org/license_db.html).
+ESCO attribution credits the European Union, version and [ESCO](https://esco.ec.europa.eu/),
+links the [Commission reuse notice](https://commission.europa.eu/legal-notice_en), and identifies
+synthetic additions. Check the selected release for any specific third-party notices.
+
+Discovery operation: `ontology_claims`. These datasets supply context for synthetic stress tests;
+they do not turn construction labels into human-labelled gold or justify public accuracy claims.
