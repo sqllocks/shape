@@ -42,7 +42,9 @@ def test_recorded_model_cache_and_validation(tmp_path):
         )
 
     client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
-    strategy = CachedModelStrategy(model_id=fixture["model_id"], cache=tmp_path, client=client)
+    strategy = CachedModelStrategy(
+        model_id=fixture["model_id"], cache=tmp_path, backend="openai-api", client=client
+    )
     assert strategy.paraphrase("Original synthetic claim.", seed=42) == (
         fixture["response"],
         fixture["model_id"],
@@ -59,6 +61,7 @@ def test_recorded_model_cache_and_validation(tmp_path):
         strategy=strategy,
     )
     assert items[0]["validation"] == "unvalidated"
+    assert items[0]["model_backend"] == "openai-api"
     items[0]["split"] = "sealed"
     with pytest.raises(ValueError, match="unvalidated"):
         validate(items[0])
