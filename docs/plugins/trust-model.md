@@ -134,17 +134,20 @@ code is safe; a key you trust can sign anything.
 
 This is what each first-party plugin under `plugins/` contacts, reads and writes, so that a
 deployment can set egress rules and secret scoping (see `docs/THREAT_MODEL.md`). The list covers
-Shape's own code in the plugin; third-party libraries behave as they document. One first-party
-plugin starts a subprocess: `shape-fabric` runs the system's `kinit` (an argument list, never a
-shell) to sign in with a keytab for `--auth kerberos` on `mssql://` targets, into a private,
-temporary credential cache that it removes afterwards; no other plugin starts one, and none keeps
-a token cache or key file of its own. The table is checked against the source by
-`tests/plugins/test_trust_reach.py`.
+Shape's own code in the plugin; third-party libraries behave as they document.
+`shape-fabric` runs the system's `kinit` with an argument list for `--auth kerberos`
+on `mssql://` targets. It uses a private, temporary credential cache that it
+removes afterward. The opt-in `shape-claims` Codex backend starts
+`codex login status` and `codex exec` only on cache misses. Both calls use
+argument lists without a shell. Codex handles its own ChatGPT sign-in. The
+exec call runs in a temporary directory, requests a read-only sandbox and
+receives only the synthetic claim prompt. The table is checked against the
+source by `tests/plugins/test_trust_reach.py`.
 
 | Plugin | Network endpoints | Environment variables read | Local files read or written |
 |---|---|---|---|
 | `shape-behavior` | None. | None. | `shape behave run` writes under the output folder you give (`-o`): `events/part-*.parquet`, `entities.parquet`, `run.json`. `shape behave import-gmf -o` and `shape behave examples -o` write the files you name. Reads the module and population files you give, its packaged example modules and, through the API, checkpoint files you save and load (NumPy archives, no pickles). |
-| `shape-claims` | Experimental. Template rendering is offline. Only the explicitly selected model strategy contacts the configured model provider through its optional client (OpenAI defaults to `api.openai.com` over HTTPS). A supplied client or `OPENAI_BASE_URL` may select another endpoint. | None for templates. The optional OpenAI client reads its own variables, including `OPENAI_API_KEY` (secret), `OPENAI_BASE_URL`, `OPENAI_ORG_ID` and `OPENAI_PROJECT_ID`, plus normal proxy and TLS settings. | Reads input JSON, generated claim and verdict JSONL files, its packaged templates and model cache files. Scoring writes its report to standard output. Writes the generated JSONL path you name and, for opt-in model calls, atomic JSON cache files in the cache directory you supply. |
+| `shape-claims` | Experimental. Template rendering is offline. With opt-in paraphrasing, the default Codex CLI handles its own network access. The separately selected OpenAI API backend defaults to `api.openai.com` over HTTPS. A supplied API client or `OPENAI_BASE_URL` may select another endpoint. | None for templates. The Codex CLI handles its own sign-in. The optional OpenAI client reads its own variables, including `OPENAI_API_KEY` (secret), `OPENAI_BASE_URL`, `OPENAI_ORG_ID` and `OPENAI_PROJECT_ID`, plus normal proxy and TLS settings. | Reads input JSON, generated claim and verdict JSONL files, its packaged templates and model cache files. Scoring writes its report to standard output. Writes the generated JSONL path you name and, for opt-in model calls, atomic JSON cache files in the cache directory you supply. |
 | `shape-databases` | The PostgreSQL or MySQL host in the URI you give (`postgresql://`, `mysql://`), through psycopg and PyMySQL; the Oracle host in an `oracle://` or `tcps://` URI, through python-oracledb in thin mode; the Snowflake account in a `snowflake://` URI, through snowflake-connector-python; the Databricks workspace host in a `databricks://` URI, through databricks-sql-connector, and, with OAuth machine-to-machine sign-in, that host's `/oidc/v1/token` endpoint (HTTPS). No fixed host. With a `credential` option it asks that credential for a token for the audience `ossrdbms-aad.database.windows.net`, or the `token_scope` you give (the token is the password). | `SHAPE_POSTGRES_PASSWORD`, `PGPASSWORD`, `SHAPE_MYSQL_PASSWORD`, `MYSQL_PWD`, `SNOWFLAKE_PASSWORD`, `DATABRICKS_TOKEN`, `ORACLE_PASSWORD` (secrets). Any variable you name in an `env://NAME` reference. | Writes no files of its own except, for Snowflake, Parquet staging files in a private temporary folder that are removed afterwards. Reads TLS files you name (`sslrootcert`, `sslcert`, `sslkey`, `ssl_ca`, `ssl_cert`, `ssl_key`), `file://` password and Snowflake private-key files (refused if group- or world-accessible) and, through libpq, `~/.pgpass`. Oracle reads the thin-mode wallet files in the `wallet_location` directory you name. |
 | `shape-dbt` | None. | None. | Reads the dbt project files you name (`dbt_project.yml`, model and source YAML, `manifest.json`, `run_results.json`) and the schema, profile, contract and result files you give. Writes the files you name (`-o`, `--md`, `--packages-out`) and, as the `dbt-seeds` sink, CSV seeds and their properties YAML in the project's seeds folder (atomically). |
 | `shape-domains` | None. | None. | Reads its packaged data (`data/retail/*.json`, `*.arrow`). Writes nothing. |
