@@ -7354,10 +7354,6 @@ Targeting 0.9.6: experimental numeric claim difficulty dial, recorded in change
   logs, generated items and scoring groups without changing legacy generation.
 Targeting 0.9.6: experimental key-hashed dev/tune/sealed claim splits and a command
   listing planted sealed markers. Unvalidated text is excluded from sealed data.
-Targeting 0.9.6:
-shape claims check-holdout
-reports sealed markers, copied
-  sealed text and key groups that cross into dev or tune.
 Targeting 0.9.6: experimental joined claim evidence using Shape relationships,
   partial support, wrong-row distractors and irrelevant-row padding with provenance.
 Targeting 0.9.6: experimental claim verdict scoring by corruption, difficulty and
@@ -84162,28 +84158,6 @@ the existing canary guidance
 ; data-quality canary make/check commands keep their
 existing behavior. Discovery operation:
 partition_claims
-.
-Check sealed holdout integrity
-¶
-shape claims check-holdout ITEMS
-reads a combined generated JSONL file and
-prints a JSON report with the sealed canaries and any leaks. It checks dev
-and tune claims, evidence and paraphrase text for sealed canaries and complete
-sealed claims or passages embedded in other text. A model paraphrase rendered
-as the claim is checked in that field. Optional
-paraphrase
-and
-paraphrase_text
-fields are checked too. Text comparison is case-sensitive
-and ignores whitespace differences. The checker strips the planted suffix
-from the sealed evidence before comparing its text. It also reports a key
-group present in both sealed and another split, even if the text differs.
-Each finding identifies the destination item, split and field, the matching
-text or key, and the sealed source item IDs. Exit 0 means the report found
-no leaks, 1 means leaks were found, and 2 means the input was invalid or
-unreadable. This checks text reuse and shared keys. It does not detect
-semantic rewording across different keys. Discovery operation:
-check_claim_holdout
 .
 Experimental difficulty dial
 ¶
