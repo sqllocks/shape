@@ -544,3 +544,64 @@ def test_cloud_nested_depth_keeps_unknown_options_closed(dialect):
     with pytest.raises(ShapeError, match="unknown source option"):
         source.profile_database(uri, max_depth=1, unknown_option=True)
     assert not server.events
+
+
+@pytest.mark.parametrize("dialect", ["snowflake", "databricks"])
+def test_public_catalog_and_sample_recordings(dialect, tmp_path):
+    import shape
+    from shape.artifact.io import ArtifactNotVerifiedWarning
+    from shape.plugins.host import default_host
+
+    _, server, uri, schema, _ = cloud_fixture(dialect)
+    source = default_host().get("shape.sources", dialect)
+    catalog = source.profile_database(uri, tables=["items"], sample_rows=0, connect=server.connect)
+    item = catalog.tables["items"]
+    assert (item["row_count"], item["sampled_rows"], item["primary_key"]) == (10000, 0, ["id"])
+    assert item["columns"]["id"]["is_primary_key"]
+    assert item["columns"]["id"]["null_rate"] is None
+    assert not any(event[0].startswith("fetch") for event in server.events)
+    assert any(
+        event[0] == "execute" and tuple(event[2] or ()) == (schema, "items")
+        for event in server.events
+    )
+    server.events.clear()
+    sampled = source.profile_database(
+        uri, tables=["items"], sample_rows=2, batch_size=1, connect=server.connect
+    )
+    item = sampled.tables["items"]
+    assert (item["row_count"], item["sampled_rows"]) == (10000, 2)
+    assert sum(statement.endswith("LIMIT 2") for statement in server.statements()) == 1
+    if dialect == "databricks":
+        assert [event[2] for event in server.events if event[0] == "fetchmany_arrow"] == [1, 1, 1]
+    path = tmp_path / "sample.shape"
+    shape.save(sampled, path)
+    with pytest.warns(ArtifactNotVerifiedWarning):
+        reopened = shape.load(path)
+    assert reopened.tables["items"]["sampled_rows"] == 2
+
+
+def test_snowflake_reader_requests_exact_decimal_transport(monkeypatch):
+    source, server, uri, _, _ = cloud_fixture("snowflake")
+    monkeypatch.setenv("SNOWFLAKE_PASSWORD", "fixture-password")
+    source.schema(uri + "&table=items")
+    settings = server.events[0][1]
+    assert settings["arrow_number_to_decimal"] is True
+    assert settings["password"] == "fixture-password"
+    assert settings["session_parameters"]["TIMEZONE"] == "UTC"
+
+
+@pytest.mark.parametrize(
+    ("dialect", "options"),
+    [
+        ("snowflake", {"client_id": "fixture-client"}),
+        ("snowflake", {"token": "fixture-secret"}),
+        ("databricks", {"password": "fixture-secret"}),
+        ("databricks", {"client_id": "fixture-client"}),
+        ("databricks", {"private_key_passphrase": "fixture-secret"}),
+    ],
+)
+def test_cloud_source_rejects_auth_inputs_for_other_route(dialect, options):
+    source, server, uri, _, _ = cloud_fixture(dialect)
+    with pytest.raises(ShapeError, match="source option|client_secret"):
+        source.schema(uri + "&table=items", **options)
+    assert not server.events

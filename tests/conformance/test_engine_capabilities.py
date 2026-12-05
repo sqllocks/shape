@@ -324,3 +324,17 @@ def test_iceberg_local_catalog_requires_sqlalchemy(monkeypatch):
             "iceberg": (),
             "iceberg+file": ("sqlalchemy",),
         }
+
+
+def test_cloud_read_live_qualification_is_reported_per_operation():
+    for platform in ("snowflake", "databricks"):
+        (source,) = shape.engine_capabilities(platform=platform, operation="read_table")
+        assert {op.name for op in source.operations} == {
+            "read_table",
+            "read_schema",
+            "read_catalog",
+            "profile",
+        }
+        assert all(op.live_validation == "pending" for op in source.operations)
+        (sink,) = shape.engine_capabilities(platform=platform, operation="write_rows")
+        assert all(op.live_validation is None for op in sink.operations)
