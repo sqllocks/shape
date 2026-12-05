@@ -946,3 +946,13 @@ requirements:
   verify: [conformance]
   tests: [plugins/shape-claims/tests/test_corruptions.py]
   owner: generation
+
+- id: SHAPE-CLAIMS-002
+  title: Experimental claim and evidence renderer
+  level: L1
+  milestone: CL1-S2
+  priority: MUST
+  text: Versioned synthetic claim templates render deterministic JSONL with construction labels. Optional model paraphrases are cached with model identity, remain unvalidated unless deterministic fact preservation passes, and cannot enter sealed data while unvalidated. Tests use recorded responses without live models.
+  verify: [conformance]
+  tests: [plugins/shape-claims/tests/test_render.py]
+  owner: generation

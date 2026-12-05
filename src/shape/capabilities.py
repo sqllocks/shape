@@ -9,6 +9,7 @@ from typing import Literal
 from shape.plugins.host import PluginHost, default_host
 
 _Operation = Literal[
+    "render_claims",
     "corrupt_claims",
     "read_table",
     "read_schema",
@@ -557,6 +558,14 @@ _REGISTRATIONS = {
                 ("synthetic-claims",),
                 (),
                 (
+                    OperationCapability(
+                        "render_claims",
+                        "synthetic_ground_truth",
+                        "shape_claims.render.render",
+                        (),
+                        "Read synthetic facts and write local fixtures.",
+                        "Experimental; changed model text is unvalidated.",
+                    ),
                     OperationCapability(
                         "corrupt_claims",
                         "synthetic_ground_truth",

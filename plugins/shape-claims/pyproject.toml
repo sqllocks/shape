@@ -21,6 +21,12 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 
+[project.optional-dependencies]
+model = ["openai>=1,<3"]
+
+[tool.setuptools.package-data]
+shape_claims = ["templates/*.json"]
+
 [project.urls]
 Homepage = "https://github.com/sqllocks/shape"
 Repository = "https://github.com/sqllocks/shape"

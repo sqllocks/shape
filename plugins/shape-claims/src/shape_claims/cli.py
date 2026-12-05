@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import sys
+from pathlib import Path
 from typing import Any
 
 SHAPE_API = "1.0"
@@ -17,9 +19,67 @@ class ClaimsCommand:
     def configure(self, parser: Any) -> None:
         sub = parser.add_subparsers(dest="claims_command", required=True)
         sub.add_parser("kinds", help="(experimental) list claim corruptions")
+        generate = sub.add_parser("generate", help="(experimental) render synthetic fact claims")
+        generate.add_argument("input", type=Path)
+        generate.add_argument("-o", "--output", type=Path, required=True)
+        generate.add_argument("--seed", type=int, required=True)
+        generate.add_argument("--model")
+        generate.add_argument("--cache", type=Path)
+        generate.add_argument("--backend", choices=("codex-cli", "openai-api"))
 
     def run(self, args: Any) -> int:
+        if args.claims_command == "generate":
+            try:
+                return self._generate(args)
+            except (ValueError, KeyError, TypeError, OSError) as exc:
+                print(f"shape claims: {exc}", file=sys.stderr)
+                return 2
         from shape_claims.corruptions import KINDS
 
         print(json.dumps({"experimental": True, "kinds": list(KINDS)}, sort_keys=True))
+        return 0
+
+    def _generate(self, args: Any) -> int:
+        import pyarrow as pa
+
+        from shape_claims.corruptions import ClaimCorruption, ClaimPlan
+        from shape_claims.render import dumps, render
+
+        doc = json.loads(args.input.read_text(encoding="utf-8"))
+        if (
+            not isinstance(doc, dict)
+            or doc.get("format") != "shape-claim-input"
+            or type(doc.get("version")) is not int
+            or doc.get("version") != 1
+        ):
+            raise ValueError("expected shape-claim-input version 1")
+        if (
+            not isinstance(doc.get("tables"), dict)
+            or not isinstance(doc.get("corruptions"), list)
+            or not isinstance(doc.get("keys", {}), dict)
+        ):
+            raise ValueError("input needs tables and keys objects and a corruptions array")
+        strategy = None
+        if bool(args.model) != bool(args.cache):
+            raise ValueError("--model and --cache must be supplied together")
+        if args.backend and not args.model:
+            raise ValueError("--backend needs --model and --cache")
+        if args.model:
+            from shape_claims.paraphrase import CachedModelStrategy
+
+            strategy = CachedModelStrategy(
+                model_id=args.model, cache=args.cache, backend=args.backend or "codex-cli"
+            )
+        plan = ClaimPlan(
+            tuple(ClaimCorruption(**spec) for spec in doc["corruptions"]), keys=doc.get("keys", {})
+        )
+        items = render(
+            {name: pa.Table.from_pylist(rows) for name, rows in doc["tables"].items()},
+            plan,
+            seed=args.seed,
+            subject_column=doc["subject_column"],
+            entity_fact_columns=doc.get("entity_fact_columns"),
+            strategy=strategy,
+        )
+        args.output.write_text(dumps(items), encoding="utf-8", newline="\n")
         return 0

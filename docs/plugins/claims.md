@@ -66,3 +66,56 @@ Tests in `plugins/shape-claims/tests/test_corruptions.py` cover labelled changes
 seeds, independent targets, input immutability, legacy output, command conformance and capability
 discovery. See [plugin authoring](authoring.md), [chaos](../CHAOS.md) and
 [generation stability](../GENERATION_STABILITY.md) for the underlying contracts.
+
+## Experimental rendering
+
+`shape claims generate INPUT -o OUTPUT --seed SEED` reads a local JSON object with
+`format: "shape-claim-input"`, `version: 1`, `tables` (table names to arrays of synthetic
+row objects), `corruptions` (ClaimCorruption keyword objects), `keys` (optional table-to-key
+map) and `subject_column`. JSON input supports JSON scalar facts; date-typed facts use the
+Arrow Python API. No data is downloaded. The default strategy makes no model calls.
+
+Template pack `templates/v1.json` contains versioned one-sentence claims and two-sentence
+evidence passages. Supply scalar fields without sentence punctuation when sentence counts
+matter. Evidence comes from the original row, claims from the changed row. Untouched facts
+produce supported controls. Both use the same explicit subject and field vocabulary.
+
+Each UTF-8 JSONL line contains `id`, `claim`, `evidence`, `label`, `changed_field`, `kind`,
+`difficulty`, `template_id`, `split`, `seed`, `source` and `generator_version`. The source is
+`shape-log`. Each item declares `format: "shape-claim-item"` and integer `version: 1`.
+Additional fields are `validation`, `model_id`, `fact` and `log` (null for controls).
+The initial split is dev; deterministic partitioning is a separate feature. Item ids are hashes
+of generator version, seed, table, key and field. Output is sorted by id with canonical JSON keys.
+
+Paraphrase backends: `codex-cli` (default, uses your Codex subscription),
+`openai-api` (optional, needs an API key). Set `--model ID --cache DIR` to opt in.
+For the default backend, install the Codex CLI and run `codex login` to sign in
+with ChatGPT. Shape checks `codex login status`, sends the seeded prompt to
+`codex exec` through stdin using `-`, and reads the final reply from the file
+selected by `--output-last-message`. The CLI handles sign-in. See the official
+[non-interactive mode](https://developers.openai.com/codex/noninteractive),
+[CLI reference](https://developers.openai.com/codex/cli/reference), and
+[authentication](https://developers.openai.com/codex/auth) documentation.
+
+Select `--backend openai-api` and install the plugin's `model` extra to use the
+API backend. Preserve the response cache with the fixture. An uncached response
+can vary even when the prompt includes a seed. Model items record `model_backend`
+and `model_id`. Changed text is marked `unvalidated`; only exact identity passes
+the deterministic fact-preservation check. Unvalidated items cannot enter
+sealed data. Tests replay recorded responses without calling either live backend.
+
+Discovery operation: `render_claims` on platform `synthetic-claims`. All rendering, template,
+item-schema and text-strategy surfaces are experimental.
+
+For entity swaps, target the subject column and supply `entity_fact_columns`, a map from table
+name to an unchanged companion fact column. Claims pair the swapped subject with that retained
+fact, while evidence retains the original subject. Missing or identity-column companions fail
+closed. Rows with a null companion are omitted. This prevents rendering an identity rename instead of a fact attributed to the wrong subject.
+
+Each rendered attack uses its own change record and the original fact. Changes to another column
+in a combined corruption plan cannot alter that claim's subject or companion fact. This keeps
+construction labels exact when plans contain several kinds.
+
+Claims and evidence include the immutable fact key beside the subject name. Duplicate display
+names therefore remain distinct entities. Entity swaps use the donor's key in the claim and the
+original key in evidence, while retaining the original row's companion fact.

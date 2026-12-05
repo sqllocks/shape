@@ -6,6 +6,9 @@ Status: available.
 
 ## Unreleased
 
+- Targeting 0.9.6: experimental claim/evidence template pack v1, canonical item JSONL
+  and opt-in disk-cached model paraphrasing. Changed model text is unvalidated.
+
 - Targeting 0.9.6: experimental `sqllocks-shape-claims` plugin with seven seeded,
   labelled fact corruptions, numeric difficulty, command and capability discovery.
   Existing chaos outputs retain their bytes. Synthetic stress tests do not establish public accuracy.
