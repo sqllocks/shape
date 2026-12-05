@@ -179,3 +179,28 @@ def test_corruption_preserves_schema_and_provenance_metadata():
         claim_corruptor=ClaimPlan((ClaimCorruption("off_by_one_or_rounding", "facts", "amount"),)),
     )
     assert outcome.tables["facts"].schema.equals(schema, check_metadata=True)
+
+
+def test_swap_pairs_do_not_strand_repeated_values():
+    table = pa.table({"id": [0, 1, 2, 3], "subject": ["a", "a", "b", "c"]})
+    plan = ClaimPlan((ClaimCorruption("value_swap", "facts", "subject"),))
+    result = corrupt_tables({"facts": table}, [], seed=4, claim_corruptor=plan)
+    assert len(result.records) == 4
+    assert sorted(result.tables["facts"]["subject"].to_pylist()) == ["a", "a", "b", "c"]
+    assert all(row["before"] != row["after"] for row in result.records)
+    by_row = {row["row"]: row for row in result.records}
+    assert all(by_row[row["source_row"]]["source_row"] == row["row"] for row in result.records)
+
+
+def test_decimal_values_and_binary_keys_round_trip_through_ground_truth(tmp_path):
+    from decimal import Decimal
+
+    table = pa.table({"id": [b"a", b"b"], "value": [Decimal("1.23"), Decimal("4.56")]})
+    plan = ClaimPlan((ClaimCorruption("value_swap", "facts", "value"),))
+    result = corrupt_tables({"facts": table}, [], seed=4, claim_corruptor=plan)
+    path = write_ground_truth(tmp_path / "ground-truth.jsonl", result)
+    records = [json.loads(line) for line in path.read_text().splitlines()][1:]
+    assert [(r["key"], r["before"], r["after"]) for r in records] == [
+        ("61", "1.23", "4.56"),
+        ("62", "4.56", "1.23"),
+    ]
