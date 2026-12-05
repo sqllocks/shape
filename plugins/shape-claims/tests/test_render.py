@@ -193,3 +193,61 @@ def test_pluggable_identity_strategy_passes_fact_preservation():
     assert items[0]["validation"] == "validated"
     assert items[0]["model_id"] == "fixture-identity-model"
     validate(dict(items[0], split="sealed"))
+
+
+def test_entity_swap_skips_null_companion():
+    tables = {"facts": pa.table({"id": [1, 2], "subject": ["a", "b"], "hours": [None, 20]})}
+    plan = ClaimPlan((ClaimCorruption("entity_swap", "facts", "subject"),))
+    items = render(
+        tables, plan, seed=42, subject_column="subject", entity_fact_columns={"facts": "hours"}
+    )
+    assert [(item["fact"]["key"], item["validation"]) for item in items] == [(2, "validated")]
+
+
+def test_codex_cli_default_reads_final_message_and_replays_cache(tmp_path, monkeypatch):
+    import subprocess
+
+    fixture = json.loads((Path(__file__).parent / "fixtures/paraphrase.json").read_text())
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append((args, kwargs))
+        if args[1:] == ["login", "status"]:
+            return SimpleNamespace(returncode=0, stdout="", stderr="Logged in using ChatGPT")
+        assert args[-1] == "-"
+        assert "Seed: 42" in kwargs["input"]
+        assert "Original synthetic claim." in kwargs["input"]
+        assert args[args.index("--model") + 1] == fixture["model_id"]
+        Path(args[args.index("--output-last-message") + 1]).write_text(
+            fixture["response"] + "\n", encoding="utf-8"
+        )
+        return SimpleNamespace(returncode=0, stdout="unrelated progress", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    strategy = CachedModelStrategy(model_id=fixture["model_id"], cache=tmp_path)
+    one = strategy.paraphrase("Original synthetic claim.", seed=42)
+    two = strategy.paraphrase("Original synthetic claim.", seed=42)
+    assert one == two == (fixture["response"], fixture["model_id"])
+    assert strategy.backend == "codex-cli"
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize("mode", ["missing", "signed-out", "api-key"])
+def test_codex_cli_requires_subscription_sign_in(tmp_path, monkeypatch, mode):
+    import subprocess
+
+    def run(args, **kwargs):
+        assert args == ["codex", "login", "status"]
+        if mode == "missing":
+            raise FileNotFoundError("codex")
+        return SimpleNamespace(
+            returncode=1 if mode == "signed-out" else 0,
+            stdout="",
+            stderr="Logged in using an API key" if mode == "api-key" else "Not logged in",
+        )
+
+    monkeypatch.setattr(subprocess, "run", run)
+    strategy = CachedModelStrategy(model_id="fixture", cache=tmp_path)
+    with pytest.raises(ValueError, match="install|sign in with ChatGPT"):
+        strategy.paraphrase("Original synthetic claim.", seed=42)
+    assert not list(tmp_path.iterdir())
