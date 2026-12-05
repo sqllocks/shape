@@ -9,6 +9,7 @@ from typing import Literal
 from shape.plugins.host import PluginHost, default_host
 
 _Operation = Literal[
+    "omit_claim_fact",
     "structure_claims",
     "render_claims",
     "corrupt_claims",
@@ -559,6 +560,14 @@ _REGISTRATIONS = {
                 ("synthetic-claims",),
                 (),
                 (
+                    OperationCapability(
+                        "omit_claim_fact",
+                        "synthetic_ground_truth",
+                        "shape_claims.structure.omitted_facts",
+                        (),
+                        "Read validated synthetic controls.",
+                        "Experimental unsupported evidence variants.",
+                    ),
                     OperationCapability(
                         "structure_claims",
                         "synthetic_ground_truth",

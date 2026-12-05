@@ -115,6 +115,11 @@ def test_structure_capability_discovery():
 
     (capability,) = engine_capabilities(platform="synthetic-claims", operation="structure_claims")
     assert "shape_claims.structure.structure" in {op.entry_point for op in capability.operations}
+    (omission,) = engine_capabilities(platform="synthetic-claims", operation="omit_claim_fact")
+    assert any(
+        op.name == "omit_claim_fact" and op.entry_point == "shape_claims.structure.omitted_facts"
+        for op in omission.operations
+    )
 
 
 def test_partial_support_refuses_orphan_parent_field():
