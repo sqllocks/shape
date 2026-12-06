@@ -32,6 +32,10 @@ class ClaimsCommand:
         prepare.add_argument("--source-version", required=True)
         prepare.add_argument("--seed", required=True, type=int)
         prepare.add_argument("-o", "--output", required=True, type=Path)
+        coverage_map = sub.add_parser(
+            "coverage", help="(experimental) show attack registry coverage"
+        )
+        coverage_map.add_argument("--format", choices=("json", "markdown"), default="json")
         markers = sub.add_parser("canaries", help="(experimental) list sealed claim canaries")
         markers.add_argument("items", type=Path)
         holdout = sub.add_parser(
@@ -69,6 +73,17 @@ class ClaimsCommand:
                     args.output.write_text(
                         json.dumps(doc, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8"
                     )
+                return 0
+            except (ValueError, OSError) as exc:
+                print(f"shape claims: {exc}", file=sys.stderr)
+                return 2
+        if args.claims_command == "coverage":
+            from shape_claims.coverage import coverage, render_markdown
+            from shape_claims.registry import load_cards
+
+            try:
+                report = coverage(load_cards())
+                print(render_markdown(report) if args.format == "markdown" else json.dumps(report))
                 return 0
             except (ValueError, OSError) as exc:
                 print(f"shape claims: {exc}", file=sys.stderr)

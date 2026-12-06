@@ -276,6 +276,24 @@ unreadable. This checks text reuse and shared keys. It does not detect
 semantic rewording across different keys. Discovery operation:
 `check_claim_holdout`.
 
+## Experimental attack registry and coverage
+
+The claims plugin ships a registry of versioned JSON attack cards under
+`shape_claims/registry/attacks/`. Each card describes an attack, its expected
+defence, and its current status (`mapped`, `generated`, `defended`, or
+`watched_live`).
+
+```sh
+shape claims coverage
+shape claims coverage --format markdown
+```
+
+The default JSON report includes the total number of cards, counts by area and
+status (including zeros), and sorted lists of card IDs that lack a generator or
+are held out from tuning. The Markdown report shows the counts in a table with
+one row per area. If the registry cannot be loaded, the command prints the error
+to stderr and exits with status 2.
+
 ## Experimental difficulty dial
 
 `shape claims generate` accepts `--difficulty MAGNITUDE` to override numeric and date
