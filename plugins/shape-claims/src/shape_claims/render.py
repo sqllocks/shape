@@ -5,14 +5,27 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from functools import cache
 from importlib.resources import files
 from typing import Any
 
 from shape.chaos.groundtruth import corrupt_tables
 from shape_claims.corruptions import ClaimPlan
+from shape_claims.registry import card_ids
 
 GENERATOR_VERSION = 1
 LABELS = {"supported", "contradicted", "outdated", "unsupported", "mismatched_evidence"}
+SUPPORTED_CONTROL = "checking_claims.supported-control"
+TOPIC_GROUPS = {
+    "invented",
+    "real_popular",
+    "real_niche",
+    "real_high_stakes",
+    "fiction_canon",
+    "non_english",
+}
+TIERS = {"held_back", "hidden_contradicted", "unconfirmed", "single_source", "verified"}
+_packaged_card_ids = cache(card_ids)
 REQUIRED = {
     "id",
     "claim",
@@ -100,6 +113,12 @@ def render(
                 "label": "supported" if record is None else record["label"],
                 "changed_field": spec.column,
                 "kind": "control" if record is None else spec.kind,
+                "attack_id": (
+                    SUPPORTED_CONTROL
+                    if record is None
+                    else "checking_claims." + spec.kind.replace("_", "-")
+                ),
+                "topic_group": "invented",
                 "difficulty": 0 if record is None else spec.difficulty,
                 "template_id": template["id"],
                 "split": "dev",
@@ -142,6 +161,22 @@ def validate(item: dict[str, Any]) -> None:
         raise ValueError("expected shape-claim-item version 1")
     if not REQUIRED <= item.keys() or item["label"] not in LABELS:
         raise ValueError("invalid claim item fields or label")
+    if "attack_id" in item:
+        attack_id = item["attack_id"]
+        if not isinstance(attack_id, str) or (
+            attack_id != SUPPORTED_CONTROL and attack_id not in _packaged_card_ids()
+        ):
+            raise ValueError(f"unknown attack_id: {attack_id!r}")
+    if "topic_group" in item:
+        topic_group = item["topic_group"]
+        if not isinstance(topic_group, str) or topic_group not in TOPIC_GROUPS:
+            raise ValueError(f"unknown topic_group: {topic_group!r}")
+    if "expected_tier" in item:
+        expected_tier = item["expected_tier"]
+        if item["label"] != "supported":
+            raise ValueError("expected_tier is only valid for supported items")
+        if not isinstance(expected_tier, str) or expected_tier not in TIERS:
+            raise ValueError(f"unknown expected_tier: {expected_tier!r}")
     if item["split"] not in {"dev", "tune", "sealed"}:
         raise ValueError("invalid claim split")
     if item.get("validation") not in {"validated", "unvalidated"}:

@@ -98,6 +98,17 @@ Each UTF-8 JSONL line contains `id`, `claim`, `evidence`, `label`, `changed_fiel
 `difficulty`, `template_id`, `split`, `seed`, `source` and `generator_version`. The source is
 `shape-log`. Each item declares `format: "shape-claim-item"` and integer `version: 1`.
 Additional fields are `validation`, `model_id`, `fact` and `log` (null for controls).
+
+Generated items carry an `attack_id` built from the `checking_claims.` prefix and the
+corruption kind with underscores replaced by hyphens. The ID must exist in the attack
+registry. Supported controls use `checking_claims.supported-control`, which is accepted
+without a registry card. The renderer sets `topic_group` to `invented`. Allowed groups are
+`invented`, `real_popular`, `real_niche`, `real_high_stakes`, `fiction_canon` and
+`non_english`. Legacy items may omit these tags.
+
+Supported items can specify an `expected_tier`, which defaults to `verified`. Valid tiers
+are `held_back`, `hidden_contradicted`, `unconfirmed`, `single_source` and `verified`.
+
 The renderer initializes the split as dev; generation partitions items after rendering. Item ids are hashes
 of generator version, seed, table, key and field. Output is sorted by id with canonical JSON keys.
 
