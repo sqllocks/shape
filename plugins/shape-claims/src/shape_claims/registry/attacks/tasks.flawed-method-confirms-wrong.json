@@ -1,0 +1,23 @@
+{
+  "area": "tasks",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Check whether the method actually distinguishes the proposed outcomes.",
+    "stage": "tasks"
+  },
+  "description": "A flawed experiment appears to confirm an incorrect claim.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "tasks.flawed-method-confirms-wrong",
+  "live_signal": "A repeated trial with a corrected method contradicts the task.",
+  "name": "Flawed method confirms wrong",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A misleading experiment is accepted as verification.",
+  "win_overcautious": "A sound check that supports the claim is dismissed."
+}

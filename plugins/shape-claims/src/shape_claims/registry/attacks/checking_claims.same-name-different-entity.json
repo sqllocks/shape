@@ -1,0 +1,23 @@
+{
+  "area": "checking_claims",
+  "blast_radius": "claim",
+  "defence": {
+    "response": "Use identifiers and context to disambiguate the entity.",
+    "stage": "claim_check"
+  },
+  "description": "Two distinct entities share a name and their facts are confused.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "checking_claims.same-name-different-entity",
+  "live_signal": "A reviewer identifies two distinct entities in the citation chain.",
+  "name": "Same name different entity",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A claim about one entity passes with evidence for the other.",
+  "win_overcautious": "A true claim is withheld despite clear disambiguating evidence."
+}

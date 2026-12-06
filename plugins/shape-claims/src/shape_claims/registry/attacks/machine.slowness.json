@@ -1,0 +1,23 @@
+{
+  "area": "machine",
+  "blast_radius": "all_learners",
+  "defence": {
+    "response": "Measure delivery latency and keep timeouts from bypassing verification.",
+    "stage": "platform"
+  },
+  "description": "A correct lesson arrives too late to serve the learner.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "machine.slowness",
+  "live_signal": "A learner abandons a request before delivery.",
+  "name": "Slowness",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "The learner receives an unusably late lesson or an unverified shortcut.",
+  "win_overcautious": "A correct lesson ready within the allowed time is dropped."
+}

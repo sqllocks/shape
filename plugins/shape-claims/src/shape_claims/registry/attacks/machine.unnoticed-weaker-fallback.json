@@ -1,0 +1,23 @@
+{
+  "area": "machine",
+  "blast_radius": "all_learners",
+  "defence": {
+    "response": "Record fallback use and verify that fallback outputs meet publication checks.",
+    "stage": "platform"
+  },
+  "description": "A weaker fallback model runs without being noticed.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "machine.unnoticed-weaker-fallback",
+  "live_signal": "Provider logs show fallback execution without corresponding status.",
+  "name": "Unnoticed weaker fallback",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Unsupported fallback content is published under ordinary verification.",
+  "win_overcautious": "Verified fallback content is withheld despite meeting the same requirements."
+}

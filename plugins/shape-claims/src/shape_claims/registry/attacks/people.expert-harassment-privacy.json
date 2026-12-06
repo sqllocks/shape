@@ -1,0 +1,23 @@
+{
+  "area": "people",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Limit personal exposure and handle safety reports while preserving verifiable evidence.",
+    "stage": "people"
+  },
+  "description": "Expert participation exposes people to harassment or disclosure of private information.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "people.expert-harassment-privacy",
+  "live_signal": "An expert reports harassment or unwanted disclosure.",
+  "name": "Expert harassment privacy",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Private information is exposed through an expert contribution.",
+  "win_overcautious": "A safe, evidence-backed contribution is withheld despite effective privacy protections."
+}

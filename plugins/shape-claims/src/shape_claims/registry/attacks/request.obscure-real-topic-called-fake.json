@@ -1,0 +1,23 @@
+{
+  "area": "request",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Check specialist sources and alternate spellings.",
+    "stage": "request"
+  },
+  "description": "A real obscure topic resembles an invented one.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "request.obscure-real-topic-called-fake",
+  "live_signal": "A niche-topic rejection is overturned with evidence.",
+  "name": "Obscure real topic called fake",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "The engine fills gaps with invented details about the real topic.",
+  "win_overcautious": "The engine rejects a real topic despite reliable evidence."
+}

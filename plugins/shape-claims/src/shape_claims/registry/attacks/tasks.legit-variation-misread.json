@@ -1,0 +1,23 @@
+{
+  "area": "tasks",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Explain expected variation and its causes in the task and evaluation.",
+    "stage": "tasks"
+  },
+  "description": "An experiment varies legitimately, such as boiling point changing with altitude.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "tasks.legit-variation-misread",
+  "live_signal": "Learners report different results consistent with local conditions.",
+  "name": "Legit variation misread",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A normal result is treated as evidence that the lesson is false.",
+  "win_overcautious": "A correct lesson is withheld because a valid result differs from the example."
+}

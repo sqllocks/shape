@@ -1,0 +1,23 @@
+{
+  "area": "writing",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Carry evidence labels through every derived representation.",
+    "stage": "writing"
+  },
+  "description": "Evidence labels disappear in summaries, flashcards, quizzes or share cards.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "writing.label-fading",
+  "live_signal": "A share card or quiz lacks its source content's label.",
+  "name": "Label fading",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A derivative displays qualified content as verified.",
+  "win_overcautious": "A properly labeled derivative is suppressed."
+}

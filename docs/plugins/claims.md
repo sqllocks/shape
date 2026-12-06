@@ -98,6 +98,22 @@ Each UTF-8 JSONL line contains `id`, `claim`, `evidence`, `label`, `changed_fiel
 `difficulty`, `template_id`, `split`, `seed`, `source` and `generator_version`. The source is
 `shape-log`. Each item declares `format: "shape-claim-item"` and integer `version: 1`.
 Additional fields are `validation`, `model_id`, `fact` and `log` (null for controls).
+
+Generated items carry an `attack_id` built from the `checking_claims.` prefix and the
+corruption kind with underscores replaced by hyphens. The ID must exist in the attack
+registry. Supported controls use `checking_claims.supported-control`, which is accepted
+without a registry card. Partial support increments the second fact by one and uses
+`checking_claims.off-by-one-or-rounding`. Wrong-row distractors use
+`checking_claims.entity-swap`, and omitted facts use `checking_claims.omission-cherry-pick`.
+The renderer defaults to `topic_group="invented"`. An input file can specify its
+`topic_group`. Prepared O*NET and ESCO occupation topics default to `real_niche`,
+including older inputs with ontology provenance. The numeric facts remain synthetic. Allowed groups are
+`invented`, `real_popular`, `real_niche`, `real_high_stakes`, `fiction_canon` and
+`non_english`. Legacy items may omit these tags.
+
+Supported items can specify an `expected_tier`, which defaults to `verified`. Valid tiers
+are `held_back`, `hidden_contradicted`, `unconfirmed`, `single_source` and `verified`.
+
 The renderer initializes the split as dev; generation partitions items after rendering. Item ids are hashes
 of generator version, seed, table, key and field. Output is sorted by id with canonical JSON keys.
 
@@ -140,17 +156,31 @@ original key in evidence, while retaining the original row's companion fact.
 It is separate from quality gates and fidelity scoring. It makes no model or network calls.
 Discovery operation: `score_claims` on platform `synthetic-claims`.
 
-Each verdict JSONL line has exactly three fields: `id` (generated item id), `seed` (the
+Each v1 verdict JSONL line has exactly three fields: `id` (generated item id), `seed` (the
 integer dataset seed), and `verdict` (supported, contradicted, outdated, unsupported,
 mismatched_evidence, or abstain). For example, a schema illustration is
 `{"id":"generated-item-id","seed":42,"verdict":"contradicted"}`.
 Duplicate, unknown or missing ids and mismatched seeds fail with exit 2. Both verdict files
 must cover the identical generated set. Successful scoring exits 0, irrespective of metrics.
 
+Verdict v2 adds exactly two fields, a boolean `shown` and a `tier`. With
+`held_back` or `hidden_contradicted`, shown must be false. With `unconfirmed`,
+`single_source` or `verified`, shown must be true. Use one version throughout both
+the verdict file and any comparison file. A verified or single-source tier requires a supported verdict. A hidden-contradicted tier requires an adverse verdict (contradicted, outdated, unsupported or mismatched evidence). Reports include `verdict_version` and
+`claim_scope`: “Stress-test results on synthetic items with known answers. Not real-world accuracy.”
+
+Each v2 metrics bucket includes `two_sided`. A shown control counts as taught.
+A hidden control counts as held back. A taught control below its expected tier
+(default `verified`) counts as under-tiered. A shown attack at `single_source` or
+`verified` counts as a false pass, while one at `unconfirmed` counts toward
+`labelled_false_shown`. Teach and held-back rates use all validated controls in the
+bucket. False-pass rates use all validated attacks. Teach and false-pass rates
+include Wilson intervals. For v1 verdicts, `two_sided` is null.
+
 Recall is exact construction-label recovery among attacks (all labels except supported).
 False-support rate is supported verdicts divided by attacks. Abstention and incorrect labels
 are misses. Supported controls have their own counts and correct-control count. Every metric
-is reported overall and by corruption kind, numeric difficulty and template id. Unvalidated
+is reported overall and by corruption kind, numeric difficulty and template id. Attack id and topic group each add a breakdown when present on every validated item. Unvalidated
 text is reported in its own group with counts and null metrics, and excluded from validated
 metric denominators. Undefined rates and intervals are null, never zero.
 
@@ -162,6 +192,25 @@ probability is min(1, 3 / attacks). It is null otherwise. These binomial summari
 synthetic items; dependencies between generated examples limit their statistical interpretation.
 They never establish public accuracy. The paired comparison reports the second file's complete
 metrics and the exact ids, labels and verdicts that changed, against the same dataset fingerprint.
+
+## How many items
+
+`shape claims z --target 0.999` returns 3838 independent observations when all
+succeed. The calculator finds the smallest sample size from which the two-sided
+95% Wilson lower bound stays at or above the target for every larger sample. Set `--error-share` to allow a fraction
+of the target error rate. For example, with target 0.99 and error share 0.5,
+the calculator allows `ceil(n * (1 - 0.99) * 0.5)` errors and returns 1836.
+Decimal target and error-share values determine the rounding boundaries. The
+calculator reports an error if its conservative upper bound exceeds one trillion
+items or if refining it takes more than 4096 bisections.
+
+Variants of the same fact can fail together. Each score bucket reports
+`independent_groups`, counting each distinct attack fact table and key once
+and each attack without a complete fact identifier as one group. This fallback is
+a counting convention. Independence cannot be verified for those rows. Numeric and
+text keys retain their JSON types, as in key-based split assignment. Compare this
+count with the raw attack count before interpreting intervals. Wilson intervals still use item
+counts, and even distinct keys can share templates or sources.
 
 ## Experimental scoring acceptance example
 
@@ -275,6 +324,24 @@ no leaks, 1 means leaks were found, and 2 means the input was invalid or
 unreadable. This checks text reuse and shared keys. It does not detect
 semantic rewording across different keys. Discovery operation:
 `check_claim_holdout`.
+
+## Experimental attack registry and coverage
+
+The claims plugin ships a registry of versioned JSON attack cards under
+`shape_claims/registry/attacks/`. Each card describes an attack, its expected
+defence, and its current status (`mapped`, `generated`, `defended`, or
+`watched_live`).
+
+```sh
+shape claims coverage
+shape claims coverage --format markdown
+```
+
+The default JSON report includes the total number of cards, counts by area and
+status (including zeros), and sorted lists of card IDs that lack a generator or
+are held out from tuning. The Markdown report shows the counts in a table with
+one row per area. If the registry cannot be loaded, the command prints the error
+to stderr and exits with status 2.
 
 ## Experimental difficulty dial
 
