@@ -7113,6 +7113,12 @@
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
+<p>Experimental claims stress tests add a registry of 91 attack cards across 13 areas,
+  a coverage map, and attack and topic tags on generated items. Verdict v2 reports
+  two-sided scoring for controls and attacks. The Z calculator and per-bucket counts
+  of distinct attack keys help size and interpret synthetic stress tests.</p>
+</li>
+<li>
 <p>Targeting 0.9.6: experimental offline end-to-end acceptance fixtures for claim-verification
   scoring, with independent metrics, reference verdicts, replay and split checks. A strict
   label-coverage assertion exposes the missing unsupported generation path.</p>
@@ -7129,6 +7135,10 @@
 <li>
 <p>Targeting 0.9.6: experimental key-hashed dev/tune/sealed claim splits and a command
   listing planted sealed markers. Unvalidated text is excluded from sealed data.</p>
+</li>
+<li>
+<p>Targeting 0.9.6: <code>shape claims check-holdout</code> reports sealed markers, copied
+  sealed text and key groups that cross into dev or tune.</p>
 </li>
 <li>
 <p>Targeting 0.9.6: experimental joined claim evidence using Shape relationships,

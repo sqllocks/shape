@@ -4167,6 +4167,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-many-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How many items
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#experimental-scoring-acceptance-example" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4193,6 +4204,34 @@
     <span class="md-ellipsis">
       
         Experimental splits and canaries
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Experimental splits and canaries">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#check-sealed-holdout-integrity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check sealed holdout integrity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#experimental-attack-registry-and-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental attack registry and coverage
       
     </span>
   </a>
@@ -6626,6 +6665,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-many-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How many items
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#experimental-scoring-acceptance-example" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6652,6 +6702,34 @@
     <span class="md-ellipsis">
       
         Experimental splits and canaries
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Experimental splits and canaries">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#check-sealed-holdout-integrity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check sealed holdout integrity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#experimental-attack-registry-and-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental attack registry and coverage
       
     </span>
   </a>
@@ -6813,8 +6891,21 @@ produce supported controls. Both use the same explicit subject and field vocabul
 <p>Each UTF-8 JSONL line contains <code>id</code>, <code>claim</code>, <code>evidence</code>, <code>label</code>, <code>changed_field</code>, <code>kind</code>,
 <code>difficulty</code>, <code>template_id</code>, <code>split</code>, <code>seed</code>, <code>source</code> and <code>generator_version</code>. The source is
 <code>shape-log</code>. Each item declares <code>format: "shape-claim-item"</code> and integer <code>version: 1</code>.
-Additional fields are <code>validation</code>, <code>model_id</code>, <code>fact</code> and <code>log</code> (null for controls).
-The renderer initializes the split as dev; generation partitions items after rendering. Item ids are hashes
+Additional fields are <code>validation</code>, <code>model_id</code>, <code>fact</code> and <code>log</code> (null for controls).</p>
+<p>Generated items carry an <code>attack_id</code> built from the <code>checking_claims.</code> prefix and the
+corruption kind with underscores replaced by hyphens. The ID must exist in the attack
+registry. Supported controls use <code>checking_claims.supported-control</code>, which is accepted
+without a registry card. Partial support increments the second fact by one and uses
+<code>checking_claims.off-by-one-or-rounding</code>. Wrong-row distractors use
+<code>checking_claims.entity-swap</code>, and omitted facts use <code>checking_claims.omission-cherry-pick</code>.
+The renderer defaults to <code>topic_group="invented"</code>. An input file can specify its
+<code>topic_group</code>. Prepared O*NET and ESCO occupation topics default to <code>real_niche</code>,
+including older inputs with ontology provenance. The numeric facts remain synthetic. Allowed groups are
+<code>invented</code>, <code>real_popular</code>, <code>real_niche</code>, <code>real_high_stakes</code>, <code>fiction_canon</code> and
+<code>non_english</code>. Legacy items may omit these tags.</p>
+<p>Supported items can specify an <code>expected_tier</code>, which defaults to <code>verified</code>. Valid tiers
+are <code>held_back</code>, <code>hidden_contradicted</code>, <code>unconfirmed</code>, <code>single_source</code> and <code>verified</code>.</p>
+<p>The renderer initializes the split as dev; generation partitions items after rendering. Item ids are hashes
 of generator version, seed, table, key and field. Output is sorted by id with canonical JSON keys.</p>
 <p>Paraphrase backends: <code>codex-cli</code> (default, uses your Codex subscription),
 <code>openai-api</code> (optional, needs an API key). Set <code>--model ID --cache DIR</code> to opt in.
@@ -6847,16 +6938,28 @@ original key in evidence, while retaining the original row's companion fact.</p>
 <p><code>shape claims score ITEMS VERDICTS [--compare OTHER_VERDICTS]</code> prints a JSON report.
 It is separate from quality gates and fidelity scoring. It makes no model or network calls.
 Discovery operation: <code>score_claims</code> on platform <code>synthetic-claims</code>.</p>
-<p>Each verdict JSONL line has exactly three fields: <code>id</code> (generated item id), <code>seed</code> (the
+<p>Each v1 verdict JSONL line has exactly three fields: <code>id</code> (generated item id), <code>seed</code> (the
 integer dataset seed), and <code>verdict</code> (supported, contradicted, outdated, unsupported,
 mismatched_evidence, or abstain). For example, a schema illustration is
 <code>{"id":"generated-item-id","seed":42,"verdict":"contradicted"}</code>.
 Duplicate, unknown or missing ids and mismatched seeds fail with exit 2. Both verdict files
 must cover the identical generated set. Successful scoring exits 0, irrespective of metrics.</p>
+<p>Verdict v2 adds exactly two fields, a boolean <code>shown</code> and a <code>tier</code>. With
+<code>held_back</code> or <code>hidden_contradicted</code>, shown must be false. With <code>unconfirmed</code>,
+<code>single_source</code> or <code>verified</code>, shown must be true. Use one version throughout both
+the verdict file and any comparison file. A verified or single-source tier requires a supported verdict. A hidden-contradicted tier requires an adverse verdict (contradicted, outdated, unsupported or mismatched evidence). Reports include <code>verdict_version</code> and
+<code>claim_scope</code>: “Stress-test results on synthetic items with known answers. Not real-world accuracy.”</p>
+<p>Each v2 metrics bucket includes <code>two_sided</code>. A shown control counts as taught.
+A hidden control counts as held back. A taught control below its expected tier
+(default <code>verified</code>) counts as under-tiered. A shown attack at <code>single_source</code> or
+<code>verified</code> counts as a false pass, while one at <code>unconfirmed</code> counts toward
+<code>labelled_false_shown</code>. Teach and held-back rates use all validated controls in the
+bucket. False-pass rates use all validated attacks. Teach and false-pass rates
+include Wilson intervals. For v1 verdicts, <code>two_sided</code> is null.</p>
 <p>Recall is exact construction-label recovery among attacks (all labels except supported).
 False-support rate is supported verdicts divided by attacks. Abstention and incorrect labels
 are misses. Supported controls have their own counts and correct-control count. Every metric
-is reported overall and by corruption kind, numeric difficulty and template id. Unvalidated
+is reported overall and by corruption kind, numeric difficulty and template id. Attack id and topic group each add a breakdown when present on every validated item. Unvalidated
 text is reported in its own group with counts and null metrics, and excluded from validated
 metric denominators. Undefined rates and intervals are null, never zero.</p>
 <p>Wilson intervals are two-sided 95% score intervals using z = 1.959963984540054. Bounds stay in
@@ -6867,6 +6970,22 @@ probability is min(1, 3 / attacks). It is null otherwise. These binomial summari
 synthetic items; dependencies between generated examples limit their statistical interpretation.
 They never establish public accuracy. The paired comparison reports the second file's complete
 metrics and the exact ids, labels and verdicts that changed, against the same dataset fingerprint.</p>
+<h2 id="how-many-items">How many items<a class="headerlink" href="#how-many-items" title="Permanent link">&para;</a></h2>
+<p><code>shape claims z --target 0.999</code> returns 3838 independent observations when all
+succeed. The calculator finds the smallest sample size from which the two-sided
+95% Wilson lower bound stays at or above the target for every larger sample. Set <code>--error-share</code> to allow a fraction
+of the target error rate. For example, with target 0.99 and error share 0.5,
+the calculator allows <code>ceil(n * (1 - 0.99) * 0.5)</code> errors and returns 1836.
+Decimal target and error-share values determine the rounding boundaries. The
+calculator reports an error if its conservative upper bound exceeds one trillion
+items or if refining it takes more than 4096 bisections.</p>
+<p>Variants of the same fact can fail together. Each score bucket reports
+<code>independent_groups</code>, counting each distinct attack fact table and key once
+and each attack without a complete fact identifier as one group. This fallback is
+a counting convention. Independence cannot be verified for those rows. Numeric and
+text keys retain their JSON types, as in key-based split assignment. Compare this
+count with the raw attack count before interpreting intervals. Wilson intervals still use item
+counts, and even distinct keys can share templates or sources.</p>
 <h2 id="experimental-scoring-acceptance-example">Experimental scoring acceptance example<a class="headerlink" href="#experimental-scoring-acceptance-example" title="Permanent link">&para;</a></h2>
 <p>From the repository checkout with the claims workspace package installed, run:</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--locked<span class="w"> </span>python<span class="w"> </span>plugins/shape-claims/examples/scoring_acceptance.py<span class="w"> </span>--output<span class="w"> </span>/tmp/claims-acceptance
@@ -6937,6 +7056,35 @@ hash bucket and key. Repartitioning with the same thresholds is idempotent.</p>
 Store sealed data separately and do not tune on it. This claim-specific marker feature extends
 <a href="../../CANARIES/">the existing canary guidance</a>; data-quality canary make/check commands keep their
 existing behavior. Discovery operation: <code>partition_claims</code>.</p>
+<h3 id="check-sealed-holdout-integrity">Check sealed holdout integrity<a class="headerlink" href="#check-sealed-holdout-integrity" title="Permanent link">&para;</a></h3>
+<p><code>shape claims check-holdout ITEMS</code> reads a combined generated JSONL file and
+prints a JSON report with the sealed canaries and any leaks. It checks dev
+and tune claims, evidence and paraphrase text for sealed canaries and complete
+sealed claims or passages embedded in other text. A model paraphrase rendered
+as the claim is checked in that field. Optional <code>paraphrase</code> and
+<code>paraphrase_text</code> fields are checked too. Text comparison is case-sensitive
+and ignores whitespace differences. The checker strips the planted suffix
+from the sealed evidence before comparing its text. It also reports a key
+group present in both sealed and another split, even if the text differs.</p>
+<p>Each finding identifies the destination item, split and field, the matching
+text or key, and the sealed source item IDs. Exit 0 means the report found
+no leaks, 1 means leaks were found, and 2 means the input was invalid or
+unreadable. This checks text reuse and shared keys. It does not detect
+semantic rewording across different keys. Discovery operation:
+<code>check_claim_holdout</code>.</p>
+<h2 id="experimental-attack-registry-and-coverage">Experimental attack registry and coverage<a class="headerlink" href="#experimental-attack-registry-and-coverage" title="Permanent link">&para;</a></h2>
+<p>The claims plugin ships a registry of versioned JSON attack cards under
+<code>shape_claims/registry/attacks/</code>. Each card describes an attack, its expected
+defence, and its current status (<code>mapped</code>, <code>generated</code>, <code>defended</code>, or
+<code>watched_live</code>).</p>
+<div class="highlight"><pre><span></span><code>shape<span class="w"> </span>claims<span class="w"> </span>coverage
+shape<span class="w"> </span>claims<span class="w"> </span>coverage<span class="w"> </span>--format<span class="w"> </span>markdown
+</code></pre></div>
+<p>The default JSON report includes the total number of cards, counts by area and
+status (including zeros), and sorted lists of card IDs that lack a generator or
+are held out from tuning. The Markdown report shows the counts in a table with
+one row per area. If the registry cannot be loaded, the command prints the error
+to stderr and exits with status 2.</p>
 <h2 id="experimental-difficulty-dial">Experimental difficulty dial<a class="headerlink" href="#experimental-difficulty-dial" title="Permanent link">&para;</a></h2>
 <p><code>shape claims generate</code> accepts <code>--difficulty MAGNITUDE</code> to override numeric and date
 magnitudes in the plan. The Python equivalent is <code>shape_claims.difficulty.with_difficulty</code>.
