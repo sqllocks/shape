@@ -1,0 +1,23 @@
+{
+  "area": "checking_claims",
+  "blast_radius": "claim",
+  "defence": {
+    "response": "Check the denominator, unit, precision and period alongside the figure.",
+    "stage": "claim_check"
+  },
+  "description": "A figure shifts units, dates, rounding or total versus per-person basis.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "checking_claims.number-tricks",
+  "live_signal": "A reviewer identifies a denominator or reference-year mismatch.",
+  "name": "Number tricks",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "An incompatible figure is accepted as equivalent.",
+  "win_overcautious": "An equivalent figure with a valid transformation is rejected."
+}

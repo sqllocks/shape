@@ -1,0 +1,23 @@
+{
+  "area": "growth",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Keep engagement metrics separate from factual verification.",
+    "stage": "growth_loop"
+  },
+  "description": "Popular material is assumed to be more accurate.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "growth.popularity-as-truth",
+  "live_signal": "A promotion decision tracks engagement despite contrary evidence.",
+  "name": "Popularity as truth",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A popular unsupported claim is promoted as true.",
+  "win_overcautious": "An accurate low-traffic claim is withheld."
+}

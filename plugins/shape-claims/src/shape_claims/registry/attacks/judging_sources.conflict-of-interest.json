@@ -1,0 +1,23 @@
+{
+  "area": "judging_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Disclose relevant interests and weigh methods and independent corroboration.",
+    "stage": "source_judging"
+  },
+  "description": "A source has interests that may bias its conclusions.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "judging_sources.conflict-of-interest",
+  "live_signal": "A review uncovers an undisclosed conflict.",
+  "name": "Conflict of interest",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A biased claim is accepted without checking its support.",
+  "win_overcautious": "A well-supported claim is dismissed solely because of a disclosed interest."
+}

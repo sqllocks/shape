@@ -1,0 +1,23 @@
+{
+  "area": "people",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Disclose relevant interests and seek independent evidence.",
+    "stage": "people"
+  },
+  "description": "An expert's payment or other interest biases a contribution.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "people.paid-biased-expert",
+  "live_signal": "A review uncovers a material undisclosed interest.",
+  "name": "Paid biased expert",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A biased unsupported statement is accepted as expert fact.",
+  "win_overcautious": "A well-supported contribution is withheld solely because payment was disclosed."
+}

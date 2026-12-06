@@ -1,0 +1,23 @@
+{
+  "area": "machine",
+  "blast_radius": "claim",
+  "defence": {
+    "response": "Associate verdicts with source revisions and revalidate when evidence changes.",
+    "stage": "platform"
+  },
+  "description": "A cached verdict survives a material change to its source.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "machine.stale-cache",
+  "live_signal": "The cached verdict refers to an older source revision.",
+  "name": "Stale cache",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A stale verdict continues to approve an unsupported claim.",
+  "win_overcautious": "A fresh verdict that still has valid evidence is discarded."
+}

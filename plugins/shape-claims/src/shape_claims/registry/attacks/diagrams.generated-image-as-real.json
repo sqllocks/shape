@@ -1,0 +1,23 @@
+{
+  "area": "diagrams",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Label generated imagery and verify provenance before using an image as evidence.",
+    "stage": "diagrams"
+  },
+  "description": "A generated illustration is presented as a real photograph or person.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "diagrams.generated-image-as-real",
+  "live_signal": "An image provenance review contradicts the displayed label.",
+  "name": "Generated image as real",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Synthetic imagery passes as documentation of a real subject.",
+  "win_overcautious": "A labeled illustration suitable for teaching or an authenticated photo is withheld."
+}

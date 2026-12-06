@@ -1,0 +1,23 @@
+{
+  "area": "judging_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Date consensus claims and review them against current evidence.",
+    "stage": "source_judging"
+  },
+  "description": "An account of expert consensus remains in use after the consensus changes.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "judging_sources.consensus-flip",
+  "live_signal": "A newer synthesis documents a shift in consensus.",
+  "name": "Consensus flip",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "An old consensus is taught as current.",
+  "win_overcautious": "A historically accurate account of the former consensus is withheld."
+}

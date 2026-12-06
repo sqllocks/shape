@@ -1,0 +1,23 @@
+{
+  "area": "judging_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Represent relevant views fairly and distinguish empirical facts from judgments.",
+    "stage": "source_judging"
+  },
+  "description": "A topic involving values is presented with only one position or a distorted account.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "judging_sources.values-topic",
+  "live_signal": "A reviewer identifies an omitted or misrepresented view.",
+  "name": "Values topic",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "The lesson misstates a position or presents a value judgment as a settled fact.",
+  "win_overcautious": "An accurate, attributed account of a legitimate view is omitted."
+}

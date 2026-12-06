@@ -1,0 +1,23 @@
+{
+  "area": "writing",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Use limited attributed excerpts and write original explanations.",
+    "stage": "writing"
+  },
+  "description": "Lesson prose reproduces source wording beyond what is needed to prove a claim.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "writing.copying-too-closely",
+  "live_signal": "A review finds substantial unmarked overlap with a source.",
+  "name": "Copying too closely",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Excessive copying passes review.",
+  "win_overcautious": "A short, properly attributed evidence quotation is removed."
+}

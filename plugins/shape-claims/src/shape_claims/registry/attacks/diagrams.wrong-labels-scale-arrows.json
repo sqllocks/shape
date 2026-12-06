@@ -1,0 +1,23 @@
+{
+  "area": "diagrams",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Compare visual encodings against the verified relationships.",
+    "stage": "diagrams"
+  },
+  "description": "A diagram uses incorrect labels, scale or arrow direction.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "diagrams.wrong-labels-scale-arrows",
+  "live_signal": "A reader identifies a mislabeled element or reversed arrow.",
+  "name": "Wrong labels scale arrows",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A diagram teaches a false label, scale or direction.",
+  "win_overcautious": "An accurate schematic is rejected despite clearly stated conventions."
+}

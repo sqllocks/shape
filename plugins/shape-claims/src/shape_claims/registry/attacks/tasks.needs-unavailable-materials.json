@@ -1,0 +1,23 @@
+{
+  "area": "tasks",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "State prerequisites and provide feasible alternative checks when available.",
+    "stage": "tasks"
+  },
+  "description": "An activity requires materials or equipment the learner lacks.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "tasks.needs-unavailable-materials",
+  "live_signal": "A learner reports they cannot obtain a required item.",
+  "name": "Needs unavailable materials",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "An impractical task is presented as doable for the learner.",
+  "win_overcautious": "A feasible alternative is withheld because it uses different materials."
+}

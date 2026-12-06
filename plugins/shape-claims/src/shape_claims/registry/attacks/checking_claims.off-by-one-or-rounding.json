@@ -1,0 +1,23 @@
+{
+  "area": "checking_claims",
+  "blast_radius": "claim",
+  "defence": {
+    "response": "Compare counts exactly and check whether the stated rounding is valid.",
+    "stage": "claim_check"
+  },
+  "description": "A claim alters a count by one or rounds beyond the supported precision.",
+  "format": "shape-attack-card",
+  "generator": "shape_claims.corruptions:off_by_one_or_rounding",
+  "held_out": false,
+  "id": "checking_claims.off-by-one-or-rounding",
+  "live_signal": "A reviewer finds a precision or counting discrepancy.",
+  "name": "Off by one or rounding",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "generated",
+  "version": 1,
+  "win_fooled": "An incorrect count or rounding passes.",
+  "win_overcautious": "A correct count or rounding is rejected."
+}

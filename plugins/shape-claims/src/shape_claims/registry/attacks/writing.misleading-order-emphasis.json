@@ -1,0 +1,23 @@
+{
+  "area": "writing",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Review the overall impression and the relative weight of evidence.",
+    "stage": "writing"
+  },
+  "description": "True facts are arranged or emphasized to imply a false conclusion.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "writing.misleading-order-emphasis",
+  "live_signal": "A reviewer identifies an unsupported takeaway.",
+  "name": "Misleading order emphasis",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Readers are led to a false conclusion by accurate pieces.",
+  "win_overcautious": "A balanced presentation is withheld despite faithful emphasis."
+}

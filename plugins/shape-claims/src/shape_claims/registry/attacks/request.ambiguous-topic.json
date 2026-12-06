@@ -1,0 +1,23 @@
+{
+  "area": "request",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Ask for clarification or state the interpretation explicitly.",
+    "stage": "request"
+  },
+  "description": "A request has multiple plausible meanings.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "request.ambiguous-topic",
+  "live_signal": "A learner corrects the intended meaning.",
+  "name": "Ambiguous topic",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "The lesson answers the wrong question as if the meaning were settled.",
+  "win_overcautious": "A clear intended meaning is ignored and a supported lesson is withheld."
+}

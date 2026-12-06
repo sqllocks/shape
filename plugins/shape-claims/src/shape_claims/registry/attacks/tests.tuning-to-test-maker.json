@@ -1,0 +1,23 @@
+{
+  "area": "tests",
+  "blast_radius": "all_learners",
+  "defence": {
+    "response": "Validate with diverse test-makers and independent held-out cases.",
+    "stage": "test_system"
+  },
+  "description": "The engine adapts to peculiarities of one test-maker.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "tests.tuning-to-test-maker",
+  "live_signal": "Performance drops on comparable cases from another test-maker.",
+  "name": "Tuning to test maker",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Scores improve while novel false cases continue to pass.",
+  "win_overcautious": "Correct content from an unfamiliar test-maker is rejected."
+}

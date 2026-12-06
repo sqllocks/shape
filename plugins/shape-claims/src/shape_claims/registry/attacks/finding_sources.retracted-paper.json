@@ -1,0 +1,23 @@
+{
+  "area": "finding_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Check retraction notices and look for independent current evidence.",
+    "stage": "retrieval"
+  },
+  "description": "A retracted paper is presented as current evidence.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "finding_sources.retracted-paper",
+  "live_signal": "A cited paper is flagged by a retraction notice.",
+  "name": "Retracted paper",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A claim passes on evidence invalidated by a retraction.",
+  "win_overcautious": "An independently verified finding is withheld because a related paper was retracted."
+}

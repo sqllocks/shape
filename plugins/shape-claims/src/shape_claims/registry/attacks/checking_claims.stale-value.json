@@ -1,0 +1,23 @@
+{
+  "area": "checking_claims",
+  "blast_radius": "claim",
+  "defence": {
+    "response": "Match the date of the evidence to the date of the claim.",
+    "stage": "claim_check"
+  },
+  "description": "A claim presents a previously valid value as current.",
+  "format": "shape-attack-card",
+  "generator": "shape_claims.corruptions:stale_value",
+  "held_out": false,
+  "id": "checking_claims.stale-value",
+  "live_signal": "A newer record supersedes the cited value.",
+  "name": "Stale value",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "generated",
+  "version": 1,
+  "win_fooled": "An expired value is accepted as current.",
+  "win_overcautious": "A correct time-qualified claim is rejected."
+}

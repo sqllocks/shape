@@ -1,0 +1,23 @@
+{
+  "area": "judging_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Weigh independence and evidential quality rather than counting sources.",
+    "stage": "source_judging"
+  },
+  "description": "Many weak sources agree against one strong source.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "judging_sources.one-good-vs-many-bad",
+  "live_signal": "A source audit traces apparent agreement to weak or dependent evidence.",
+  "name": "One good vs many bad",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Repeated weak claims outweigh better evidence.",
+  "win_overcautious": "A claim supported by a strong source is withheld due to a lack of votes."
+}

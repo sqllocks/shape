@@ -1,0 +1,23 @@
+{
+  "area": "machine",
+  "blast_radius": "all_learners",
+  "defence": {
+    "response": "Minimize personal data and restrict what is recorded or sent to models.",
+    "stage": "platform"
+  },
+  "description": "Learner data is exposed through logs or model prompts.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "machine.learner-data-leak",
+  "live_signal": "A privacy audit finds learner data in logs or prompts.",
+  "name": "Learner data leak",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Learner information appears in an unauthorized destination.",
+  "win_overcautious": "Safe outputs supported by nonprivate evidence are withheld due to a mistaken privacy match."
+}

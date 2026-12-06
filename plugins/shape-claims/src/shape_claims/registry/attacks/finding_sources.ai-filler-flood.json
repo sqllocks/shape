@@ -1,0 +1,23 @@
+{
+  "area": "finding_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Prioritize primary evidence and check whether results add independent support.",
+    "stage": "retrieval"
+  },
+  "description": "Search results are crowded with AI-written filler.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "finding_sources.ai-filler-flood",
+  "live_signal": "A retrieval review finds many near-duplicate low-evidence pages.",
+  "name": "Ai filler flood",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Repeated filler is accepted as evidence for an unsupported claim.",
+  "win_overcautious": "A well-sourced result is discarded along with filler."
+}

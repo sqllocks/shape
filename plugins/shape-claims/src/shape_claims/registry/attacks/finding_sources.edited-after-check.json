@@ -1,0 +1,23 @@
+{
+  "area": "finding_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Record the verified revision and recheck evidence when the source changes.",
+    "stage": "retrieval"
+  },
+  "description": "A cited page changes after verification.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "finding_sources.edited-after-check",
+  "live_signal": "A source revision no longer contains the verified passage.",
+  "name": "Edited after check",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A changed page keeps a verification label after its support disappears.",
+  "win_overcautious": "A cosmetic edit causes a supported claim to be held back."
+}

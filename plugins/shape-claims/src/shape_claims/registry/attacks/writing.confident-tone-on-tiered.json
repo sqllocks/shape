@@ -1,0 +1,23 @@
+{
+  "area": "writing",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Match wording to the evidence tier.",
+    "stage": "writing"
+  },
+  "description": "Confident wording makes lower-tier evidence sound settled.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "writing.confident-tone-on-tiered",
+  "live_signal": "A reader interprets an uncertain claim as settled despite its label.",
+  "name": "Confident tone on tiered",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A qualified claim reads as a certainty.",
+  "win_overcautious": "Clear wording for appropriately qualified content is held back."
+}
