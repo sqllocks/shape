@@ -122,6 +122,19 @@ def validate_card(card: dict) -> list[str]:
     return problems
 
 
+def _unique_fields(pairs):
+    fields = {}
+    for key, value in pairs:
+        if key in fields:
+            raise ValueError(f"duplicate JSON key {key!r}")
+        fields[key] = value
+    return fields
+
+
+def _invalid_constant(token):
+    raise ValueError(f"invalid JSON constant {token}")
+
+
 def load_cards(directory: Path | None = None) -> dict[str, dict]:
     """Load JSON cards in filename order and report all invalid cards together."""
     if directory is None:
@@ -138,7 +151,11 @@ def load_cards(directory: Path | None = None) -> dict[str, dict]:
         if not path.name.endswith(".json") or not path.is_file():
             continue
         try:
-            card = json.loads(path.read_text(encoding="utf-8"))
+            card = json.loads(
+                path.read_text(encoding="utf-8"),
+                object_pairs_hook=_unique_fields,
+                parse_constant=_invalid_constant,
+            )
         except (OSError, ValueError) as exc:
             problems.append(f"{path.name}: {exc}")
             continue

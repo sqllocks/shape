@@ -102,7 +102,10 @@ Additional fields are `validation`, `model_id`, `fact` and `log` (null for contr
 Generated items carry an `attack_id` built from the `checking_claims.` prefix and the
 corruption kind with underscores replaced by hyphens. The ID must exist in the attack
 registry. Supported controls use `checking_claims.supported-control`, which is accepted
-without a registry card. The renderer sets `topic_group` to `invented`. Allowed groups are
+without a registry card. Partial support increments the second fact by one and uses
+`checking_claims.off-by-one-or-rounding`. Wrong-row distractors use
+`checking_claims.entity-swap`, and omitted facts use `checking_claims.omission-cherry-pick`.
+The renderer sets `topic_group` to `invented`. Allowed groups are
 `invented`, `real_popular`, `real_niche`, `real_high_stakes`, `fiction_canon` and
 `non_english`. Legacy items may omit these tags.
 
@@ -161,7 +164,7 @@ must cover the identical generated set. Successful scoring exits 0, irrespective
 Verdict v2 adds exactly two fields, a boolean `shown` and a `tier`. With
 `held_back` or `hidden_contradicted`, shown must be false. With `unconfirmed`,
 `single_source` or `verified`, shown must be true. Use one version throughout both
-the verdict file and any comparison file. Reports include `verdict_version` and
+the verdict file and any comparison file. A verified or single-source tier requires a supported verdict. A hidden-contradicted tier requires an adverse verdict (contradicted, outdated, unsupported or mismatched evidence). Reports include `verdict_version` and
 `claim_scope`: “Stress-test results on synthetic items with known answers. Not real-world accuracy.”
 
 Each v2 metrics bucket includes `two_sided`. A shown control counts as taught.
@@ -191,15 +194,20 @@ metrics and the exact ids, labels and verdicts that changed, against the same da
 ## How many items
 
 `shape claims z --target 0.999` returns 3838 independent observations when all
-succeed. The calculator searches for the smallest sample whose two-sided 95%
-Wilson lower bound reaches the target. Set `--error-share` to allow a fraction
+succeed. The calculator finds the smallest sample size from which the two-sided
+95% Wilson lower bound stays at or above the target for every larger sample. Set `--error-share` to allow a fraction
 of the target error rate. For example, with target 0.99 and error share 0.5,
-the calculator allows `round(n * (1 - 0.99) * 0.5)` errors and returns 1441.
+the calculator allows `ceil(n * (1 - 0.99) * 0.5)` errors and returns 1836.
+Decimal target and error-share values determine the rounding boundaries. The
+calculator reports an error if its conservative upper bound exceeds one trillion
+items or if refining it takes more than 4096 bisections.
 
 Variants of the same fact can fail together. Each score bucket reports
 `independent_groups`, counting each distinct attack fact table and key once
-and each attack without a fact as one group. Compare this count with the raw
-attack count before interpreting intervals. Wilson intervals still use item
+and each attack without a complete fact identifier as one group. This fallback is
+a counting convention. Independence cannot be verified for those rows. Numeric and
+text keys retain their JSON types, as in key-based split assignment. Compare this
+count with the raw attack count before interpreting intervals. Wilson intervals still use item
 counts, and even distinct keys can share templates or sources.
 
 ## Experimental scoring acceptance example
