@@ -188,6 +188,20 @@ synthetic items; dependencies between generated examples limit their statistical
 They never establish public accuracy. The paired comparison reports the second file's complete
 metrics and the exact ids, labels and verdicts that changed, against the same dataset fingerprint.
 
+## How many items
+
+`shape claims z --target 0.999` returns 3838 independent observations when all
+succeed. The calculator searches for the smallest sample whose two-sided 95%
+Wilson lower bound reaches the target. Set `--error-share` to allow a fraction
+of the target error rate. For example, with target 0.99 and error share 0.5,
+the calculator allows `round(n * (1 - 0.99) * 0.5)` errors and returns 1441.
+
+Variants of the same fact can fail together. Each score bucket reports
+`independent_groups`, counting each distinct attack fact table and key once
+and each attack without a fact as one group. Compare this count with the raw
+attack count before interpreting intervals. Wilson intervals still use item
+counts, and even distinct keys can share templates or sources.
+
 ## Experimental scoring acceptance example
 
 From the repository checkout with the claims workspace package installed, run:

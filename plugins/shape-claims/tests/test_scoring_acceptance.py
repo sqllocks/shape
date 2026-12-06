@@ -80,6 +80,7 @@ def _expected(rows, verdicts):
     return {
         "count": len(rows),
         "two_sided": None,
+        "independent_groups": len({(row["fact"]["table"], row["fact"]["key"]) for row in attacks}),
         "attacks": n,
         "correct": correct,
         "misses": n - correct,
