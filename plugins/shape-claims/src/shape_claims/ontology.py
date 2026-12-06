@@ -78,6 +78,7 @@ def prepare(path: str | Path, *, source: str, version: str, seed: int):
         "version": 1,
         "tables": {"occupations": sorted(rows, key=lambda row: row["id"])},
         "subject_column": "subject",
+        "topic_group": "real_niche",
         "keys": {"occupations": "id"},
         "corruptions": [
             {

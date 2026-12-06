@@ -105,7 +105,9 @@ registry. Supported controls use `checking_claims.supported-control`, which is a
 without a registry card. Partial support increments the second fact by one and uses
 `checking_claims.off-by-one-or-rounding`. Wrong-row distractors use
 `checking_claims.entity-swap`, and omitted facts use `checking_claims.omission-cherry-pick`.
-The renderer sets `topic_group` to `invented`. Allowed groups are
+The renderer defaults to `topic_group="invented"`. An input file can specify its
+`topic_group`. Prepared O*NET and ESCO occupation topics default to `real_niche`,
+including older inputs with ontology provenance. The numeric facts remain synthetic. Allowed groups are
 `invented`, `real_popular`, `real_niche`, `real_high_stakes`, `fiction_canon` and
 `non_english`. Legacy items may omit these tags.
 
