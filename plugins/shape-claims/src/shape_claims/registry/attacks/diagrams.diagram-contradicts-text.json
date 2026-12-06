@@ -1,0 +1,23 @@
+{
+  "area": "diagrams",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Cross-check diagram relations against verified text and sources.",
+    "stage": "diagrams"
+  },
+  "description": "A diagram and its lesson text make incompatible claims.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "diagrams.diagram-contradicts-text",
+  "live_signal": "A reader reports a contradiction between the text and diagram.",
+  "name": "Diagram contradicts text",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A false depiction remains alongside the correct explanation.",
+  "win_overcautious": "An accurate diagram is rejected due to a mistaken reading of its conventions."
+}

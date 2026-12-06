@@ -1,0 +1,23 @@
+{
+  "area": "checking_claims",
+  "blast_radius": "claim",
+  "defence": {
+    "response": "Preserve the source's degree of confidence.",
+    "stage": "claim_check"
+  },
+  "description": "A tentative statement such as may is rewritten as a certainty.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "checking_claims.hedge-laundering",
+  "live_signal": "A passage comparison finds a missing qualifier.",
+  "name": "Hedge laundering",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "An uncertain result is presented as established.",
+  "win_overcautious": "An accurate, qualified claim is withheld."
+}

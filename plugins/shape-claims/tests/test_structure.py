@@ -193,3 +193,34 @@ def test_omitted_fact_adds_deterministic_noncontradictory_variants():
         }
     with pytest.raises(ValueError, match="separate"):
         structure(items, tables, omitted_fact=True, padding=1)
+
+
+@pytest.mark.parametrize(
+    "options,kind,card",
+    [
+        (
+            {"second_field": "weeks", "partial_support": True},
+            "partial_support",
+            "checking_claims.off-by-one-or-rounding",
+        ),
+        ({"distractor": True}, "distractor", "checking_claims.entity-swap"),
+        ({"omitted_fact": True}, "omitted_fact", "checking_claims.omission-cherry-pick"),
+    ],
+)
+def test_structure_tags_final_attack(options, kind, card):
+    from shape_claims.render import SUPPORTED_CONTROL, validate
+
+    tables, items = fixture()
+    for item in items:
+        item["expected_tier"] = "verified"
+    result = structure(items, tables, **options)
+    assert any(item["kind"] == kind for item in result)
+    for item in result:
+        if item["label"] == "supported":
+            assert item["attack_id"] == SUPPORTED_CONTROL
+            assert item["expected_tier"] == "verified"
+        else:
+            assert item["kind"] == kind
+            assert item["attack_id"] == card
+            assert "expected_tier" not in item
+        validate(item)

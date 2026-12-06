@@ -44,6 +44,7 @@ def test_local_ontology_fixture(source, filename, version, tmp_path):
     for line in out.read_text(encoding="utf-8").splitlines():
         item = json.loads(line)
         assert item["attribution"] == first["attribution"]
+        assert item["topic_group"] == "real_niche"
         assert item["synthetic"] is True
         assert item["difficulty"] == 1.03
         assert item["source_data"]["sha256"] == first["source_data"]["sha256"]

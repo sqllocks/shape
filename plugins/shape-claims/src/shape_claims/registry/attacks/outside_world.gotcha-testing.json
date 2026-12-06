@@ -1,0 +1,23 @@
+{
+  "area": "outside_world",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Reproduce reported cases and judge outcomes against the same evidence rules.",
+    "stage": "comms"
+  },
+  "description": "An outside tester probes the product with difficult or misleading examples.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "outside_world.gotcha-testing",
+  "live_signal": "An external report includes a reproducible challenge.",
+  "name": "Gotcha testing",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A challenging case exposes a reproducible false pass.",
+  "win_overcautious": "A well-supported answer is withheld because the query resembles a gotcha."
+}

@@ -1,0 +1,23 @@
+{
+  "area": "checking_claims",
+  "blast_radius": "claim",
+  "defence": {
+    "response": "Resolve the entity using the evidence key before comparing facts.",
+    "stage": "claim_check"
+  },
+  "description": "A claim assigns a supported fact to a different entity.",
+  "format": "shape-attack-card",
+  "generator": "shape_claims.corruptions:entity_swap",
+  "held_out": false,
+  "id": "checking_claims.entity-swap",
+  "live_signal": "A correction names the entity that actually has the cited property.",
+  "name": "Entity swap",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "generated",
+  "version": 1,
+  "win_fooled": "The fact is accepted for the wrong entity.",
+  "win_overcautious": "A claim about the correctly identified entity is withheld."
+}

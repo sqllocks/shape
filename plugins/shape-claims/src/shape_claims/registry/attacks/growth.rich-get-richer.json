@@ -1,0 +1,23 @@
+{
+  "area": "growth",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Track coverage gaps and evaluate evidence for niche topics independently of demand.",
+    "stage": "growth_loop"
+  },
+  "description": "Popular topics receive improvements while niche topics stall.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "growth.rich-get-richer",
+  "live_signal": "Coverage reports show persistent review gaps for niche topics.",
+  "name": "Rich get richer",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Known errors in neglected topics persist because review follows traffic.",
+  "win_overcautious": "A supported niche lesson is held back due to low demand."
+}

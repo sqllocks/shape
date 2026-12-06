@@ -24,6 +24,7 @@ def omitted_facts(items):
             evidence=f"The synthetic register identifies record {fact['key']}.",
             label="unsupported",
             kind="omitted_fact",
+            attack_id="checking_claims.omission-cherry-pick",
             difficulty=1,
             split="dev",
             structure={
@@ -31,6 +32,7 @@ def omitted_facts(items):
             },
         )
         # Callers may derive variants from already partitioned fixtures.
+        variant.pop("expected_tier", None)
         variant.pop("partition", None)
         variant.pop("canary", None)
         variants.append(variant)
@@ -172,6 +174,8 @@ def structure(
                 }
                 item["label"] = "contradicted"
                 item["kind"] = "partial_support"
+                item["attack_id"] = "checking_claims.off-by-one-or-rounding"
+                item.pop("expected_tier", None)
                 item["difficulty"] = 1
             if relationship is not None:
                 item["claim"] = item["claim"].rstrip(".") + (
@@ -212,6 +216,8 @@ def structure(
             )
             item["label"] = "mismatched_evidence"
             item["kind"] = "distractor"
+            item["attack_id"] = "checking_claims.entity-swap"
+            item.pop("expected_tier", None)
         if padding:
             candidates = candidate_order(table, key_name, item["seed"], for_padding=True)
             relevant_keys = (_value(fact["key"]), normalized_claim_key)

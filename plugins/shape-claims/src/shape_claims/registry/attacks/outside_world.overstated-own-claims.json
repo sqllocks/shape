@@ -1,0 +1,23 @@
+{
+  "area": "outside_world",
+  "blast_radius": "all_learners",
+  "defence": {
+    "response": "Tie public statements to measured coverage, conditions and uncertainty.",
+    "stage": "comms"
+  },
+  "description": "Product communications claim broader accuracy than the tests establish.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "outside_world.overstated-own-claims",
+  "live_signal": "A public statement exceeds the supporting evaluation results.",
+  "name": "Overstated own claims",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "An unsupported accuracy promise is published.",
+  "win_overcautious": "A defensible, appropriately scoped performance claim is withheld."
+}

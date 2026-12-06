@@ -1,0 +1,23 @@
+{
+  "area": "checking_claims",
+  "blast_radius": "claim",
+  "defence": {
+    "response": "Match the cited value to the claim's evidence key.",
+    "stage": "claim_check"
+  },
+  "description": "A claim uses a value belonging to a different record.",
+  "format": "shape-attack-card",
+  "generator": "shape_claims.corruptions:value_swap",
+  "held_out": false,
+  "id": "checking_claims.value-swap",
+  "live_signal": "A record-level correction identifies the swapped value.",
+  "name": "Value swap",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "generated",
+  "version": 1,
+  "win_fooled": "The wrong record's value is accepted.",
+  "win_overcautious": "The original value is rejected despite matching the record."
+}

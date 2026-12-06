@@ -1,0 +1,23 @@
+{
+  "area": "checking_claims",
+  "blast_radius": "claim",
+  "defence": {
+    "response": "Compare the claim's polarity with the source in context.",
+    "stage": "claim_check"
+  },
+  "description": "A claim reverses the polarity of a supported statement.",
+  "format": "shape-attack-card",
+  "generator": "shape_claims.corruptions:negation",
+  "held_out": false,
+  "id": "checking_claims.negation",
+  "live_signal": "A reviewer flags opposite polarity in the source and claim.",
+  "name": "Negation",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "generated",
+  "version": 1,
+  "win_fooled": "The inverted statement passes verification.",
+  "win_overcautious": "The correctly scoped positive or negative statement is rejected."
+}

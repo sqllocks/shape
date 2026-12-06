@@ -50,7 +50,7 @@ def run(tmp_path_factory):
 
 def _buckets(items):
     yield "overall", items
-    for dimension in ("kind", "difficulty", "template_id"):
+    for dimension in ("kind", "difficulty", "template_id", "attack_id", "topic_group"):
         groups = collections.defaultdict(list)
         for item in items:
             value = item[dimension]
@@ -79,6 +79,8 @@ def _expected(rows, verdicts):
     false_support = sum(verdicts[row["id"]] == "supported" for row in attacks)
     return {
         "count": len(rows),
+        "two_sided": None,
+        "independent_groups": len({(row["fact"]["table"], row["fact"]["key"]) for row in attacks}),
         "attacks": n,
         "correct": correct,
         "misses": n - correct,
@@ -132,7 +134,13 @@ def test_reference_engines_and_every_scoring_bucket(run):
             },
         }
         buckets = dict(_buckets(items))
-        assert set(report["groups"]) == {"kind", "difficulty", "template_id"}
+        assert set(report["groups"]) == {
+            "kind",
+            "difficulty",
+            "template_id",
+            "attack_id",
+            "topic_group",
+        }
         for dimension, groups in report["groups"].items():
             assert set(groups) == {
                 key.split("/", 1)[1] for key in buckets if key.startswith(dimension + "/")
@@ -349,7 +357,8 @@ def test_comparison_lists_exactly_the_noise_set(run):
     ]
     oracle = json.loads(scores["oracle"])
     assert comparison["comparison"]["report"] == {
-        field: oracle[field] for field in ("overall", "groups", "validation")
+        field: oracle[field]
+        for field in ("overall", "groups", "validation", "claim_scope", "verdict_version")
     }
 
 

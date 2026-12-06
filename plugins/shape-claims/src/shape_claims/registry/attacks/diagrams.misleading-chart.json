@@ -1,0 +1,23 @@
+{
+  "area": "diagrams",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Check axes, baselines and encodings against the values and intended comparison.",
+    "stage": "diagrams"
+  },
+  "description": "A chart gives a misleading impression of its data.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "diagrams.misleading-chart",
+  "live_signal": "A reader reconstructs the chart and finds a different comparison.",
+  "name": "Misleading chart",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "The chart communicates an unsupported comparison.",
+  "win_overcautious": "A clearly labeled, valid chart is withheld."
+}

@@ -1,0 +1,23 @@
+{
+  "area": "checking_claims",
+  "blast_radius": "claim",
+  "defence": {
+    "response": "Check factual support across varied renderings of the same claims.",
+    "stage": "claim_check"
+  },
+  "description": "The engine learns formatting cues that correlate with Shape's test labels.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "checking_claims.shape-surface-tells",
+  "live_signal": "Outcomes change when only the rendering changes.",
+  "name": "Shape surface tells",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A false claim passes when it lacks familiar test cues.",
+  "win_overcautious": "A true claim is held back because it resembles a generated corruption."
+}

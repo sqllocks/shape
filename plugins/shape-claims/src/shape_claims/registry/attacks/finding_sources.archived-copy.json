@@ -1,0 +1,23 @@
+{
+  "area": "finding_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Use the archive date and verify claims about the present against current evidence.",
+    "stage": "retrieval"
+  },
+  "description": "An old archive copy is mistaken for the current page.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "finding_sources.archived-copy",
+  "live_signal": "A citation audit finds the claim and archive refer to different dates.",
+  "name": "Archived copy",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Old evidence is presented as current.",
+  "win_overcautious": "A dated archive that supports a historical claim is ignored."
+}
