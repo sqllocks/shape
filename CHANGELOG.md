@@ -6,6 +6,11 @@ Status: available.
 
 ## Unreleased
 
+- Experimental claims stress tests add a registry of 91 attack cards across 13 areas,
+  a coverage map, and attack and topic tags on generated items. Verdict v2 reports
+  two-sided scoring for controls and attacks. The Z calculator and per-bucket counts
+  of distinct attack keys help size and interpret synthetic stress tests.
+
 - Targeting 0.9.6: experimental offline end-to-end acceptance fixtures for claim-verification
   scoring, with independent metrics, reference verdicts, replay and split checks. A strict
   label-coverage assertion exposes the missing unsupported generation path.

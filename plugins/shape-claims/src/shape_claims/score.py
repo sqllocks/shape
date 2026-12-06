@@ -51,6 +51,19 @@ def wilson(successes: int, count: int) -> list[float] | None:
     return [lower, upper]
 
 
+def required_z(target: float, *, error_share: float = 0.0) -> int:
+    """Find the first trial count whose Wilson lower bound meets the target."""
+    if not 0 < target < 1 or not 0 <= error_share < 1:
+        raise ValueError("target must be in (0, 1) and error_share must be in [0, 1)")
+    n = 1
+    while True:
+        errors = round(n * (1 - target) * error_share)
+        interval = wilson(n - errors, n)
+        if interval is not None and interval[0] >= target:
+            return n
+        n += 1
+
+
 def _verdicts(records, items, seed):
     result = {}
     version = None
@@ -109,6 +122,18 @@ def _two_sided(controls, attacks, verdicts):
     }
 
 
+def _independent_groups(attacks):
+    keys = set()
+    without_key = 0
+    for row in attacks:
+        fact = row.get("fact")
+        if isinstance(fact, dict) and "table" in fact and "key" in fact:
+            keys.add(digest([fact["table"], fact["key"]]))
+        else:
+            without_key += 1
+    return len(keys) + without_key
+
+
 def _metrics(rows, verdicts, version):
     controls = [row for row in rows if row["label"] == "supported"]
     attacks = [row for row in rows if row["label"] != "supported"]
@@ -118,6 +143,7 @@ def _metrics(rows, verdicts, version):
     return {
         "count": len(rows),
         "attacks": count,
+        "independent_groups": _independent_groups(attacks),
         "correct": correct,
         "misses": count - correct,
         "false_support_count": false_support,

@@ -216,3 +216,54 @@ def test_groups_by_attack_id():
         assert report["groups"][field][tagged[field]] == report["overall"]
     rows[1]["validation"] = "validated"
     assert "attack_id" not in score(rows, votes)["groups"]
+
+
+def test_required_z_known_values():
+    from shape_claims.score import required_z
+
+    assert required_z(0.95) == 73
+    assert required_z(0.99) == 381
+    assert required_z(0.999) == 3838
+    assert required_z(0.99, error_share=0.5) == 1441
+
+
+@pytest.mark.parametrize(
+    "target,share", [(0, 0), (1, 0), (0.9, -0.1), (0.9, 1), (float("nan"), 0), (0.9, float("nan"))]
+)
+def test_required_z_rejects_bad_input(target, share):
+    from shape_claims.score import required_z
+
+    with pytest.raises(ValueError):
+        required_z(target, error_share=share)
+
+
+def test_independent_groups_counts_key_groups():
+    rows = [
+        item(i) | {"fact": {"table": table, "key": 1}}
+        for i, table in enumerate(["a", "a", "b", "b"])
+    ]
+    votes = [verdict(i) for i in range(4)]
+    report = score(rows, votes)
+    assert report["overall"]["independent_groups"] == 2
+    assert report["groups"]["difficulty"]["1"]["independent_groups"] == 2
+    rows.extend([item(4), item(5), item(6, "supported"), item(7, validation="unvalidated")])
+    assert score(rows, [verdict(i) for i in range(8)])["overall"]["independent_groups"] == 4
+
+
+def test_cli_z(capsys):
+    import argparse
+    import json
+
+    from shape_claims.cli import ClaimsCommand
+
+    parser = argparse.ArgumentParser()
+    command = ClaimsCommand()
+    command.configure(parser)
+    for args, share, z in [([], 0.0, 381), (["--error-share", "0.5"], 0.5, 1441)]:
+        assert command.run(parser.parse_args(["z", "--target", "0.99", *args])) == 0
+        assert json.loads(capsys.readouterr().out) == {
+            "experimental": True,
+            "target": 0.99,
+            "error_share": share,
+            "z": z,
+        }

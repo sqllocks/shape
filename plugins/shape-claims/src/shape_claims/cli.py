@@ -42,6 +42,9 @@ class ClaimsCommand:
             "check-holdout", help="(experimental) check sealed split integrity"
         )
         holdout.add_argument("items", type=Path)
+        z = sub.add_parser("z", help="(experimental) calculate the required independent item count")
+        z.add_argument("--target", type=float, required=True)
+        z.add_argument("--error-share", type=float, default=0.0)
         scoring = sub.add_parser("score", help="(experimental) score construction labels")
         scoring.add_argument("items", type=Path)
         scoring.add_argument("verdicts", type=Path)
@@ -114,6 +117,25 @@ class ClaimsCommand:
             except (ValueError, KeyError, TypeError, OSError) as exc:
                 print(f"shape claims: {exc}", file=sys.stderr)
                 return 2
+        if args.claims_command == "z":
+            from shape_claims.score import required_z
+
+            try:
+                n = required_z(args.target, error_share=args.error_share)
+            except ValueError as exc:
+                print(f"shape claims: {exc}", file=sys.stderr)
+                return 2
+            print(
+                json.dumps(
+                    {
+                        "experimental": True,
+                        "target": args.target,
+                        "error_share": args.error_share,
+                        "z": n,
+                    }
+                )
+            )
+            return 0
         if args.claims_command == "score":
             from shape_claims.score import read_jsonl, score
 
