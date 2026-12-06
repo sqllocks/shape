@@ -13,15 +13,20 @@ from shape_claims.render import dumps, render, validate
 pytestmark = [pytest.mark.conformance, pytest.mark.zero_network]
 
 
-def test_byte_identity_controls_and_templates():
+@pytest.fixture
+def render_seed_42():
     tables = {
         "facts": pa.table(
             {"id": [1, 2], "subject": ["synthetic-a", "synthetic-b"], "hours": [10, 20]}
         )
     }
     plan = ClaimPlan((ClaimCorruption("off_by_one_or_rounding", "facts", "hours", rate=0.5),))
-    items = render(tables, plan, seed=42, subject_column="subject")
-    assert dumps(items) == dumps(render(tables, plan, seed=42, subject_column="subject"))
+    return lambda: render(tables, plan, seed=42, subject_column="subject")
+
+
+def test_byte_identity_controls_and_templates(render_seed_42):
+    items = render_seed_42()
+    assert dumps(items) == dumps(render_seed_42())
     assert {item["label"] for item in items} == {"supported", "contradicted"}
     for item in items:
         validate(item)
@@ -29,6 +34,50 @@ def test_byte_identity_controls_and_templates():
         assert item["evidence"].count(".") == 2
         assert str(item["fact"]["value"]) in item["evidence"]
         assert item["template_id"] in {"register-v1", "fact-v1"}
+
+
+def test_render_stamps_attack_and_topic(render_seed_42):
+    attack_ids = {
+        "contradicted": "checking_claims.off-by-one-or-rounding",
+        "supported": "checking_claims.supported-control",
+    }
+    for item in render_seed_42():
+        assert item["attack_id"] == attack_ids[item["label"]]
+        assert item["topic_group"] == "invented"
+        validate(item)
+        if item["label"] == "supported":
+            validate(dict(item, expected_tier="single_source"))
+
+
+def test_unknown_attack_id_rejected(render_seed_42):
+    item = dict(render_seed_42()[0], attack_id="checking_claims.unknown")
+    with pytest.raises(ValueError, match=r"checking_claims\.unknown"):
+        validate(item)
+
+
+@pytest.mark.parametrize("field", ["attack_id", "topic_group", "expected_tier"])
+@pytest.mark.parametrize("value", ["unknown", None, []])
+def test_invalid_optional_fields_rejected(render_seed_42, field, value):
+    supported = next(item for item in render_seed_42() if item["label"] == "supported")
+    with pytest.raises(ValueError, match=field):
+        validate(dict(supported, **{field: value}))
+
+
+def test_old_items_without_tags_still_validate(render_seed_42):
+    for item in render_seed_42():
+        legacy = {
+            key: value
+            for key, value in item.items()
+            if key not in {"attack_id", "topic_group", "expected_tier"}
+        }
+        validate(legacy)
+
+
+def test_ids_unchanged_for_same_seed(render_seed_42):
+    assert [item["id"] for item in render_seed_42()] == [
+        "cad3df6e8011bcdecd6cad7e71bb2e014ade5940076151ede3ae97e84630580f",
+        "f3ed5c0592c48f7f267adffd24719f217a191793830054a29d919f1e6f985120",
+    ]
 
 
 def test_recorded_model_cache_and_validation(tmp_path):
