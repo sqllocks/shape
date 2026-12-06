@@ -32,12 +32,19 @@ class ClaimsCommand:
         prepare.add_argument("--source-version", required=True)
         prepare.add_argument("--seed", required=True, type=int)
         prepare.add_argument("-o", "--output", required=True, type=Path)
+        coverage_map = sub.add_parser(
+            "coverage", help="(experimental) show attack registry coverage"
+        )
+        coverage_map.add_argument("--format", choices=("json", "markdown"), default="json")
         markers = sub.add_parser("canaries", help="(experimental) list sealed claim canaries")
         markers.add_argument("items", type=Path)
         holdout = sub.add_parser(
             "check-holdout", help="(experimental) check sealed split integrity"
         )
         holdout.add_argument("items", type=Path)
+        z = sub.add_parser("z", help="(experimental) calculate the required independent item count")
+        z.add_argument("--target", type=float, required=True)
+        z.add_argument("--error-share", type=float, default=0.0)
         scoring = sub.add_parser("score", help="(experimental) score construction labels")
         scoring.add_argument("items", type=Path)
         scoring.add_argument("verdicts", type=Path)
@@ -73,6 +80,17 @@ class ClaimsCommand:
             except (ValueError, OSError) as exc:
                 print(f"shape claims: {exc}", file=sys.stderr)
                 return 2
+        if args.claims_command == "coverage":
+            from shape_claims.coverage import coverage, render_markdown
+            from shape_claims.registry import load_cards
+
+            try:
+                report = coverage(load_cards())
+                print(render_markdown(report) if args.format == "markdown" else json.dumps(report))
+                return 0
+            except (ValueError, OSError) as exc:
+                print(f"shape claims: {exc}", file=sys.stderr)
+                return 2
         if args.claims_command == "canaries":
             from shape_claims.score import read_jsonl
             from shape_claims.splits import canaries
@@ -99,6 +117,25 @@ class ClaimsCommand:
             except (ValueError, KeyError, TypeError, OSError) as exc:
                 print(f"shape claims: {exc}", file=sys.stderr)
                 return 2
+        if args.claims_command == "z":
+            from shape_claims.score import required_z
+
+            try:
+                n = required_z(args.target, error_share=args.error_share)
+            except ValueError as exc:
+                print(f"shape claims: {exc}", file=sys.stderr)
+                return 2
+            print(
+                json.dumps(
+                    {
+                        "experimental": True,
+                        "target": args.target,
+                        "error_share": args.error_share,
+                        "z": n,
+                    }
+                )
+            )
+            return 0
         if args.claims_command == "score":
             from shape_claims.score import read_jsonl, score
 
@@ -162,11 +199,19 @@ class ClaimsCommand:
             from shape_claims.difficulty import with_difficulty
 
             plan = with_difficulty(plan, args.difficulty)
+        # Prepared ontology inputs from earlier versions only carry source_data.
+        source = (
+            doc.get("source_data", {}).get("source")
+            if isinstance(doc.get("source_data"), dict)
+            else None
+        )
+        default_group = "real_niche" if source in ("onet", "esco") else "invented"
         items = render(
             tables,
             plan,
             seed=args.seed,
             subject_column=doc["subject_column"],
+            topic_group=doc.get("topic_group", default_group),
             entity_fact_columns=doc.get("entity_fact_columns"),
             strategy=strategy,
         )

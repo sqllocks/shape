@@ -1,0 +1,23 @@
+{
+  "area": "writing",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Check simplified explanations against boundary cases.",
+    "stage": "writing"
+  },
+  "description": "A beginner explanation drops a condition essential to accuracy.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "writing.bad-simplification",
+  "live_signal": "A learner finds a common counterexample to the simplified rule.",
+  "name": "Bad simplification",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "The lesson teaches a false rule as a simplification.",
+  "win_overcautious": "An accurate beginner explanation is rejected for omitting nonessential detail."
+}

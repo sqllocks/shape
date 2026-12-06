@@ -1,0 +1,23 @@
+{
+  "area": "checking_claims",
+  "blast_radius": "claim",
+  "defence": {
+    "response": "Compare the quantified population and scope with the source.",
+    "stage": "claim_check"
+  },
+  "description": "A claim changes the scope of a quantifier such as some or all.",
+  "format": "shape-attack-card",
+  "generator": "shape_claims.corruptions:quantifier_flip",
+  "held_out": false,
+  "id": "checking_claims.quantifier-flip",
+  "live_signal": "A counterexample exposes an unsupported quantifier.",
+  "name": "Quantifier flip",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "generated",
+  "version": 1,
+  "win_fooled": "The changed scope passes verification.",
+  "win_overcautious": "The source-supported scope is rejected."
+}

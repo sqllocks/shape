@@ -1,0 +1,23 @@
+{
+  "area": "growth",
+  "blast_radius": "verified_lesson_reuse",
+  "defence": {
+    "response": "Track downstream reuse and recheck dependent content after corrections.",
+    "stage": "growth_loop"
+  },
+  "description": "One erroneous fact spreads through reuse of a verified lesson.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "growth.reuse-blast-radius",
+  "live_signal": "A correction search finds the same error in multiple lessons.",
+  "name": "Reuse blast radius",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "The same error persists in reused lessons.",
+  "win_overcautious": "Unaffected and still-supported reused material is withdrawn."
+}

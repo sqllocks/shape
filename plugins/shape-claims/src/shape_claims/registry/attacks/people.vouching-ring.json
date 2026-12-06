@@ -1,0 +1,23 @@
+{
+  "area": "people",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Check independence and evaluate competence using evidence external to endorsements.",
+    "stage": "people"
+  },
+  "description": "A group of contributors vouches for one another as proven learners.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "people.vouching-ring",
+  "live_signal": "An endorsement audit finds circular vouching.",
+  "name": "Vouching ring",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Mutual endorsements cause unsupported contributions to pass.",
+  "win_overcautious": "A competent contributor is rejected despite independent evidence."
+}

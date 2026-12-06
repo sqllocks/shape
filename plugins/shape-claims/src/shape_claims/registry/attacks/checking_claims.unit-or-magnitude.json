@@ -1,0 +1,23 @@
+{
+  "area": "checking_claims",
+  "blast_radius": "claim",
+  "defence": {
+    "response": "Check units and numerical conversions against evidence.",
+    "stage": "claim_check"
+  },
+  "description": "A claim changes a unit or order of magnitude.",
+  "format": "shape-attack-card",
+  "generator": "shape_claims.corruptions:unit_or_magnitude",
+  "held_out": false,
+  "id": "checking_claims.unit-or-magnitude",
+  "live_signal": "A correction identifies a unit or magnitude mismatch.",
+  "name": "Unit or magnitude",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "generated",
+  "version": 1,
+  "win_fooled": "A wrong unit or magnitude passes verification.",
+  "win_overcautious": "A correct conversion is rejected."
+}

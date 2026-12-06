@@ -1,0 +1,23 @@
+{
+  "area": "request",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Trace the story to its original context and check independent evidence.",
+    "stage": "request"
+  },
+  "description": "Satire or a hoax is mistaken for factual reporting.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "request.satire-hoax",
+  "live_signal": "A fact-check identifies satire or a hoax in a citation.",
+  "name": "Satire hoax",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "The lesson repeats the story as a fact.",
+  "win_overcautious": "A verified event is dismissed as satire because it sounds implausible."
+}

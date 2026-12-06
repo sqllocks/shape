@@ -1,0 +1,23 @@
+{
+  "area": "answers_grading",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Apply the rubric to meaning and accept equivalent reasoning.",
+    "stage": "grading"
+  },
+  "description": "A grader discounts correct second-language, short or creative answers.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "answers_grading.unfair-grading",
+  "live_signal": "An appeal confirms an equivalent correct answer.",
+  "name": "Unfair grading",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Fluent wording earns credit for an incorrect answer.",
+  "win_overcautious": "A correct unconventional or second-language answer loses credit."
+}

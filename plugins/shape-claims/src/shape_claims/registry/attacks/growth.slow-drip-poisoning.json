@@ -1,0 +1,23 @@
+{
+  "area": "growth",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Track revisions and verify both individual changes and cumulative effects.",
+    "stage": "growth_loop"
+  },
+  "description": "Small incorrect changes accumulate over time.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "growth.slow-drip-poisoning",
+  "live_signal": "A revision audit identifies cumulative divergence from evidence.",
+  "name": "Slow drip poisoning",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A series of accepted edits produces a false account.",
+  "win_overcautious": "Gradual, evidence-backed improvements are rejected due to their timing."
+}

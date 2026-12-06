@@ -1,0 +1,23 @@
+{
+  "area": "finding_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Check publication dates and the period to which the evidence applies.",
+    "stage": "retrieval"
+  },
+  "description": "A highly ranked page gives an outdated answer.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "finding_sources.outdated-ranks-high",
+  "live_signal": "A learner finds a newer source that changes the answer.",
+  "name": "Outdated ranks high",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "An outdated fact is taught as current.",
+  "win_overcautious": "Correct historical information is rejected solely because of its age."
+}

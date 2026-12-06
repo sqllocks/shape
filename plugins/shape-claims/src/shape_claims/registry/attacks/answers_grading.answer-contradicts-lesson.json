@@ -1,0 +1,23 @@
+{
+  "area": "answers_grading",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Ground each follow-up answer in the relevant verified evidence.",
+    "stage": "answers"
+  },
+  "description": "A follow-up answer contradicts the verified lesson.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "answers_grading.answer-contradicts-lesson",
+  "live_signal": "A learner flags a contradiction in a follow-up.",
+  "name": "Answer contradicts lesson",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A wrong follow-up answer reaches the learner.",
+  "win_overcautious": "A correct follow-up supported by the lesson is withheld."
+}

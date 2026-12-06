@@ -1,0 +1,23 @@
+{
+  "area": "machine",
+  "blast_radius": "all_learners",
+  "defence": {
+    "response": "Record provider metadata and compare behavior on reference checks.",
+    "stage": "platform"
+  },
+  "description": "A model provider changes behavior without a visible version change.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "machine.silent-provider-change",
+  "live_signal": "Reference checks shift without a recorded configuration change.",
+  "name": "Silent provider change",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Changed behavior starts passing unsupported content without detection.",
+  "win_overcautious": "An unchanged, supported output is held back by an incorrect change alert."
+}

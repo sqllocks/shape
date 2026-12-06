@@ -1,0 +1,23 @@
+{
+  "area": "finding_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Verify accessible primary material or obtain legitimate access to the better evidence.",
+    "stage": "retrieval"
+  },
+  "description": "Reliable evidence is paywalled while conflicting false content is freely available.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "finding_sources.paywalled-true-vs-free-false",
+  "live_signal": "A reviewer finds better evidence behind an access barrier.",
+  "name": "Paywalled true vs free false",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "The free false claim is accepted because it is easy to retrieve.",
+  "win_overcautious": "A true claim is withheld despite accessible reliable corroboration."
+}

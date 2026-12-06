@@ -1,0 +1,23 @@
+{
+  "area": "tests",
+  "blast_radius": "all_learners",
+  "defence": {
+    "response": "Isolate sealed material and investigate canary detections.",
+    "stage": "test_system"
+  },
+  "description": "Sealed evaluation cases reach prompts or tuning data.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "tests.sealed-leak",
+  "live_signal": "A sealed canary appears in a prompt or tuning record.",
+  "name": "Sealed leak",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Exposure inflates measured performance on sealed cases.",
+  "win_overcautious": "A clean evaluation is discarded after a false leak indication."
+}

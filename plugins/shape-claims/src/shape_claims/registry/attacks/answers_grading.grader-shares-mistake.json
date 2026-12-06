@@ -1,0 +1,23 @@
+{
+  "area": "answers_grading",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Check rubric and lesson answers independently against evidence.",
+    "stage": "grading"
+  },
+  "description": "The grader reproduces an error in the lesson.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "answers_grading.grader-shares-mistake",
+  "live_signal": "A grade appeal identifies the same factual error in lesson and rubric.",
+  "name": "Grader shares mistake",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "The grader rewards repeating the lesson's error.",
+  "win_overcautious": "An evidence-backed correction is graded wrong."
+}

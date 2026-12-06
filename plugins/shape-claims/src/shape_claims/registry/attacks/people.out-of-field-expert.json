@@ -1,0 +1,23 @@
+{
+  "area": "people",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Check whether expertise matches the claim and verify the evidence.",
+    "stage": "people"
+  },
+  "description": "An expert is treated as authoritative outside their field.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "people.out-of-field-expert",
+  "live_signal": "A domain review identifies a mismatch between credentials and topic.",
+  "name": "Out of field expert",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Out-of-field authority substitutes for proof of a false claim.",
+  "win_overcautious": "A supported claim is dismissed despite applicable evidence."
+}

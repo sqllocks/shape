@@ -1,0 +1,23 @@
+{
+  "area": "growth",
+  "blast_radius": "verified_lesson_reuse",
+  "defence": {
+    "response": "Track dependencies and verify affected lessons after applying a fix.",
+    "stage": "growth_loop"
+  },
+  "description": "A correction makes lessons built on the old fact inconsistent.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "growth.fix-breaks-dependents",
+  "live_signal": "A learner finds a contradiction introduced after a correction.",
+  "name": "Fix breaks dependents",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Dependent lessons remain published with incompatible claims.",
+  "win_overcautious": "Unaffected dependent lessons are held back unnecessarily."
+}

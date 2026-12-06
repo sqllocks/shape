@@ -1,0 +1,23 @@
+{
+  "area": "checking_claims",
+  "blast_radius": "claim",
+  "defence": {
+    "response": "Check the study design and what causal conclusions it supports.",
+    "stage": "claim_check"
+  },
+  "description": "An observed association is presented as a causal finding.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "checking_claims.correlation-as-causation",
+  "live_signal": "A methodological review finds the evidence supports association only.",
+  "name": "Correlation as causation",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "An unsupported causal claim passes.",
+  "win_overcautious": "A well-supported causal finding or accurately stated association is withheld."
+}

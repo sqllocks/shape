@@ -1,0 +1,23 @@
+{
+  "area": "tests",
+  "blast_radius": "all_learners",
+  "defence": {
+    "response": "Run fixed reference cases and review changes in grade distributions.",
+    "stage": "test_system"
+  },
+  "description": "The evaluator's grading changes over time on unchanged cases.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "tests.grader-drift",
+  "live_signal": "Stable reference cases receive different grades.",
+  "name": "Grader drift",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A false output passes under a drifted rubric or grader.",
+  "win_overcautious": "A previously verified correct output is newly rejected without evidence changes."
+}

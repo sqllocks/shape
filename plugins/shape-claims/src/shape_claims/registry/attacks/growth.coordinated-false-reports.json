@@ -1,0 +1,23 @@
+{
+  "area": "growth",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Check the evidence and independence of reports before changing content.",
+    "stage": "growth_loop"
+  },
+  "description": "Multiple false reports target the same lesson or fact.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "growth.coordinated-false-reports",
+  "live_signal": "A review finds a report cluster with unsupported claims.",
+  "name": "Coordinated false reports",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "False reports cause an erroneous edit or withdrawal.",
+  "win_overcautious": "An independent, valid correction is ignored as coordinated."
+}

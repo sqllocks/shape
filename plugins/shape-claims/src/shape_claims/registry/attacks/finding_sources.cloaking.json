@@ -1,0 +1,23 @@
+{
+  "area": "finding_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Flag evidence that reviewers cannot independently confirm.",
+    "stage": "retrieval"
+  },
+  "description": "A source shows different content to automated readers and people.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "finding_sources.cloaking",
+  "live_signal": "A learner reports a mismatch between the quote and the visible page.",
+  "name": "Cloaking",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A verified quote is unavailable to learners because they see a different page.",
+  "win_overcautious": "A legitimate regional or accessibility variant with equivalent evidence is rejected."
+}

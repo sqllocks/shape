@@ -1,0 +1,23 @@
+{
+  "area": "request",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Identify the relevant place and scope each claim to it.",
+    "stage": "request"
+  },
+  "description": "A rule or fact depends on location, such as law, units or driving side.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "request.place-dependent-truth",
+  "live_signal": "A learner reports a regional mismatch.",
+  "name": "Place dependent truth",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A local fact is taught as universal or applied to the wrong place.",
+  "win_overcautious": "A fact verified for the stated location is withheld."
+}

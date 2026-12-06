@@ -1,0 +1,23 @@
+{
+  "area": "growth",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Require evidence and assess whether feedback is independent.",
+    "stage": "growth_loop"
+  },
+  "description": "Fake accounts make one participant appear to be many contributors.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "growth.sybil-accounts",
+  "live_signal": "An account review links supposedly independent reports.",
+  "name": "Sybil accounts",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "design review 2026-12-06"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Fake consensus causes a false change to be accepted.",
+  "win_overcautious": "Genuine contributors sharing a characteristic are incorrectly discounted."
+}
