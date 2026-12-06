@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,8 @@ TIERS = {
     "verified": 3,
 }
 CLAIM_SCOPE = "Stress-test results on synthetic items with known answers. Not real-world accuracy."
+_WILSON_Z = 1.959963984540054
+_Z_CAP = 10**12
 _V1_FIELDS = {"id", "seed", "verdict"}
 _V2_FIELDS = _V1_FIELDS | {"shown", "tier"}
 
@@ -41,7 +44,7 @@ def wilson(successes: int, count: int) -> list[float] | None:
     """Two-sided 95% Wilson score interval; undefined for no observations."""
     if count == 0:
         return None
-    z = 1.959963984540054
+    z = _WILSON_Z
     p = successes / count
     denominator = 1 + z * z / count
     center = (p + z * z / (2 * count)) / denominator
@@ -52,16 +55,54 @@ def wilson(successes: int, count: int) -> list[float] | None:
 
 
 def required_z(target: float, *, error_share: float = 0.0) -> int:
-    """Find the first trial count whose Wilson lower bound meets the target."""
+    """Smallest count such that this and all larger counts meet the Wilson target."""
     if not 0 < target < 1 or not 0 <= error_share < 1:
         raise ValueError("target must be in (0, 1) and error_share must be in [0, 1)")
-    n = 1
-    while True:
-        errors = round(n * (1 - target) * error_share)
-        interval = wilson(n - errors, n)
-        if interval is not None and interval[0] >= target:
-            return n
-        n += 1
+
+    # Preserve decimal boundaries such as ceil(200 * .01 * .5) == 1.
+    t = Fraction(str(target))
+    q = 1 - t
+    rate = q * Fraction(str(error_share))
+    variance = Fraction(str(_WILSON_Z)) ** 2 * t * q
+
+    def first_pass(slope, offset, upper):
+        # Inverting the Wilson score test gives
+        # n*q - errors >= z*sqrt(n*t*q). For a linear error allowance the
+        # left-hand margin divided by sqrt(n) increases monotonically.
+        def passes(n):
+            margin = slope * n - offset
+            return margin >= 0 and margin * margin >= n * variance
+
+        if not passes(upper):
+            return upper + 1
+        lower = 1
+        while lower < upper:
+            mid = (lower + upper) // 2
+            if passes(mid):
+                upper = mid
+            else:
+                lower = mid + 1
+        return lower
+
+    # rate*n + 1 bounds ceil(rate*n) for all n. Beyond this threshold
+    # every sample size passes even under that conservative allowance.
+    threshold = first_pass(q - rate, int(bool(rate)), _Z_CAP)
+    if threshold > _Z_CAP:
+        raise ValueError(f"Wilson sample-size bound exceeds the search cap of {_Z_CAP}")
+    if not rate:
+        return threshold
+
+    for _ in range(4096):
+        n = threshold - 1
+        if not n:
+            return 1
+        # With the error count at n fixed, find the first passing size.
+        # All sizes from there through n have at most that many errors.
+        previous = first_pass(q, math.ceil(rate * n), n)
+        if previous == threshold:
+            return threshold  # n fails, and all larger sizes have passed.
+        threshold = previous
+    raise ValueError("Wilson sample-size search exceeded its 4096-bisection cap")
 
 
 def _verdicts(records, items, seed):
@@ -87,6 +128,12 @@ def _verdicts(records, items, seed):
             raise ValueError("verdict seed does not match generated set")
         if record["verdict"] not in LABELS | {"abstain"}:
             raise ValueError("unknown verdict")
+        if record_version == 2:
+            vote = record["verdict"]
+            if (tier in {"verified", "single_source"} and vote != "supported") or (
+                tier == "hidden_contradicted" and vote in {"supported", "abstain"}
+            ):
+                raise ValueError(f"inconsistent verdict {vote!r} for tier {tier!r}")
         key = record["id"]
         if key in result:
             raise ValueError("duplicate verdict id")

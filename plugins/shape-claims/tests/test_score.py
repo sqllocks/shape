@@ -133,7 +133,9 @@ def test_score_cli_serializes_wilson_edges_exactly(tmp_path, capsys):
 
 
 def tiered(key, tier):
-    return verdict(key) | {"tier": tier, "shown": tier not in ("held_back", "hidden_contradicted")}
+    return verdict(
+        key, "supported" if tier in {"verified", "single_source"} else "contradicted"
+    ) | {"tier": tier, "shown": tier not in ("held_back", "hidden_contradicted")}
 
 
 def test_v1_reports_unchanged_plus_scope_and_null_two_sided():
@@ -224,7 +226,7 @@ def test_required_z_known_values():
     assert required_z(0.95) == 73
     assert required_z(0.99) == 381
     assert required_z(0.999) == 3838
-    assert required_z(0.99, error_share=0.5) == 1441
+    assert required_z(0.99, error_share=0.5) == 1836
 
 
 @pytest.mark.parametrize(
@@ -259,7 +261,7 @@ def test_cli_z(capsys):
     parser = argparse.ArgumentParser()
     command = ClaimsCommand()
     command.configure(parser)
-    for args, share, z in [([], 0.0, 381), (["--error-share", "0.5"], 0.5, 1441)]:
+    for args, share, z in [([], 0.0, 381), (["--error-share", "0.5"], 0.5, 1836)]:
         assert command.run(parser.parse_args(["z", "--target", "0.99", *args])) == 0
         assert json.loads(capsys.readouterr().out) == {
             "experimental": True,
@@ -267,3 +269,58 @@ def test_cli_z(capsys):
             "error_share": share,
             "z": z,
         }
+
+
+@pytest.mark.parametrize("target,share", [(0.8, 0.2), (0.95, 0.5), (0.99, 0.5)])
+def test_z_is_one_past_last_failure(target, share):
+    import math
+    from fractions import Fraction
+
+    from shape_claims.score import required_z
+
+    error_rate = (1 - Fraction(str(target))) * Fraction(str(share))
+
+    def passes(n):
+        return wilson(n - math.ceil(n * error_rate), n)[0] >= target
+
+    result = required_z(target, error_share=share)
+    assert not passes(result - 1)
+    assert all(passes(n) for n in range(result, result * 2))
+
+
+def test_z_large_target_is_bounded():
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from shape_claims.score import required_z; print(required_z(.99999, error_share=.9))",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=5,
+    )
+    assert int(result.stdout) > 38_000_000
+
+
+@pytest.mark.parametrize(
+    "vote,tier",
+    [
+        ("abstain", "verified"),
+        ("contradicted", "single_source"),
+        ("supported", "hidden_contradicted"),
+    ],
+)
+def test_inconsistent_v2_verdict_and_tier(vote, tier):
+    with pytest.raises(ValueError, match="verdict.*tier"):
+        score([item(1)], [tiered(1, tier) | {"verdict": vote}])
+
+
+def test_z_cap():
+    from shape_claims.score import required_z
+
+    with pytest.raises(ValueError, match="cap"):
+        required_z(1 - 1e-14)

@@ -65,3 +65,26 @@ def test_load_cards_rejects_duplicate_ids(tmp_path):
     (tmp_path / "wrong.json").write_text(data, encoding="utf-8")
     with pytest.raises(ValueError, match=r"duplicate id checking_claims\.negation"):
         load_cards(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "field,value", [("status", "absent"), ("id", "bad ID"), ("defence", []), ("origin", 1)]
+)
+def test_invalid_card_fields(field, value):
+    assert any(field in message for message in validate_card(valid() | {field: value}))
+
+
+@pytest.mark.parametrize(
+    "field, fragment",
+    [
+        ("status", '"status": "mapped", "status": "generated"'),
+        ("name", '"name": NaN, "name": "Negation"'),
+    ],
+)
+def test_loader_rejects_ambiguous_json(tmp_path, field, fragment):
+    card = valid()
+    path = tmp_path / "checking_claims.negation.json"
+    data = json.dumps(card).replace(f'"{field}": {json.dumps(card[field])}', fragment)
+    path.write_text(data)
+    with pytest.raises(ValueError, match="duplicate|NaN"):
+        load_cards(tmp_path)
