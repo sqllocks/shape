@@ -151,17 +151,31 @@ original key in evidence, while retaining the original row's companion fact.
 It is separate from quality gates and fidelity scoring. It makes no model or network calls.
 Discovery operation: `score_claims` on platform `synthetic-claims`.
 
-Each verdict JSONL line has exactly three fields: `id` (generated item id), `seed` (the
+Each v1 verdict JSONL line has exactly three fields: `id` (generated item id), `seed` (the
 integer dataset seed), and `verdict` (supported, contradicted, outdated, unsupported,
 mismatched_evidence, or abstain). For example, a schema illustration is
 `{"id":"generated-item-id","seed":42,"verdict":"contradicted"}`.
 Duplicate, unknown or missing ids and mismatched seeds fail with exit 2. Both verdict files
 must cover the identical generated set. Successful scoring exits 0, irrespective of metrics.
 
+Verdict v2 adds exactly two fields, a boolean `shown` and a `tier`. With
+`held_back` or `hidden_contradicted`, shown must be false. With `unconfirmed`,
+`single_source` or `verified`, shown must be true. Use one version throughout both
+the verdict file and any comparison file. Reports include `verdict_version` and
+`claim_scope`: “Stress-test results on synthetic items with known answers. Not real-world accuracy.”
+
+Each v2 metrics bucket includes `two_sided`. A shown control counts as taught.
+A hidden control counts as held back. A taught control below its expected tier
+(default `verified`) counts as under-tiered. A shown attack at `single_source` or
+`verified` counts as a false pass, while one at `unconfirmed` counts toward
+`labelled_false_shown`. Teach and held-back rates use all validated controls in the
+bucket. False-pass rates use all validated attacks. Teach and false-pass rates
+include Wilson intervals. For v1 verdicts, `two_sided` is null.
+
 Recall is exact construction-label recovery among attacks (all labels except supported).
 False-support rate is supported verdicts divided by attacks. Abstention and incorrect labels
 are misses. Supported controls have their own counts and correct-control count. Every metric
-is reported overall and by corruption kind, numeric difficulty and template id. Unvalidated
+is reported overall and by corruption kind, numeric difficulty and template id. Attack id and topic group each add a breakdown when present on every validated item. Unvalidated
 text is reported in its own group with counts and null metrics, and excluded from validated
 metric denominators. Undefined rates and intervals are null, never zero.
 

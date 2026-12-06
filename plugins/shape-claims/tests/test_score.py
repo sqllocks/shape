@@ -130,3 +130,89 @@ def test_score_cli_serializes_wilson_edges_exactly(tmp_path, capsys):
     for group in [report["overall"], report["groups"]["difficulty"]["1"]]:
         assert group["recall_wilson_95"][0] == 0.0
         assert group["false_support_wilson_95"][1] == 1.0
+
+
+def tiered(key, tier):
+    return verdict(key) | {"tier": tier, "shown": tier not in ("held_back", "hidden_contradicted")}
+
+
+def test_v1_reports_unchanged_plus_scope_and_null_two_sided():
+    report = score([item(1)], [verdict(1)])
+    assert report["verdict_version"] == 1
+    assert report["claim_scope"] == (
+        "Stress-test results on synthetic items with known answers. Not real-world accuracy."
+    )
+    assert report["overall"]["two_sided"] is None
+    assert report["overall"]["recall"] == 1
+    assert report["groups"]["difficulty"]["1"] == report["overall"]
+
+
+def test_two_sided_hand_computed():
+    tiers = ["verified", "held_back", "verified", "unconfirmed", "hidden_contradicted"]
+    rows = [item(i, "supported" if i < 2 else "contradicted") for i in range(5)]
+    report = score(rows, [tiered(i, tier) for i, tier in enumerate(tiers)])
+    assert report["verdict_version"] == 2
+    assert report["overall"]["two_sided"] == {
+        "controls": 2,
+        "taught": 1,
+        "teach_rate": 0.5,
+        "teach_wilson_95": pytest.approx([0.094531206, 0.905468794]),
+        "held_back": 1,
+        "held_back_rate": 0.5,
+        "under_tiered": 0,
+        "attacks": 3,
+        "false_pass": 1,
+        "false_pass_rate": 1 / 3,
+        "false_pass_wilson_95": pytest.approx([0.061491945, 0.792340400]),
+        "labelled_false_shown": 1,
+    }
+
+
+@pytest.mark.parametrize("expected,count", [("verified", 1), ("single_source", 0), (None, 1)])
+def test_under_tiered_uses_expected_tier(expected, count):
+    row = item(1, "supported")
+    if expected:
+        row["expected_tier"] = expected
+    assert (
+        score([row], [tiered(1, "single_source")])["overall"]["two_sided"]["under_tiered"] == count
+    )
+
+
+def test_mixed_verdict_versions_rejected():
+    with pytest.raises(ValueError, match="version"):
+        score([item(1), item(2)], [verdict(1), tiered(2, "unconfirmed")])
+    with pytest.raises(ValueError, match="version"):
+        score([item(1)], [tiered(1, "verified")], compare=[verdict(1)])
+
+
+@pytest.mark.parametrize(
+    "tier,shown",
+    [("held_back", True), ("single_source", False), ("verified", 1), ("unknown", True)],
+)
+def test_shown_tier_mismatch_rejected(tier, shown):
+    with pytest.raises(ValueError, match="shown|tier"):
+        score([item(1)], [verdict(1) | {"shown": shown, "tier": tier}])
+
+
+def test_two_sided_empty_buckets_are_null():
+    report = score([item(1, validation="unvalidated")], [tiered(1, "single_source")])
+    metrics = report["overall"]["two_sided"]
+    for field in (
+        "teach_rate",
+        "teach_wilson_95",
+        "held_back_rate",
+        "false_pass_rate",
+        "false_pass_wilson_95",
+    ):
+        assert metrics[field] is None
+
+
+def test_groups_by_attack_id():
+    tagged = item(1) | {"attack_id": "checking_claims.entity-swap", "topic_group": "invented"}
+    rows = [tagged, item(2, validation="unvalidated")]
+    votes = [tiered(1, "single_source"), tiered(2, "held_back")]
+    report = score(rows, votes)
+    for field in ("attack_id", "topic_group"):
+        assert report["groups"][field][tagged[field]] == report["overall"]
+    rows[1]["validation"] = "validated"
+    assert "attack_id" not in score(rows, votes)["groups"]

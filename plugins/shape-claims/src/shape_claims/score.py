@@ -9,6 +9,17 @@ from typing import Any
 
 from shape_claims.render import LABELS, digest, validate
 
+TIERS = {
+    "held_back": 0,
+    "hidden_contradicted": 0,
+    "unconfirmed": 1,
+    "single_source": 2,
+    "verified": 3,
+}
+CLAIM_SCOPE = "Stress-test results on synthetic items with known answers. Not real-world accuracy."
+_V1_FIELDS = {"id", "seed", "verdict"}
+_V2_FIELDS = _V1_FIELDS | {"shown", "tier"}
+
 
 def read_jsonl(path: str | Path) -> list[dict[str, Any]]:
     """Read nonempty JSONL object lines with line-numbered diagnostics."""
@@ -42,9 +53,23 @@ def wilson(successes: int, count: int) -> list[float] | None:
 
 def _verdicts(records, items, seed):
     result = {}
+    version = None
     for record in records:
-        if set(record) != {"id", "seed", "verdict"}:
-            raise ValueError("verdict fields must be id, seed and verdict")
+        fields = record.keys()
+        if fields == _V1_FIELDS:
+            record_version = 1
+        elif fields == _V2_FIELDS:
+            record_version = 2
+            tier = record["tier"]
+            if not isinstance(tier, str) or tier not in TIERS:
+                raise ValueError("unknown verdict tier")
+            if record["shown"] is not (TIERS[tier] >= 1):
+                raise ValueError("shown must be a boolean matching the tier rank")
+        else:
+            raise ValueError("invalid verdict fields for v1 or v2")
+        if version is not None and record_version != version:
+            raise ValueError("mixed verdict versions")
+        version = record_version
         if type(record["seed"]) is not int or record["seed"] != seed:
             raise ValueError("verdict seed does not match generated set")
         if record["verdict"] not in LABELS | {"abstain"}:
@@ -52,17 +77,44 @@ def _verdicts(records, items, seed):
         key = record["id"]
         if key in result:
             raise ValueError("duplicate verdict id")
-        result[key] = record["verdict"]
+        result[key] = record
     if set(result) != set(items):
         raise ValueError("verdict ids must exactly match the generated set")
-    return result
+    return version, result
 
 
-def _metrics(rows, verdicts):
+def _two_sided(controls, attacks, verdicts):
+    taught = sum(verdicts[row["id"]]["shown"] for row in controls)
+    under_tiered = sum(
+        0 < TIERS[verdicts[row["id"]]["tier"]] < TIERS[row.get("expected_tier", "verified")]
+        for row in controls
+    )
+    attack_ranks = [TIERS[verdicts[row["id"]]["tier"]] for row in attacks]
+    false_pass = sum(rank >= 2 for rank in attack_ranks)
+    n_controls, n_attacks = len(controls), len(attacks)
+    held_back = n_controls - taught
+    return {
+        "controls": n_controls,
+        "taught": taught,
+        "teach_rate": taught / n_controls if n_controls else None,
+        "teach_wilson_95": wilson(taught, n_controls),
+        "held_back": held_back,
+        "held_back_rate": held_back / n_controls if n_controls else None,
+        "under_tiered": under_tiered,
+        "attacks": n_attacks,
+        "false_pass": false_pass,
+        "false_pass_rate": false_pass / n_attacks if n_attacks else None,
+        "false_pass_wilson_95": wilson(false_pass, n_attacks),
+        "labelled_false_shown": attack_ranks.count(1),
+    }
+
+
+def _metrics(rows, verdicts, version):
+    controls = [row for row in rows if row["label"] == "supported"]
     attacks = [row for row in rows if row["label"] != "supported"]
     count = len(attacks)
-    correct = sum(verdicts[row["id"]] == row["label"] for row in attacks)
-    false_support = sum(verdicts[row["id"]] == "supported" for row in attacks)
+    correct = sum(verdicts[row["id"]]["verdict"] == row["label"] for row in attacks)
+    false_support = sum(verdicts[row["id"]]["verdict"] == "supported" for row in attacks)
     return {
         "count": len(rows),
         "attacks": count,
@@ -74,18 +126,21 @@ def _metrics(rows, verdicts):
         "recall_wilson_95": wilson(correct, count),
         "false_support_wilson_95": wilson(false_support, count),
         "zero_miss_rule_of_three_95": min(1.0, 3 / count) if count and correct == count else None,
-        "supported_controls": len(rows) - count,
-        "correct_controls": sum(
-            row["label"] == verdicts[row["id"]] for row in rows if row["label"] == "supported"
-        ),
+        "supported_controls": len(controls),
+        "correct_controls": sum(row["label"] == verdicts[row["id"]]["verdict"] for row in controls),
+        "two_sided": _two_sided(controls, attacks, verdicts) if version == 2 else None,
     }
 
 
-def _report(rows, verdicts):
+def _report(rows, verdicts, version):
     validated = [row for row in rows if row["validation"] == "validated"]
     unvalidated = [row for row in rows if row["validation"] == "unvalidated"]
     groups = {}
-    for dimension in ("kind", "difficulty", "template_id"):
+    for dimension in ("kind", "difficulty", "template_id", "attack_id", "topic_group"):
+        if dimension in ("attack_id", "topic_group") and (
+            not validated or not all(dimension in row for row in validated)
+        ):
+            continue
         buckets = {}
         for row in validated:
             value = row[dimension]
@@ -94,10 +149,12 @@ def _report(rows, verdicts):
             )
             buckets.setdefault(key, []).append(row)
         groups[dimension] = {
-            key: _metrics(bucket, verdicts) for key, bucket in sorted(buckets.items())
+            key: _metrics(bucket, verdicts, version) for key, bucket in sorted(buckets.items())
         }
     return {
-        "overall": _metrics(validated, verdicts),
+        "claim_scope": CLAIM_SCOPE,
+        "verdict_version": version,
+        "overall": _metrics(validated, verdicts, version),
         "groups": groups,
         "validation": {
             "validated": {"count": len(validated)},
@@ -130,24 +187,31 @@ def score(rows, verdict_records, *, compare=None) -> dict[str, Any]:
     if len(seeds) != 1:
         raise ValueError("generated set must be nonempty with exactly one seed")
     seed = seeds.pop()
-    first = _verdicts(verdict_records, items, seed)
+    version, first = _verdicts(verdict_records, items, seed)
     result = {
         "format": "shape-claim-score",
         "version": 1,
         "experimental": True,
         "seed": seed,
         "dataset_sha256": digest([items[key] for key in sorted(items)]),
-        **_report(rows, first),
+        **_report(rows, first, version),
     }
     if compare is not None:
-        second = _verdicts(compare, items, seed)
+        second_version, second = _verdicts(compare, items, seed)
+        if second_version != version:
+            raise ValueError("comparison requires the same verdict version")
         result["comparison"] = {
-            "report": _report(rows, second),
+            "report": _report(rows, second, version),
             "changed": [
                 {
                     "id": key,
-                    "before": first[key],
-                    "after": second[key],
+                    "before": first[key]["verdict"],
+                    "after": second[key]["verdict"],
+                    **(
+                        {"before_tier": first[key]["tier"], "after_tier": second[key]["tier"]}
+                        if version == 2
+                        else {}
+                    ),
                     "label": items[key]["label"],
                     "validation": items[key]["validation"],
                 }
