@@ -54,6 +54,7 @@ def render(
     *,
     seed: int,
     subject_column: str,
+    topic_group: str = "invented",
     strategy=None,
     entity_fact_columns=None,
 ) -> list[dict[str, Any]]:
@@ -62,6 +63,8 @@ def render(
     Experimental. Templates are pack v1. Each item's id depends on its key, field and
     seed, never the selected wording. Model items carry an explicit validation status.
     """
+    if not isinstance(topic_group, str) or topic_group not in TOPIC_GROUPS:
+        raise ValueError(f"unknown topic_group: {topic_group!r}")
     outcome = corrupt_tables(tables, [], seed=seed, claim_corruptor=plan)
     pack = json.loads(files("shape_claims").joinpath("templates/v1.json").read_text())
     changes = {(r["table"], r["row"], r["column"]): r for r in outcome.records}
@@ -118,7 +121,7 @@ def render(
                     if record is None
                     else "checking_claims." + spec.kind.replace("_", "-")
                 ),
-                "topic_group": "invented",
+                "topic_group": topic_group,
                 "difficulty": 0 if record is None else spec.difficulty,
                 "template_id": template["id"],
                 "split": "dev",

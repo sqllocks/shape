@@ -199,11 +199,19 @@ class ClaimsCommand:
             from shape_claims.difficulty import with_difficulty
 
             plan = with_difficulty(plan, args.difficulty)
+        # Prepared ontology inputs from earlier versions only carry source_data.
+        source = (
+            doc.get("source_data", {}).get("source")
+            if isinstance(doc.get("source_data"), dict)
+            else None
+        )
+        default_group = "real_niche" if source in ("onet", "esco") else "invented"
         items = render(
             tables,
             plan,
             seed=args.seed,
             subject_column=doc["subject_column"],
+            topic_group=doc.get("topic_group", default_group),
             entity_fact_columns=doc.get("entity_fact_columns"),
             strategy=strategy,
         )

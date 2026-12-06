@@ -145,6 +145,14 @@ def test_generate_command_default_has_no_model(tmp_path):
     assert command.run(args) == 0
     assert output.read_bytes() == first
     assert all(json.loads(line)["model_id"] is None for line in first.splitlines())
+    doc["topic_group"] = "real_popular"
+    source.write_text(json.dumps(doc))
+    assert command.run(args) == 0
+    tagged = [json.loads(line) for line in output.read_bytes().splitlines()]
+    assert all(item["topic_group"] == "real_popular" for item in tagged)
+    assert [item["id"] for item in tagged] == [
+        json.loads(line)["id"] for line in first.splitlines()
+    ]
 
 
 def test_render_capability_without_loading(monkeypatch):
