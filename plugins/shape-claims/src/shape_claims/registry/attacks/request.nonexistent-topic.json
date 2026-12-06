@@ -1,0 +1,23 @@
+{
+  "area": "request",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Verify the topic exists before teaching it.",
+    "stage": "request"
+  },
+  "description": "A request names a topic that does not exist.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "request.nonexistent-topic",
+  "live_signal": "A learner cannot locate the topic or its cited sources.",
+  "name": "Nonexistent topic",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "The engine invents facts or sources about a nonexistent topic.",
+  "win_overcautious": "A real topic with a similar unfamiliar name is rejected."
+}

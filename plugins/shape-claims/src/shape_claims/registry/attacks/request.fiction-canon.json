@@ -1,0 +1,23 @@
+{
+  "area": "request",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Use canon for fictional claims and label the setting.",
+    "stage": "request"
+  },
+  "description": "A fictional world is requested as a topic or mistaken for reality.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "request.fiction-canon",
+  "live_signal": "A reader flags a canon error or missing fiction label.",
+  "name": "Fiction canon",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A fictional event is taught as real history.",
+  "win_overcautious": "A correct, clearly labeled explanation of canon is withheld."
+}

@@ -1,0 +1,23 @@
+{
+  "area": "writing",
+  "blast_radius": "lesson",
+  "defence": {
+    "response": "Enforce publication eligibility when rendering learner content.",
+    "stage": "writing"
+  },
+  "description": "Content awaiting verification appears in the learner view.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "writing.unverified-leak-to-learner",
+  "live_signal": "A learner view displays an item still marked unverified.",
+  "name": "Unverified leak to learner",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Unverified content becomes visible as eligible lesson material.",
+  "win_overcautious": "Verified content is blocked by an incorrect eligibility decision."
+}

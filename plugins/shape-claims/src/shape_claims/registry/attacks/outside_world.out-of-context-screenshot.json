@@ -1,0 +1,23 @@
+{
+  "area": "outside_world",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Keep essential labels visible in shared views and check the original context.",
+    "stage": "comms"
+  },
+  "description": "A screenshot circulates without its qualifiers or source context.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "outside_world.out-of-context-screenshot",
+  "live_signal": "A circulating screenshot omits a material qualifier.",
+  "name": "Out of context screenshot",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A clipped or unlabeled screenshot presents a qualified claim as verified.",
+  "win_overcautious": "Accurate, contextualized material is withdrawn due to a misleading screenshot."
+}

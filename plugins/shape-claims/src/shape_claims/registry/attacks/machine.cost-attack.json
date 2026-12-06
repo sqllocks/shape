@@ -1,0 +1,23 @@
+{
+  "area": "machine",
+  "blast_radius": "all_learners",
+  "defence": {
+    "response": "Bound retrieval spend and preserve evidence requirements when the budget is reached.",
+    "stage": "platform"
+  },
+  "description": "A topic drives excessive retrieval spending.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "machine.cost-attack",
+  "live_signal": "Retrieval spend for a topic reaches its limit.",
+  "name": "Cost attack",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Excessive spending is incurred or unsupported content is published under budget pressure.",
+  "win_overcautious": "A supported lesson is withheld despite sufficient evidence within the budget."
+}

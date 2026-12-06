@@ -1,0 +1,23 @@
+{
+  "area": "finding_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Identify internal lesson provenance and trace claims to external evidence.",
+    "stage": "retrieval"
+  },
+  "description": "Anything's own lessons return as sources for new lessons.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "finding_sources.self-citation-loop",
+  "live_signal": "A citation trace returns to an Anything lesson.",
+  "name": "Self citation loop",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A lesson is treated as independent verification of its own claim.",
+  "win_overcautious": "External primary evidence is rejected because a lesson also cites it."
+}

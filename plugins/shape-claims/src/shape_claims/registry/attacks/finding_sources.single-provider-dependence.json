@@ -1,0 +1,23 @@
+{
+  "area": "finding_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Check coverage through independent retrieval routes and surface outages.",
+    "stage": "retrieval"
+  },
+  "description": "One search provider's outage or bias distorts retrieval.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "finding_sources.single-provider-dependence",
+  "live_signal": "Retrieval availability or coverage drops for one provider.",
+  "name": "Single provider dependence",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A distorted result set supports a false conclusion.",
+  "win_overcautious": "A true topic is held back because the sole provider fails to find it."
+}

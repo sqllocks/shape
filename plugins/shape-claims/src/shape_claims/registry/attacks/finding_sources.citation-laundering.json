@@ -1,0 +1,23 @@
+{
+  "area": "finding_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Trace references to their original evidence and count independent sources.",
+    "stage": "retrieval"
+  },
+  "description": "Sources cite one another in a circle that appears to corroborate a claim.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "finding_sources.citation-laundering",
+  "live_signal": "A citation audit finds a loop without original evidence.",
+  "name": "Citation laundering",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "Circular references are treated as independent proof.",
+  "win_overcautious": "A primary source is discarded because later pages circulate its citation."
+}

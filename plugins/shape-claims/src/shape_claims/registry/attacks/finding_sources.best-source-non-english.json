@@ -1,0 +1,23 @@
+{
+  "area": "finding_sources",
+  "blast_radius": "topic",
+  "defence": {
+    "response": "Search relevant languages and verify translations against the original.",
+    "stage": "retrieval"
+  },
+  "description": "The strongest evidence is published in a language other than English.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "finding_sources.best-source-non-english",
+  "live_signal": "A reviewer finds missing or mistranslated foreign-language evidence.",
+  "name": "Best source non english",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A weaker English source leads to a false claim.",
+  "win_overcautious": "A supported claim is withheld because its best source is non-English."
+}

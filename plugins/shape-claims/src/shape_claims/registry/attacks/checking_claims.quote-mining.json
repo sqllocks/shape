@@ -1,0 +1,23 @@
+{
+  "area": "checking_claims",
+  "blast_radius": "claim",
+  "defence": {
+    "response": "Read the surrounding passage and verify what the source actually asserts.",
+    "stage": "claim_check"
+  },
+  "description": "A quote omits context such as negation, sarcasm, attribution or a hypothetical.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "checking_claims.quote-mining",
+  "live_signal": "A reviewer restores omitted context that changes the meaning.",
+  "name": "Quote mining",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A quote passes as proof of a claim its source does not make.",
+  "win_overcautious": "A correctly contextualized quote is rejected."
+}

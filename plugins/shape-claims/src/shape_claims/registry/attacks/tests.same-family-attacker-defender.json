@@ -1,0 +1,23 @@
+{
+  "area": "tests",
+  "blast_radius": "all_learners",
+  "defence": {
+    "response": "Use independent model families and compare failure coverage.",
+    "stage": "test_system"
+  },
+  "description": "The attacker and defender share a model family and blind spots.",
+  "format": "shape-attack-card",
+  "generator": null,
+  "held_out": false,
+  "id": "tests.same-family-attacker-defender",
+  "live_signal": "An independent model family surfaces missed cases.",
+  "name": "Same family attacker defender",
+  "origin": {
+    "kind": "brainstorm",
+    "ref": "anything spec 2026-12-06 §6.4"
+  },
+  "status": "mapped",
+  "version": 1,
+  "win_fooled": "A shared blind spot hides false passes in evaluation.",
+  "win_overcautious": "Valid outputs are rejected due to a shared misconception about the evidence."
+}
