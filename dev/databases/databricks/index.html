@@ -6624,7 +6624,8 @@ Do not publish credentials in a profile, project file or issue.</p>
 <code>shape profile</code> or the bridge profile handler. Omit <code>table</code> to profile a whole schema.
 This source supports SQL warehouses. Authentication uses the sink's token or OAuth
 machine-to-machine options; credentials are refused in URIs before connecting.</p>
-<p>The connector's <code>fetchall_arrow</code> supplies Arrow results. Bounded distributions use
+<p>The connector's <code>fetchmany_arrow</code> supplies Arrow results in batches up to the configured
+<code>batch_size</code>. Bounded distributions use
 <code>TABLESAMPLE (... PERCENT)</code> and a limit. Catalog population counts come from <code>DESCRIBE
 TABLE EXTENDED</code> statistics. Missing row statistics fail with an instruction to ask the
 table owner to collect them; Shape does not modify statistics. Primary and foreign keys

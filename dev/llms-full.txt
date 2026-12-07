@@ -403,7 +403,13 @@ evidence_kind
 , existing
 entry_point
 , auth inputs,
-required access, local dependency metadata and applicable notes. Fabric batch writes
+required access, local dependency metadata and applicable notes.
+live_validation
+reports per-operation qualification when tracked. Snowflake and Databricks read and
+profile operations report
+pending
+until Owner-run R1 qualification. Local driver
+availability is independent of that status. Fabric batch writes
 also report
 write_modes
 and
@@ -77078,8 +77084,10 @@ to profile a whole schema.
 This source supports SQL warehouses. Authentication uses the sink's token or OAuth
 machine-to-machine options; credentials are refused in URIs before connecting.
 The connector's
-fetchall_arrow
-supplies Arrow results. Bounded distributions use
+fetchmany_arrow
+supplies Arrow results in batches up to the configured
+batch_size
+. Bounded distributions use
 TABLESAMPLE (... PERCENT)
 and a limit. Catalog population counts come from
 DESCRIBE
@@ -77512,7 +77520,8 @@ Authentication follows the sink rules above: password or key pair through source
 or the supported environment/reference settings. A URI password or credential query key,
 invalid identifier or invalid sampling bound fails before connecting. Driver errors are
 scrubbed. The optional connector loads only when a connection opens.
-Offline fake catalogs and Arrow results cover this behavior. Live profiling remains an
+The reader requests exact decimal transport from the Snowflake connector. Offline fake
+catalogs and Arrow results cover this behavior. Live profiling remains an
 Owner action requiring an account; the write receipt below does not validate reads.
 Write receipt
 ¶

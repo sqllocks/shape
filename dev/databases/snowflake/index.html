@@ -6624,7 +6624,8 @@ their Arrow equivalents. VARIANT, ARRAY and OBJECT are JSON text at the source b
 or the supported environment/reference settings. A URI password or credential query key,
 invalid identifier or invalid sampling bound fails before connecting. Driver errors are
 scrubbed. The optional connector loads only when a connection opens.</p>
-<p>Offline fake catalogs and Arrow results cover this behavior. Live profiling remains an
+<p>The reader requests exact decimal transport from the Snowflake connector. Offline fake
+catalogs and Arrow results cover this behavior. Live profiling remains an
 Owner action requiring an account; the write receipt below does not validate reads.</p>
 <h2 id="write-receipt">Write receipt<a class="headerlink" href="#write-receipt" title="Permanent link">&para;</a></h2>
 <p>Owner-run on 2026-10-11 in a clean Windows 11 VM, Python 3.12.10, using Shape 0.9.1 installed from PyPI and snowflake-connector-python 4.8.0. The Owner reports approximately 6:50 PM Eastern; the VM clock was incorrect. The captured run used key-pair sign-in and replace mode.</p>

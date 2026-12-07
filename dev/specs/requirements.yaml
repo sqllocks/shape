@@ -892,7 +892,7 @@ requirements:
   level: L1
   milestone: E1
   priority: MUST
-  text: Capability discovery identifies the selected platform, operation and adapter using registry and local dependency metadata. It distinguishes declared schema, inferred types, row evidence, schema artifacts and live schema application without loading adapters or contacting targets.
+  text: Capability discovery identifies the selected platform, operation and adapter using registry and local dependency metadata. It distinguishes declared schema, inferred types, row evidence, schema artifacts and live schema application without loading adapters or contacting targets. Tracked live qualification status is reported per operation and is independent of local dependency availability.
   verify: [conformance]
   tests: [tests/conformance/test_engine_capabilities.py]
   owner: plugins
