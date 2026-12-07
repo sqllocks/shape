@@ -53,7 +53,8 @@ Use `databricks://HOST/sql/1.0/warehouses/ID?catalog=C&schema=S&table=T` with
 This source supports SQL warehouses. Authentication uses the sink's token or OAuth
 machine-to-machine options; credentials are refused in URIs before connecting.
 
-The connector's `fetchall_arrow` supplies Arrow results. Bounded distributions use
+The connector's `fetchmany_arrow` supplies Arrow results in batches up to the configured
+`batch_size`. Bounded distributions use
 `TABLESAMPLE (... PERCENT)` and a limit. Catalog population counts come from `DESCRIBE
 TABLE EXTENDED` statistics. Missing row statistics fail with an instruction to ask the
 table owner to collect them; Shape does not modify statistics. Primary and foreign keys

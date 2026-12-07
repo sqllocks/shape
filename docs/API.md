@@ -89,7 +89,10 @@ through `Source.read_catalog`. Its row and profile operations use semantic link.
 
 The operation filter selects records and preserves their full `operations` tuple.
 Each operation identifies its `evidence_kind`, existing `entry_point`, auth inputs,
-required access, local dependency metadata and applicable notes. Fabric batch writes
+required access, local dependency metadata and applicable notes. `live_validation`
+reports per-operation qualification when tracked. Snowflake and Databricks read and
+profile operations report `pending` until Owner-run R1 qualification. Local driver
+availability is independent of that status. Fabric batch writes
 also report `write_modes` and `partial_write` behavior. Connection-free
 `Sink.ddl` can be usable even when the adapter's database driver is missing. Fabric SQL
 DDL still requires the SQL Server plugin.
