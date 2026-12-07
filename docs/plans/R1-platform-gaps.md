@@ -213,6 +213,9 @@ Lane: [E5](lane_status/E5.md) (`lane/E5`).
 
 ### WP6. Validate Snowflake and Databricks live reads
 
+Lane: [E6](lane_status/E6.md) (`lane/E6`). Owner-run execution is pending.
+See the [qualification runbook](R1-cloud-read-qualification.md).
+
 - **Scope.** Exercise existing sources using the same public source and profile entry points
   a host uses. Capture what each connector and catalog actually return. Record evidence
   and fix any read, metadata or auth issues the runs reveal.

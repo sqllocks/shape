@@ -328,3 +328,38 @@ def test_iceberg_local_catalog_requires_sqlalchemy(monkeypatch):
             "iceberg": (),
             "iceberg+file": ("sqlalchemy",),
         }
+
+
+def test_cloud_read_live_qualification_is_reported_per_operation(tmp_path, monkeypatch):
+    dist_info = tmp_path / "sqllocks_shape_databases-0.dist-info"
+    dist_info.mkdir()
+    (dist_info / "METADATA").write_text("Name: sqllocks-shape-databases\n", encoding="utf-8")
+    (dist_info / "entry_points.txt").write_text(
+        "[shape.sources]\nsnowflake = fixture:SnowflakeSource\n"
+        "databricks = fixture:DatabricksSource\n"
+        "[shape.sinks]\nsnowflake = fixture:SnowflakeSink\n"
+        "databricks = fixture:DatabricksSink\n",
+        encoding="utf-8",
+    )
+    dist = metadata.PathDistribution(dist_info)
+    host = PluginHost(entry_points=lambda: dist.entry_points)
+    installed = metadata.distribution
+
+    def without_cloud_drivers(name):
+        if name in {"snowflake-connector-python", "databricks-sql-connector"}:
+            raise metadata.PackageNotFoundError(name)
+        return installed(name)
+
+    monkeypatch.setattr(metadata, "distribution", without_cloud_drivers)
+    for platform in ("snowflake", "databricks"):
+        (source,) = shape.engine_capabilities(platform=platform, operation="read_table", host=host)
+        assert {op.name for op in source.operations} == {
+            "read_table",
+            "read_schema",
+            "read_catalog",
+            "profile",
+        }
+        assert source.availability == "missing_dependencies"
+        assert all(op.live_validation == "pending" for op in source.operations)
+        (sink,) = shape.engine_capabilities(platform=platform, operation="write_rows", host=host)
+        assert all(op.live_validation is None for op in sink.operations)

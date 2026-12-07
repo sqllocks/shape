@@ -161,28 +161,22 @@ def _source_round_trip(source, sink, uri, options):
         _drop(sink, uri, table, options)
 
 
-def _source_settings(*names):
-    missing = [name for name in names if not os.environ.get(name)]
-    assert not missing, f"live source test needs {', '.join(missing)}"
-    return [os.environ[name] for name in names]
-
-
 def test_snowflake_source_round_trip():
     from shape_databases.cloud_readers import SnowflakeSource
 
-    (uri,) = _source_settings("SHAPE_TEST_SNOWFLAKE_URI")
+    (uri,) = need("SHAPE_TEST_SNOWFLAKE_URI")
     options = {}
     if os.environ.get("SHAPE_TEST_SNOWFLAKE_PRIVATE_KEY"):
         options["private_key"] = os.environ["SHAPE_TEST_SNOWFLAKE_PRIVATE_KEY"]
     else:
-        _source_settings("SNOWFLAKE_PASSWORD")
+        need("SNOWFLAKE_PASSWORD")
     _source_round_trip(SnowflakeSource(), SnowflakeSink(), uri, options)
 
 
 def test_databricks_source_round_trip():
     from shape_databases.cloud_readers import DatabricksSource
 
-    (uri, _) = _source_settings("SHAPE_TEST_DATABRICKS_URI", "DATABRICKS_TOKEN")
+    (uri, _) = need("SHAPE_TEST_DATABRICKS_URI", "DATABRICKS_TOKEN")
     _source_round_trip(DatabricksSource(), DatabricksSink(), uri, {})
 
 
