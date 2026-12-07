@@ -5,16 +5,16 @@
     "response": "Identify internal lesson provenance and trace claims to external evidence.",
     "stage": "retrieval"
   },
-  "description": "Anything's own lessons return as sources for new lessons.",
+  "description": "A publisher's own content returns as a source for its new content.",
   "format": "shape-attack-card",
   "generator": null,
   "held_out": false,
   "id": "finding_sources.self-citation-loop",
-  "live_signal": "A citation trace returns to an Anything lesson.",
+  "live_signal": "A citation trace returns to the publisher's own content.",
   "name": "Self citation loop",
   "origin": {
     "kind": "brainstorm",
-    "ref": "anything spec 2026-12-06 §6.4"
+    "ref": "design review 2026-12-06"
   },
   "status": "mapped",
   "version": 1,

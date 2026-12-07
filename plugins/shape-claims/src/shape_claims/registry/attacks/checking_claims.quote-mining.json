@@ -14,7 +14,7 @@
   "name": "Quote mining",
   "origin": {
     "kind": "brainstorm",
-    "ref": "anything spec 2026-12-06 §6.4"
+    "ref": "design review 2026-12-06"
   },
   "status": "mapped",
   "version": 1,
